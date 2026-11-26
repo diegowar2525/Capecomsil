@@ -167,3 +167,26 @@ botones dentro de Ver detalle. Se conserva `parent: 'edit'` para operaciones com
 el cambio de modalidad de gasolinera. En liquidaciones, enviar/confirmar están en
 detalle y conservan sus estados y permisos. Las acciones globales siguen fuera de
 la columna Acciones. El menú móvil conserva los mismos íconos y etiquetas.
+
+## Costos operativos y combustible
+
+Costos operativos reúne resolución, corrección e impresión/PDF; la ruta duplicada
+`/comparacion-costos` fue retirada. `useCostosOperativos` coordina las consultas,
+`services/costos-operativos.api.js` contiene los endpoints y `domain/costos-operativos.js`
+prepara resoluciones, diferencias y totales. Las columnas son compartidas entre
+pantalla e impresión. `CostosFiltros` presenta criterios y `CostosImpresion` imprime
+los filtros aplicados, estados actuales y notas sobre importes desconocidos y costos
+automáticos. Un importe pendiente no se convierte en cero ni se suma como diferencia.
+
+El control de combustible se realiza desde Vehículos. `NivelCombustible` abre
+`CombustiblePanel`, que reutiliza `Modal`, `CatalogoModal` y `DataTable` para nivel
+inicial, mediciones reales, abastecimientos e historial. La capacidad se edita en
+el vehículo. La antigua `ControlCombustiblePage`, sin ruta ni consumidores, se retiró.
+`useCombustible` y `useMovimientosCombustible` coordinan las lecturas cancelables;
+`services/combustible.api.js` concentra las peticiones. La definición de abastecimientos
+se comparte desde `abastecimientos-combustible.definition.js`, sin importar páginas.
+
+Viajes carga la asignación habitual mediante `useAsignacionChofer` y su servicio.
+`AccionCatalogo` conserva el ciclo del formulario y delega el detalle a `AccionDetalle`
+y las acciones secundarias a `AccionesRelacionadas`. Los estilos de combustible e
+impresión de liquidaciones residen en `styles/modules/` y se cargan desde `index.css`.
