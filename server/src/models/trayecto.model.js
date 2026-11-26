@@ -30,7 +30,6 @@ const create = async (data, client = pool) => {
         `
         INSERT INTO
             trayecto (
-                nombre,
                 id_terminal_origen,
                 id_gasolinera_origen,
                 id_terminal_destino,
@@ -40,12 +39,11 @@ const create = async (data, client = pool) => {
                 observacion
             )
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8)
+            ($1, $2, $3, $4, $5, $6, $7)
         RETURNING
             *
     `,
         [
-            data.nombre,
             data.id_terminal_origen,
             data.id_gasolinera_origen,
             data.id_terminal_destino,
@@ -64,21 +62,19 @@ const update = async (id, data, client = pool) => {
         `
         UPDATE trayecto
         SET
-            nombre = $1,
-            id_terminal_origen = $2,
-            id_gasolinera_origen = $3,
-            id_terminal_destino = $4,
-            id_gasolinera_destino = $5,
-            kilometros = $6,
-            estado = $7,
-            observacion = $8
+            id_terminal_origen = $1,
+            id_gasolinera_origen = $2,
+            id_terminal_destino = $3,
+            id_gasolinera_destino = $4,
+            kilometros = $5,
+            estado = $6,
+            observacion = $7
         WHERE
-            id_trayecto = $9
+            id_trayecto = $8
         RETURNING
             *
     `,
         [
-            data.nombre,
             data.id_terminal_origen,
             data.id_gasolinera_origen,
             data.id_terminal_destino,

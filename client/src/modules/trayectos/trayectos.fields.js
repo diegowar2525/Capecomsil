@@ -1,13 +1,5 @@
 export const fields = [
     {
-        "name": "nombre",
-        "placeholder": "Ej.: Terminal La Troncal → Estación Central",
-        "label": "Nombre",
-        "type": "text",
-        "required": true,
-        "maxLength": 150
-    },
-    {
         "name": "tipo_origen",
         "label": "Tipo de origen",
         "type": "select",

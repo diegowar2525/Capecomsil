@@ -5,13 +5,7 @@ const validateData = (data) => {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw createHttpError("Los datos del trayecto son obligatorios", 400);
     }
-    const nombre = validateOptionalText(data.nombre, "nombre", 150);
-    if (!nombre) {
-        throw createHttpError("El nombre del trayecto es obligatorio", 400);
-    }
-    const resultado = {
-        nombre
-    };
+    const resultado = {};
     for (const extremo of ["origen", "destino"]) {
         for (const tipo of ["terminal", "gasolinera"]) {
             const campo = `id_${tipo}_${extremo}`;

@@ -7,9 +7,9 @@ const { validateData } = require("../src/utils/validators/trayecto.validators");
 const data = { nombre: " Salida ", id_gasolinera_origen: 1, id_terminal_destino: 1, kilometros: "11.50" };
 
 test("Trayectos: referencias, kilómetros y booleanos", () => {
-    assert.equal(validateData(data).nombre, "Salida");
+    assert.equal(validateData(data).nombre, undefined);
     assert.equal(validateData(data).estado, true);
-    for (const cambio of [{ nombre: " " }, { nombre: "a".repeat(151) }, { kilometros: 0 }, { kilometros: "1.001" },
+    for (const cambio of [{ kilometros: 0 }, { kilometros: "1.001" },
         { estado: "true" }, { estado: null }, { id_terminal_origen: 1 }, { id_gasolinera_origen: null },
         { id_terminal_destino: null, id_gasolinera_destino: 1 }]) {
         assert.throws(() => validateData({ ...data, ...cambio }), { status: 400 });
@@ -45,6 +45,12 @@ test("Trayectos: CRUD HTTP e historial", async () => {
         const created = await request("POST");
         assert.equal(created.status, 201);
         const id = created.body.id_trayecto;
+        assert.equal(created.body.nombre, "Mechita → Troncal");
+        await client.query("UPDATE terminal SET nombre='La Troncal' WHERE id_terminal=1");
+        await client.query("UPDATE gasolinera SET nombre='Mechita nueva' WHERE id_gasolinera=1");
+        assert.equal((await request("GET", `/${id}`)).body.nombre, "Mechita nueva → La Troncal");
+        await client.query("UPDATE terminal SET nombre='Troncal' WHERE id_terminal=1");
+        await client.query("UPDATE gasolinera SET nombre='Mechita' WHERE id_gasolinera=1");
         assert.equal((await request("GET", `/${id}`)).body.nombre_origen, "Mechita");
         assert.equal((await request("GET")).body.length, 1);
         assert.equal((await request("GET", "/abc")).status, 400);
@@ -54,7 +60,7 @@ test("Trayectos: CRUD HTTP e historial", async () => {
         assert.equal((await request("PUT", `/${id}`, data)).status, 200);
         const removable = await request("POST");
         assert.equal((await request("DELETE", `/${removable.body.id_trayecto}`)).status, 200);
-        await client.query("INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100); INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','TEST','DIARIO_FIJO')");
+        await client.query("INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100); INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','TEST','DIARIO_FIJO')");
         await client.query("INSERT INTO viaje(id_vehiculo,id_chofer,fecha_inicio) VALUES (1,1,'2026-10-12')");
         await client.query("INSERT INTO configuracion_peaje_trayecto(id_trayecto,importe,fecha_inicio) VALUES ($1,0,'2026-01-01')", [id]);
         await client.query("INSERT INTO tramo_viaje(id_viaje,id_trayecto,orden,id_configuracion_peaje_trayecto,peaje_aplicado) SELECT 1,id_trayecto,1,id_configuracion_peaje_trayecto,importe FROM configuracion_peaje_trayecto WHERE id_trayecto=$1", [id]);

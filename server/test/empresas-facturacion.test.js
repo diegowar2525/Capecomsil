@@ -46,8 +46,14 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
         const nueva = await request('/empresas','POST',{nombre:'Nueva empresa',ruc:'0991234567003'});
         assert.equal(nueva.status,201);
         assert.equal((await request('/empresas','POST',{nombre:'Duplicada',ruc:'0991234567003'})).status,409);
-        const gas = await request('/gasolineras','POST',{nombre:'Nueva estación',id_empresa:nueva.body.id_empresa});
+        const gas = await request('/gasolineras','POST',{nombre:'Nueva estación',ruc:'0991234567099',id_empresa:nueva.body.id_empresa});
         assert.equal(gas.status,201);
+        assert.equal(gas.body.ruc,'0991234567099');
+        assert.equal((await request('/gasolineras/'+gas.body.id_gasolinera)).body.ruc,'0991234567099');
+        const sinRuc = await request('/empresas','POST',{nombre:'Sin RUC',ruc:''});
+        assert.equal(sinRuc.status,201);
+        assert.equal(sinRuc.body.ruc,null);
+        assert.equal((await request('/empresas','POST',{nombre:'RUC inválido',ruc:'123'})).status,400);
         assert.equal((await request('/gasolineras/'+gas.body.id_gasolinera)).body.nombre_empresa,'Nueva empresa');
         assert.equal((await request('/empresas/'+nueva.body.id_empresa,'DELETE')).status,409);
         const data = {id_empresa:empresa,id_liquidaciones:[1,2],numero_factura:'AGRUPADA',fecha_emision:'2026-02-01'};

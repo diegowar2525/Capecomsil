@@ -21,7 +21,7 @@ const createGasolinera = async (data) => {
     const datosValidados = validateData(data);
     const empresa = await empresaModel.findById(datosValidados.id_empresa);
     if (!empresa) throw createHttpError("Empresa no encontrada", 400);
-    datosValidados.ruc = empresa.ruc;
+
     const creada = await gasolineraModel.create(datosValidados);
     return await gasolineraModel.findById(creada.id_gasolinera);
 };
@@ -31,7 +31,7 @@ const updateGasolinera = async (id, data) => {
     const datosValidados = validateData(data);
     const empresa = await empresaModel.findById(datosValidados.id_empresa);
     if (!empresa) throw createHttpError("Empresa no encontrada", 400);
-    datosValidados.ruc = empresa.ruc;
+
     const existingGasolinera = await gasolineraModel.findById(idNumerico);
     if (!existingGasolinera) {
         throw createHttpError("Gasolinera no encontrada", 404);

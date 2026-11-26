@@ -1,5 +1,5 @@
 const pool = require("../config/database");
-const select = `SELECT t.*, e.ruc AS ruc, e.nombre AS nombre_empresa, e.ruc AS ruc_empresa, c.id_provincia, c.nombre AS ciudad, p.nombre AS provincia
+const select = `SELECT t.*, e.nombre AS nombre_empresa, c.id_provincia, c.nombre AS ciudad, p.nombre AS provincia
     FROM gasolinera t LEFT JOIN empresa e USING(id_empresa) LEFT JOIN ciudad c USING(id_ciudad) LEFT JOIN provincia p USING(id_provincia)`;
 const findAll = async (client = pool) => (await client.query(`${select} ORDER BY id_gasolinera`)).rows;
 const findById = async (id, client = pool) => (await client.query(`${select} WHERE id_gasolinera = $1`, [id])).rows[0] ?? null;

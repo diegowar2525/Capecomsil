@@ -1,12 +1,14 @@
 const { createHttpError } = require("../errors/http.error");
 
-const { validateId } = require("./common.validators");
+const { validateId, validateOptionalText } = require("./common.validators");
 
 const validateData = (data) => {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw createHttpError("Los datos deben ser un objeto válido", 400);
     }
     const { nombre, agente_retencion, estado } = data;
+    const ruc = validateOptionalText(data.ruc, "ruc", 13);
+    if (ruc && !/^\d{13}$/.test(ruc)) throw createHttpError("El RUC debe contener 13 dígitos", 400);
     if (typeof nombre !== "string" || nombre.trim() === "") {
         throw createHttpError("El nombre de la gasolinera es obligatorio", 400);
     }
@@ -44,7 +46,7 @@ const validateData = (data) => {
         id_empresa: validateId(data.id_empresa),
         id_ciudad: data.id_ciudad == null || data.id_ciudad === "" ? null : validateId(data.id_ciudad),
         nombre: data.nombre.trim(),
-        ruc: null,
+        ruc,
         direccion: data.direccion?.trim() || null,
         telefono: data.telefono?.trim() || null,
         correo: data.correo?.trim() || null,
