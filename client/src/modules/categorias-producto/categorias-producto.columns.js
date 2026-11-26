@@ -1,22 +1,27 @@
 export const columns = [
     {
-        "key": "id_categoria",
-        "label": "Código"
-    },
-    {
         "key": "nombre",
-        "label": "Nombre"
+        "label": "Nombre",
+        table: true
     },
     {
         "key": "descripcion",
-        "label": "Descripción"
+        "label": "Descripción",
+        table: true
     },
     {
         "key": "es_llanta",
-        "label": "Llanta"
+        "label": "Llanta",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_categoria",
+        "label": "Código",
+        table: false
     }
 ];

@@ -1,14 +1,17 @@
 export const columns = [
     {
-        "key": "id_feriado",
-        "label": "Código"
-    },
-    {
         "key": "fecha",
-        "label": "Fecha"
+        "label": "Fecha",
+        table: true
     },
     {
         "key": "descripcion",
-        "label": "Descripción"
+        "label": "Descripción",
+        table: true
+    },
+    {
+        "key": "id_feriado",
+        "label": "Código",
+        table: false
     }
 ];

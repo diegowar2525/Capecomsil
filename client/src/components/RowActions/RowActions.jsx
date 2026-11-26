@@ -1,9 +1,12 @@
 
 import { useState, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Pencil, Trash2, Ban, EllipsisVertical } from 'lucide-react';
+import { Printer, Eye, Pencil, Trash2, Ban, EllipsisVertical, ClipboardPenLine, CircleCheck } from 'lucide-react';
 
 const actionIcons = {
+    resolve: ClipboardPenLine,
+    resolved: CircleCheck,
+    printer: Printer,
     eye: Eye,
     pencil: Pencil,
     trash: Trash2,
@@ -94,10 +97,13 @@ export function RowActions({ actions, onAction }) {
     }, [open]);
 
     const selectAction = (action) => {
+        if (action.disabled) return;
+
         closeMenu();
         onAction(action);
     };
 
+    if (!availableActions.length) return null;
     return (
         <div className="record-actions">
             <div className="record-actions-desktop">
@@ -109,7 +115,8 @@ export function RowActions({ actions, onAction }) {
                             key={action.id}
                             type="button"
                             className={`record-action-btn record-action-${action.id}`}
-                            onClick={() => onAction(action)}
+                            disabled={action.disabled}
+                            onClick={() => selectAction(action)}
                             title={action.label}
                             aria-label={action.label}
                         >
@@ -156,6 +163,7 @@ export function RowActions({ actions, onAction }) {
                                 key={action.id}
                                 type="button"
                                 className={`record-actions-menu-item record-action-${action.id}`}
+                                disabled={action.disabled}
                                 onClick={() => selectAction(action)}
                             >
                                 {Icon && <Icon size={17} aria-hidden="true" />}

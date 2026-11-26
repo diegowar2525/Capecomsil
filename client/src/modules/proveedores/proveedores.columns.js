@@ -1,30 +1,37 @@
 export const columns = [
     {
-        "key": "id_proveedor",
-        "label": "ID"
-    },
-    {
         "key": "nombre",
-        "label": "Proveedor"
+        "label": "Proveedor",
+        table: true
     },
     {
         "key": "ruc",
-        "label": "RUC"
-    },
-    {
-        "key": "direccion",
-        "label": "Dirección"
+        "label": "RUC",
+        table: true
     },
     {
         "key": "telefono",
-        "label": "Teléfono"
+        "label": "Teléfono",
+        table: true
     },
     {
         "key": "correo",
-        "label": "Correo"
+        "label": "Correo",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_proveedor",
+        "label": "ID",
+        table: false
+    },
+    {
+        "key": "direccion",
+        "label": "Dirección",
+        table: false
     }
 ];

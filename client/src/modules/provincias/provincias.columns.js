@@ -1,14 +1,17 @@
 export const columns = [
     {
-        "key": "id_provincia",
-        "label": "ID"
-    },
-    {
         "key": "nombre",
-        "label": "Nombre"
+        "label": "Nombre",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_provincia",
+        "label": "ID",
+        table: false
     }
 ];

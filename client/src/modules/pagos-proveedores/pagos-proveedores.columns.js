@@ -1,38 +1,50 @@
+const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const columns = [
     {
-        "key": "id_pago_proveedor",
-        "label": "ID"
-    },
-    {
         "key": "numero_factura",
-        "label": "N° Factura"
+        "label": "N° Factura",
+        table: true
     },
     {
         "key": "nombre_proveedor",
-        "label": "Proveedor"
+        "label": "Proveedor",
+        table: true
     },
     {
         "key": "fecha_pago",
-        "label": "Fecha de pago"
-    },
-    {
-        "key": "forma_pago",
-        "label": "Forma de pago"
-    },
-    {
-        "key": "numero_cheque",
-        "label": "N° Cheque"
-    },
-    {
-        "key": "numero_comprobante",
-        "label": "Comprobante"
+        "label": "Fecha de pago",
+        table: true
     },
     {
         "key": "monto",
-        "label": "Monto"
+        "label": "Monto",
+        table: true,
+        numeric: true,
+        render: row => row.monto == null ? '—' : moneda.format(Number(row.monto))
+    },
+    {
+        "key": "forma_pago",
+        "label": "Forma de pago",
+        table: true
+    },
+    {
+        "key": "numero_comprobante",
+        "label": "Comprobante",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_pago_proveedor",
+        "label": "ID",
+        table: false
+    },
+    {
+        "key": "numero_cheque",
+        "label": "N° Cheque",
+        table: false
     }
 ];

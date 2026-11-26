@@ -21,7 +21,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         const usuario = { id_usuario: 1, nombre: 'Usuario de prueba', nombre_usuario: 'prueba', correo: '', rol: 'JEFE', activo: true, requiere_cambio_password: false, imagen_url: null };
         const records = {
             choferes: [{ id_chofer: 1, nombre: 'Chofer de prueba', cedula: '0101234567', tipo_remuneracion: 'DIARIO_FIJO', estado: true }],
-            vehiculos: [{ id_vehiculo: 1, placa: 'TEST-001', marca: 'Test', modelo: 'Test', anio: 2025, capacidad_galones: 4000, estado: true }],
+            vehiculos: [{ id_vehiculo: 1, placa: 'TEST-001', marca: 'Test', modelo: 'Test', anio: 2025, capacidad_transporte: 4000, capacidad_combustible: 100, estado: true }],
             productos: [{ id_producto: 1, id_categoria: 1, nombre_categoria: 'Filtros', nombre: 'Filtro', unidad_medida: 'unidad', stock_minimo: '0', estado: true }],
             'categorias-producto': [{ id_categoria: 1, nombre: 'Filtros', estado: true, es_llanta: false }]
         };

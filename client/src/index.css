@@ -13,6 +13,7 @@
 @import './styles/components/data-table.css';
 @import './styles/components/catalogo-filtros.css';
 @import './styles/components/botones-accion.css';
+@import './styles/components/marca-modelo.css';
 
 @import './styles/components/switch-field.css';
 @import './styles/components/form-notice.css';
@@ -30,3 +31,4 @@
 @import './styles/modules/login.css';
 @import './styles/modules/remuneraciones-resumen.css';
 @import './styles/modules/resumen.css';
+

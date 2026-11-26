@@ -1,1 +1,14 @@
-export const columns = [{ key: 'id_empresa', label: 'ID' }, { key: 'nombre', label: 'Razón social' }, { key: 'ruc', label: 'RUC' }, { key: 'estado', label: 'Estado' }];
+export const columns = [
+    { key: 'nombre', label: 'Razón social',
+        table: true
+    },
+    { key: 'ruc', label: 'RUC',
+        table: true
+    },
+    { key: 'estado', label: 'Estado',
+        table: true
+    },
+    { key: 'id_empresa', label: 'ID',
+        table: false
+    }
+];

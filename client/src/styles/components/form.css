@@ -36,6 +36,44 @@
   gap: 16px;
 }
 
+/* Tarjetas de los formularios de creación y edición de catálogos. */
+.catalogo-form-background {
+  padding: 16px;
+  border-radius: var(--radius-lg);
+}
+.catalogo-form-panel {
+  min-width: 0;
+  border: 1px solid #ddddea;
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+.catalogo-form-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-bottom: 1px solid #e3daf5;
+  background: #f0ebfc;
+  color: #55318a;
+}
+.catalogo-form-panel-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+.catalogo-form-panel-header svg { flex-shrink: 0; }
+.catalogo-form-panel-body { min-width: 0; padding: 18px; }
+.catalogo-form-panel-body .form-section,
+.catalogo-form-panel-body .form-item-card {
+  background: var(--bg-subpanel);
+}
+@media (max-width: 640px) {
+  .catalogo-form-background { padding: 8px; }
+  .catalogo-form-panel-header,
+  .catalogo-form-panel-body { padding: 12px; }
+}
+
 .form-group {
   display: flex;
   flex-direction: column;

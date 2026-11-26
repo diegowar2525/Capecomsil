@@ -1,20 +1,28 @@
 export const columns = [
-    { "key": "nombre_origen", "label": "Origen" },
-    { "key": "nombre_destino", "label": "Destino" },
-    {
-        "key": "id_trayecto",
-        "label": "Código"
+    { "key": "nombre_origen", "label": "Origen",
+        table: true
     },
-    {
-        "key": "nombre",
-        "label": "Nombre"
+    { "key": "nombre_destino", "label": "Destino",
+        table: true
     },
     {
         "key": "kilometros",
-        "label": "Kilómetros"
+        "label": "Kilómetros",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_trayecto",
+        "label": "Código",
+        table: false
+    },
+    {
+        "key": "nombre",
+        "label": "Nombre",
+        table: false
     }
 ];

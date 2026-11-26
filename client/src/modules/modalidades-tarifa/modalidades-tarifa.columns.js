@@ -1,23 +1,27 @@
 export const columns = [
     {
-        "key": "id_modalidad_tarifa",
-        "label": "Código"
-    },
-    {
         "key": "nombre_gasolinera",
-        "label": "Gasolinera"
+        "label": "Gasolinera",
+        table: true
     },
     {
         "key": "modalidad",
-        "label": "Modalidad"
+        "label": "Modalidad",
+        table: true
     },
     {
         "key": "fecha_inicio",
-        "label": "Desde"
+        "label": "Desde",
+        table: true
     },
     {
         "key": "fecha_fin",
-        "label": "Hasta"
+        "label": "Hasta",
+        table: true
+    },
+    {
+        "key": "id_modalidad_tarifa",
+        "label": "Código",
+        table: false
     }
 ];
-

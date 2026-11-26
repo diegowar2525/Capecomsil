@@ -1,12 +1,16 @@
-export function accionDisponible(action, row, permisos = []) {
-    return (!action.permission || permisos.includes(action.permission))
-        && (!action.states || action.states.includes(row?.estado))
+export function accionAplicable(action, row) {
+    return (!action.states || action.states.includes(row?.estado))
         && (!action.requiresFinished || Boolean(row?.fecha_fin))
         && (!action.requiresOpen || !row?.fecha_fin)
         && (!action.available || action.available(row));
 }
 
-const iconosPrincipales = { detail: 'eye', edit: 'pencil', delete: 'trash', annul: 'ban' };
+export function accionDisponible(action, row, permisos = []) {
+    return (!action.permission || permisos.includes(action.permission))
+        && accionAplicable(action, row);
+}
+
+const iconosPrincipales = { print: 'printer', detail: 'eye', edit: 'pencil', delete: 'trash', annul: 'ban' };
 
 // Mantiene la misma organización en todos los módulos, sin cambiar sus operaciones.
 export function organizarAcciones(actions, resource = 'catalogos', single = false) {
@@ -19,9 +23,27 @@ export function organizarAcciones(actions, resource = 'catalogos', single = fals
     }));
 }
 
-export function accionesDeFila(actions, row, permisos) {
-    const disponibles = actions.filter(action => !action.global && !action.parent && accionDisponible(action, row, permisos));
-    return [disponibles.find(action => action.id === 'detail'),
-        disponibles.find(action => action.id === 'edit'),
-        disponibles.find(action => action.id === 'annul') ?? disponibles.find(action => action.id === 'delete')].filter(Boolean);
+export function accionesDeFila(actions, row, permisos = []) {
+    const acciones = actions
+        .filter(action => !action.global && !action.parent)
+        .map(action => ({
+            ...action,
+            disabled: Boolean(action.disabled) || !accionDisponible(action, row, permisos)
+        }));
+
+    const annul = acciones.find(action => action.id === 'annul');
+    const deleteAction = acciones.find(action => action.id === 'delete');
+
+    const accionDestructiva =
+        (annul && accionAplicable(annul, row) ? annul : null) ??
+        (deleteAction && accionAplicable(deleteAction, row) ? deleteAction : null) ??
+        annul ??
+        deleteAction;
+
+    return [
+        acciones.find(action => action.id === 'detail'),
+        acciones.find(action => action.id === 'edit'),
+        acciones.find(action => action.id === 'print'),
+        accionDestructiva
+    ].filter(Boolean);
 }

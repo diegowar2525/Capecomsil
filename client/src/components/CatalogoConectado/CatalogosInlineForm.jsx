@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { CatalogoForm } from './CatalogoForm.jsx';
 import { Selector } from '../MarcaModeloForm/Selector.jsx';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
-import '../MarcaModeloForm/marca-modelo.css';
 
 // Cada descriptor conserva su propia API y, opcionalmente, una dependencia.
 export function CatalogosInlineForm({ fields, form, catalogos, saving, onBusy, descriptors }) {
@@ -31,9 +30,10 @@ export function CatalogosInlineForm({ fields, form, catalogos, saving, onBusy, d
             onBusy?.(false);
         }
     };
-    const remember = (item, row) => setOptions(previous => ({ ...previous,
+    const remember = (item, row) => setOptions(previous => ({
+        ...previous,
         [item.name]: [...(previous[item.name] ?? []).filter(option => String(option.value) !== String(row[item.name])),
-            { value: String(row[item.name]), label: row.nombre, registro: row }]
+        { value: String(row[item.name]), label: row.nombre, registro: row }]
             .sort((a, b) => a.label.localeCompare(b.label))
     }));
     return <>
@@ -54,8 +54,10 @@ export function CatalogosInlineForm({ fields, form, catalogos, saving, onBusy, d
                         select(item.name, String(row[item.name]));
                     })}
                     onUpdate={(row, patch) => run(async () => {
-                        remember(item, await item.api.actualizar(row.value, { nombre: row.registro.nombre, estado: row.registro.estado,
-                            ...(item.parent ? { [item.parent]: parentValue } : {}), ...patch }));
+                        remember(item, await item.api.actualizar(row.value, {
+                            nombre: row.registro.nombre, estado: row.registro.estado,
+                            ...(item.parent ? { [item.parent]: parentValue } : {}), ...patch
+                        }));
                     })}
                     onDelete={row => run(async () => {
                         await item.api.eliminar(row.value);

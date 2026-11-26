@@ -2,6 +2,7 @@ const dinero = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'US
 export const columns = [
     {
         "key": "id_remuneracion_chofer",
+        table: false,
         "label": "Código"
     },
     {

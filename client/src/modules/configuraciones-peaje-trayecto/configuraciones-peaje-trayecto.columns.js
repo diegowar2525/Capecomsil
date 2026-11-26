@@ -1,22 +1,30 @@
+const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const columns = [
     {
-        "key": "id_configuracion_peaje_trayecto",
-        "label": "Código"
-    },
-    {
         "key": "nombre_trayecto",
-        "label": "Trayecto"
+        "label": "Trayecto",
+        table: true
     },
     {
         "key": "importe",
-        "label": "Importe"
+        "label": "Importe",
+        table: true,
+        numeric: true,
+        render: row => row.importe == null ? '—' : moneda.format(Number(row.importe))
     },
     {
         "key": "fecha_inicio",
-        "label": "Desde"
+        "label": "Desde",
+        table: true
     },
     {
         "key": "fecha_fin",
-        "label": "Hasta"
+        "label": "Hasta",
+        table: true
+    },
+    {
+        "key": "id_configuracion_peaje_trayecto",
+        "label": "Código",
+        table: false
     }
 ];

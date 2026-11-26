@@ -2,7 +2,7 @@
   /* Paleta de colores limpia (Grises ejecutivos + Acento) */
   --bg-primary: #f8fafc;
   --bg-surface: #ffffff;
-  --bg-box: #a3dfff3f;
+  --bg-subpanel: #eeedf6;
   --bg-sidebar: #0f172a;
   --bg-sidebar-hover: #1e293b;
 
@@ -30,6 +30,7 @@
   --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.35), 0 8px 10px -6px rgba(15, 23, 42, 0.2);
 
   /* Estados para Badges */
+  /* SIN USAR */
   --status-success-bg: #dcfce7;
   --status-success-text: #15803d;
   --status-warning-bg: #fef9c3;
@@ -38,6 +39,50 @@
   --status-danger-text: #b91c1c;
   --status-info-bg: #e0f2fe;
   --status-info-text: #0369a1;
+
+  /* Colores de íconos generales */
+  /* SIN USAR */
+  --icon-primary: #334155;
+  --icon-secondary: #64748b;
+  --icon-muted: #94a3b8;
+  --icon-inverse: #ffffff;
+  --icon-accent: #6d28d9;
+  --icon-disabled: #cbd5e1;
+
+  /* Colores de íconos de navegación */
+  /* SIN USAR */
+  --icon-sidebar: #94a3b8;
+  --icon-sidebar-hover: #f8fafc;
+  --icon-sidebar-active: #c4b5fd;
+
+  /* Colores de íconos de acciones */
+  --icon-view: #4896bd;
+  --icon-edit: #84541e;
+  --icon-delete: #dc2626;
+  --icon-annul: #dc2626;
+  --icon-print: #334155;
+  --icon-resolve: #c2410c;
+  --icon-resolved: #15803d;
+  --icon-resolve-hover: #9a3412;
+  --icon-resolve-hover-bg: #ffedd5;
+
+  /* Fondos hover de acciones */
+  --icon-view-hover-bg: #e0f2fe;
+  --icon-edit-hover-bg: #fffbeb;
+  --icon-delete-hover-bg: #fef2f2;
+  --icon-annul-hover-bg: #fef2f2;
+  --icon-print-hover-bg: #f1f5f9;
+
+  /* Colores hover de acciones */
+  --icon-view-hover: #0369a1;
+  --icon-edit-hover: #78350f;
+  --icon-delete-hover: #b91c1c;
+  --icon-annul-hover: #b91c1c;
+  --icon-print-hover: #334155;
+
+  /* Íconos y acciones deshabilitadas */
+  --icon-disabled: #cbd5e1;
+  --action-disabled-text: #94a3b8;
 
   /* Espaciados y bordes */
   --radius-sm: 6px;

@@ -1,20 +1,28 @@
 export const columns = [
     {
-        "key": "id_terminal",
-        "label": "ID"
-    },
-    {
         "key": "nombre",
-        "label": "Terminal"
+        "label": "Terminal",
+        table: true
+    },
+    { key: 'provincia', label: 'Provincia',
+        table: true
+    },
+    { key: 'ciudad', label: 'Ciudad',
+        table: true
     },
     {
         "key": "ubicacion",
-        "label": "Ubicación"
+        "label": "Ubicación",
+        table: true
     },
-    { key: 'provincia', label: 'Provincia' },
-    { key: 'ciudad', label: 'Ciudad' },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_terminal",
+        "label": "ID",
+        table: false
     }
 ];

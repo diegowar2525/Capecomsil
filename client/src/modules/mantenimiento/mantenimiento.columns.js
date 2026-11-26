@@ -1,34 +1,45 @@
+const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const columns = [
     {
-        "key": "id_mantenimiento",
-        "label": "ID"
-    },
-    {
         "key": "placa",
-        "label": "Vehículo"
-    },
-    {
-        "key": "tipo",
-        "label": "Tipo"
-    },
-    {
-        "key": "nombre_proveedor",
-        "label": "Proveedor"
+        "label": "Vehículo",
+        table: true
     },
     {
         "key": "fecha_inicio",
-        "label": "Fecha"
+        "label": "Fecha",
+        table: true
+    },
+    {
+        "key": "tipo",
+        "label": "Tipo",
+        table: true
     },
     {
         "key": "monto",
-        "label": "Monto"
+        "label": "Monto",
+        table: true,
+        numeric: true,
+        render: row => row.monto == null ? '—' : moneda.format(Number(row.monto))
+    },
+    {
+        "key": "nombre_proveedor",
+        "label": "Proveedor",
+        table: true
     },
     {
         "key": "descripcion",
-        "label": "Descripción"
+        "label": "Descripción",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_mantenimiento",
+        "label": "ID",
+        table: false
     }
 ];

@@ -1,22 +1,27 @@
 export const columns = [
     {
-        "key": "id_plan_mantenimiento_vehiculo",
-        "label": "Código"
-    },
-    {
         "key": "placa",
-        "label": "Vehículo"
+        "label": "Vehículo",
+        table: true
     },
     {
         "key": "nombre",
-        "label": "Nombre"
-    },
-    {
-        "key": "intervalo_km",
-        "label": "Intervalo (km)"
+        "label": "Nombre",
+        table: true
     },
     {
         "key": "situacion",
-        "label": "Situación"
+        "label": "Situación",
+        table: true
+    },
+    {
+        "key": "intervalo_km",
+        "label": "Intervalo (km)",
+        table: true
+    },
+    {
+        "key": "id_plan_mantenimiento_vehiculo",
+        "label": "Código",
+        table: false
     }
 ];

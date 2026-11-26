@@ -24,7 +24,7 @@ export function CatalogoModal(props) {
                 )}
             </>
         );
-        return embedded ? (
+        return embedded || action.withoutModal ? (
             content
         ) : (
             <Modal isOpen title={action.label} onClose={onClose}>
@@ -32,5 +32,6 @@ export function CatalogoModal(props) {
             </Modal>
         );
     }
+    if (action.withoutModal) return definition.renderDirectAction?.({ ...state, action, onClose });
     return <AccionCatalogo {...props} {...state} />;
 }

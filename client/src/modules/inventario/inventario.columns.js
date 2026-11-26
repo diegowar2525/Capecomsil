@@ -1,22 +1,27 @@
 export const columns = [
     {
-        "key": "id_producto",
-        "label": "Producto"
-    },
-    {
         "key": "nombre",
-        "label": "Nombre"
+        "label": "Nombre",
+        table: true
     },
     {
         "key": "stock_actual",
-        "label": "Existencias"
+        "label": "Existencias",
+        table: true
     },
     {
         "key": "stock_minimo",
-        "label": "Mínimo"
+        "label": "Mínimo",
+        table: true
     },
     {
         "key": "unidad_medida",
-        "label": "Unidad"
+        "label": "Unidad",
+        table: true
+    },
+    {
+        "key": "id_producto",
+        "label": "Producto",
+        table: false
     }
 ];

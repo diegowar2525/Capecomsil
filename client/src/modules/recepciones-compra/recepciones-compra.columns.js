@@ -1,18 +1,22 @@
 export const columns = [
     {
         "key": "id_recepcion_compra",
-        "label": "Código"
+        "label": "Código",
+        table: true
     },
     {
         "key": "fecha_recepcion",
-        "label": "Fecha"
+        "label": "Fecha",
+        table: true
     },
     {
         "key": "numero_comprobante",
-        "label": "Comprobante"
+        "label": "Comprobante",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
     }
 ];

@@ -1,18 +1,22 @@
 export const columns = [
     {
-        "key": "id_tipo_gasto",
-        "label": "Código interno"
-    },
-    {
         "key": "nombre",
-        "label": "Nombre"
+        "label": "Nombre",
+        table: true
     },
     {
         "key": "descripcion",
-        "label": "Descripción"
+        "label": "Descripción",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_tipo_gasto",
+        "label": "Código interno",
+        table: false
     }
 ];

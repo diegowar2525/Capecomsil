@@ -42,8 +42,14 @@ export function CatalogoConectado({ definition, controller }) {
     const allowed = (action, row) =>
         accionDisponible({ ...action, permission: permissionFor(action) }, row, permisos);
     const canEdit = registro && (!definition.canEdit || definition.canEdit(registro));
-    const filterState = useCatalogoFiltros(data, columns, rowKey, filters);
-    const [dialog, setDialog] = useState(null);
+    const filterState = useCatalogoFiltros(data, columns, rowKey, filters, definition.initialFilters, definition.transformFilterChange);
+    const [dialog, setDialog] = useState(() => {
+        const request = definition.openOnLoad;
+        const action = request && (request.action === 'create'
+            ? { id: 'create', label: page.actionLabel, permission: definition.createPermission }
+            : actions.find(item => item.id === request.action));
+        return action && allowed(action) ? {action, id: request.id} : null;
+    });
     const [message, setMessage] = useState('');
     const open = (action, id) => {
         setMessage('');
@@ -74,14 +80,14 @@ export function CatalogoConectado({ definition, controller }) {
                 }
                 : column
         ),
-        ...(actions.some((action) => !action.global && !action.parent)
+        ...(actions.some((action) => !action.global && !action.parent && action.id !== 'detail')
             ? [
                 {
                     key: 'actions',
                     label: 'Acciones',
                     render: (row) => (
                         <RowActions
-                            actions={accionesDeFila(actions, row, permisos)}
+                            actions={accionesDeFila(actions, row, permisos).filter(action => action.id !== 'detail')}
                             onAction={(action) => open(action, row[rowKey])}
                         />
                     )
@@ -164,6 +170,8 @@ export function CatalogoConectado({ definition, controller }) {
             ) : definition.showList === false ? null : (
                 <>
                     <Listado
+                        onRowClick={actions.some(action => action.id === 'detail') ? row => open(actions.find(action => action.id === 'detail'), row[rowKey]) : undefined}
+                        canOpenRow={row => { const detail = actions.find(action => action.id === 'detail'); return detail && !detail.disabled && allowed(detail, row); }}
                         totals={definition.totals?.(filterState.visible)}
                         columns={tableColumns}
                         data={filterState.pagination.rows}

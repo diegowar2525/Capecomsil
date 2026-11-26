@@ -35,7 +35,7 @@
   padding: 12px 16px;
   border-bottom: 1px solid var(--border-color);
 
-  text-align: left;
+  text-align: center;
   vertical-align: middle;
 }
 
@@ -46,7 +46,7 @@
   font-size: 0.875rem;
   color: var(--text-primary);
 
-  text-align: left;
+  text-align: center;
   vertical-align: middle;
 }
 
@@ -167,7 +167,7 @@
   color: var(--text-primary);
   font: inherit;
   font-size: 0.875rem;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 
@@ -217,3 +217,12 @@
     gap: 4px;
   }
 }
+
+.data-table th.table-cell-numeric,
+.data-table td.table-cell-numeric {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.data-table .data-row-clickable { cursor: pointer; }
+.data-table tbody tr.data-row-clickable:hover { background: var(--bg-secondary, #f6f3ff); }
+.data-table .data-row-clickable:focus-visible { outline: 2px solid var(--primary-color, #6924df); outline-offset: -2px; }

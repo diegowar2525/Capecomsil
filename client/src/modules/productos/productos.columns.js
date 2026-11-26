@@ -1,22 +1,27 @@
 export const columns = [
     {
-        "key": "id_producto_transportado",
-        "label": "ID"
-    },
-    {
         "key": "nombre",
-        "label": "Producto transportado"
-    },
-    {
-        "key": "descripcion",
-        "label": "Descripción"
+        "label": "Producto transportado",
+        table: true
     },
     {
         "key": "unidad_medida",
-        "label": "Unidad de medida"
+        "label": "Unidad de medida",
+        table: true
+    },
+    {
+        "key": "descripcion",
+        "label": "Descripción",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_producto_transportado",
+        "label": "ID",
+        table: false
     }
 ];

@@ -14,32 +14,79 @@
     height: 36px;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: transparent;
-    color: #64748b;
+    color: var(--action-color, var(--text-secondary));
     cursor: pointer;
     transition: background-color 0.2s, color 0.2s;
 }
 
 .record-action-btn:hover {
-    background: #f1f5f9;
-    color: #0f172a;
+    background: var(--action-hover-bg, var(--bg-subpanel));
+    color: var(--action-hover-color, var(--text-primary));
 }
 
 .record-action-btn:focus-visible {
-    outline: 2px solid #2563eb;
+    outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
 }
 
-.record-action-delete,
-.record-action-annul {
-    color: #dc2626;
+/* Ver */
+.record-action-detail {
+    --action-color: var(--icon-view);
+    --action-hover-bg: var(--icon-view-hover-bg);
+    --action-hover-color: var(--icon-view-hover);
 }
 
-.record-action-delete:hover,
-.record-action-annul:hover {
-    background: #fef2f2;
-    color: #b91c1c;
+/* Editar */
+.record-action-edit {
+    --action-color: var(--icon-edit);
+    --action-hover-bg: var(--icon-edit-hover-bg);
+    --action-hover-color: var(--icon-edit-hover);
+}
+
+/* Eliminar */
+.record-action-delete {
+    --action-color: var(--icon-delete);
+    --action-hover-bg: var(--icon-delete-hover-bg);
+    --action-hover-color: var(--icon-delete-hover);
+}
+
+/* Anular */
+.record-action-annul {
+    --action-color: var(--icon-annul);
+    --action-hover-bg: var(--icon-annul-hover-bg);
+    --action-hover-color: var(--icon-annul-hover);
+}
+
+/* Imprimir */
+.record-action-print {
+    --action-color: var(--icon-print);
+    --action-hover-bg: var(--icon-print-hover-bg);
+    --action-hover-color: var(--icon-print-hover);
+}
+
+/* Acciones deshabilitadas en escritorio */
+.record-action-btn:disabled,
+.record-action-btn:disabled:hover {
+    color: var(--icon-disabled);
+    background: transparent;
+    border-color: transparent;
+    cursor: not-allowed;
+}
+
+/* Acciones deshabilitadas en el menú móvil */
+.record-actions-menu-item:disabled,
+.record-actions-menu-item:disabled:hover {
+    color: var(--action-disabled-text);
+    background: transparent;
+    cursor: not-allowed;
+}
+
+/* Íconos deshabilitados en el menú móvil */
+.record-actions-menu-item:disabled svg,
+.record-actions-menu-item:disabled:hover svg {
+    color: var(--icon-disabled);
 }
 
 @media (max-width: 600px) {
@@ -47,4 +94,23 @@
         width: 40px;
         height: 40px;
     }
+}
+/* Resolver y resolución completada. */
+.record-action-resolver {
+    --action-color: var(--icon-resolve);
+    --action-hover-color: var(--icon-resolve-hover);
+    --action-hover-bg: var(--icon-resolve-hover-bg);
+}
+.record-action-resuelto {
+    --action-color: var(--icon-resolved);
+}
+.record-action-btn.record-action-resuelto:disabled,
+.record-action-btn.record-action-resuelto:disabled:hover,
+.record-actions-menu-item.record-action-resuelto:disabled,
+.record-actions-menu-item.record-action-resuelto:disabled:hover,
+.record-actions-menu-item.record-action-resuelto:disabled svg,
+.record-actions-menu-item.record-action-resuelto:disabled:hover svg {
+    color: var(--icon-resolved);
+    background: transparent;
+    cursor: default;
 }

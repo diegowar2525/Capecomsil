@@ -1,30 +1,37 @@
 export const columns = [
     {
-        "key": "id_tarifa",
-        "label": "Código"
-    },
-    {
         "key": "nombre_gasolinera",
-        "label": "Gasolinera"
+        "label": "Gasolinera",
+        table: true
     },
     {
         "key": "nombre_terminal",
-        "label": "Terminal"
+        "label": "Terminal",
+        table: true
     },
     {
         "key": "valor_por_galon",
-        "label": "Valor por galón"
+        "label": "Valor por galón",
+        table: true
     },
     {
         "key": "fecha_inicio",
-        "label": "Desde"
+        "label": "Desde",
+        table: true
     },
     {
         "key": "fecha_fin",
-        "label": "Hasta"
+        "label": "Hasta",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_tarifa",
+        "label": "Código",
+        table: false
     }
 ];

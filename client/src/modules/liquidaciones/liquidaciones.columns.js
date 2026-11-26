@@ -1,30 +1,40 @@
+const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const columns = [
     {
         "key": "id_liquidacion",
-        "label": "N° Liquidación"
+        "label": "N° Liquidación",
+        table: true
     },
     {
         "key": "nombre_gasolinera",
-        "label": "Gasolinera"
+        "label": "Gasolinera",
+        table: true
     },
     {
         "key": "periodo_inicio",
-        "label": "Desde"
+        "label": "Desde",
+        table: true
     },
     {
         "key": "periodo_fin",
-        "label": "Hasta"
+        "label": "Hasta",
+        table: true
     },
     {
         "key": "total_galones",
-        "label": "Galones"
+        "label": "Galones",
+        table: true
     },
     {
         "key": "total_liquidacion",
-        "label": "Total"
+        "label": "Total",
+        table: true,
+        numeric: true,
+        render: row => row.total_liquidacion == null ? '—' : moneda.format(Number(row.total_liquidacion))
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
     }
 ];

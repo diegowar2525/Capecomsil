@@ -1,24 +1,33 @@
 export const columns = [
     {
-        "key": "id_chofer",
-        "label": "ID"
-    },
-    {
         "key": "nombre",
-        "label": "Nombre"
+        "label": "Nombre",
+        table: true
     },
-    { "key": "imagen_url", "label": "Foto", "type": "image", "labelKey": "nombre", "rostro": true },
-    { "key": "cedula", "label": "Cédula" },
+    { "key": "imagen_url", "label": "Foto", "type": "image", "labelKey": "nombre", "rostro": true,
+        table: true
+    },
+    { "key": "cedula", "label": "Cédula",
+        table: true
+    },
     {
         "key": "telefono",
-        "label": "Teléfono"
+        "label": "Teléfono",
+        table: true
     },
     {
         "key": "tipo_remuneracion",
-        "label": "Tipo de remuneración"
+        "label": "Tipo de remuneración",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_chofer",
+        "label": "ID",
+        table: false
     }
 ];

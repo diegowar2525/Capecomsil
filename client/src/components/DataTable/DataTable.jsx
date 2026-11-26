@@ -8,25 +8,29 @@ export function DataTable({
     columns = [],
     data = [],
     rowKey = 'id',
+    onRowClick,
+    canOpenRow = () => true,
     maxInfoColumns = 6,
     loading = false,
     error = null,
     emptyMessage = 'No hay registros disponibles'
 }) {
-    const actionColumn = columns.find(
+    const listadoColumns = columns.filter(col => col.table !== false);
+    const actionColumn = listadoColumns.find(
         (col) => col.key === 'actions'
     );
 
-    const statusColumn = columns.find(
+    const statusColumn = listadoColumns.find(
         (col) => col.key === 'estado'
     );
 
-    const infoColumns = columns.filter(
+    const infoColumns = listadoColumns.filter(
         (col) => col.key !== 'actions' && col.key !== 'estado'
     );
 
     // Los listados resumen datos; las tablas de consulta sin acciones conservan sus columnas.
-    const limit = actionColumn ? maxInfoColumns : infoColumns.length;
+    const explicit = columns.some(col => typeof col.table === 'boolean');
+    const limit = actionColumn && !explicit ? maxInfoColumns : infoColumns.length;
     const visibleColumns = [
         ...infoColumns.slice(0, limit),
         ...(statusColumn ? [statusColumn] : []),
@@ -34,6 +38,7 @@ export function DataTable({
     ];
 
     const getColumnClass = (key) => {
+        if (columns.find(col => col.key === key)?.numeric) return 'table-cell-numeric';
         return [
             'id',
             rowKey,
@@ -110,6 +115,18 @@ export function DataTable({
                     ) : (
                         data.map((row, idx) => (
                             <tr
+                                className={onRowClick && canOpenRow(row) ? 'data-row-clickable' : undefined}
+                                tabIndex={onRowClick && canOpenRow(row) ? 0 : undefined}
+                                aria-label={onRowClick && canOpenRow(row) ? 'Ver detalle del registro' : undefined}
+                                onClick={event => {
+                                    if (!onRowClick || !canOpenRow(row) || event.target.closest('button,a,input,select,textarea,label,[data-row-action]')) return;
+                                    if (window.getSelection()?.toString()) return;
+                                    onRowClick(row);
+                                }}
+                                onKeyDown={event => {
+                                    if (event.target !== event.currentTarget || !onRowClick || !canOpenRow(row)) return;
+                                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onRowClick(row); }
+                                }}
                                 key={
                                     (typeof rowKey === 'function'
                                         ? rowKey(row)
