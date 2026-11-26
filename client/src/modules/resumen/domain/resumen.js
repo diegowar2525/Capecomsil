@@ -23,4 +23,24 @@ export const movimientos = data => [
     { concepto: 'Total desembolsado', importe: data.desembolsos },
     { concepto: 'Cobros menos desembolsos registrados', importe: data.flujo_registrado }
 ];
-export const criterioMensual = 'Ingresos por transporte de viajes no anulados, según su fecha de inicio. Gastos por fecha del desembolso; remuneraciones por día calculado; mantenimientos por fecha de inicio, una sola vez. Los pagos a proveedores se muestran como desembolsos y no se vuelven a descontar del resultado. Los estimados de viáticos, combustible y peajes no se descuentan: sin registro real, $0. El resultado no representa el saldo bancario.';
+export const criterioMensual = 'Ingresos por transporte de viajes no anulados, según su fecha de inicio. Costos regularizados por fecha de factura y gastos adicionales por fecha del desembolso; remuneraciones por día calculado; mantenimientos por fecha de inicio. Los estimados de viáticos, combustible y peajes no se descuentan: si no cuentan con un registro real, se registran como $0. El resultado no representa el saldo bancario.';
+
+export function mesesPeriodo(desde, hasta) {
+    const patron = /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/;
+    if (!patron.test(desde) || !patron.test(hasta) || desde > hasta)
+        throw new Error('Selecciona un período válido: el mes inicial debe ser anterior o igual al final.');
+    const meses = [];
+    let [year, month] = desde.split('-').map(Number);
+    while (true) {
+        const mes = year + '-' + String(month).padStart(2, '0');
+        if (mes > hasta) break;
+        meses.push(mes);
+        if (++month > 12) { year++; month = 1; }
+    }
+    return meses;
+}
+export const camposTotales = ['ingresos_viajes', 'total_costos', 'resultado', 'cobros_pendientes', 'cobros', 'desembolsos', 'galones', 'cantidad_viajes'];
+export function totalesPeriodo(meses) {
+    return Object.fromEntries(camposTotales.map(key => [key, meses.reduce((sum, mes) =>
+        sum + Math.round(Number(mes[key] ?? 0) * 100), 0) / 100]));
+}

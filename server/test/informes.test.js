@@ -18,7 +18,8 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname,"../../database/schema.sql"),"utf8"));
         await admin.query("INSERT INTO tipo_gasto(nombre,concepto_estimado) VALUES ('Comida',NULL),('Peaje','PEAJE'),('Otro',NULL);");
-        await admin.query(`INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('I1',100),('I2',100);
+        await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('I1',100),('I2',100);
+            INSERT INTO proveedor(nombre) VALUES ('Combustible pruebas');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C','C','DIARIO_FIJO');
             INSERT INTO configuracion_viatico(importe_diario,fecha_inicio) VALUES (12,'2026-01-01');
             INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G');
@@ -59,11 +60,11 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         await gasto({origen:"VIATICO",id_tipo_gasto:null,id_viatico_chofer:diario,monto:"8",fecha:"2026-11-01"});
         await gasto({id_tipo_gasto:5,monto:"11"});
         const carga = async (dia,odometro,galones,lleno=true,extra={}) => req("/abastecimientos-combustible","POST",{
-            id_vehiculo:1,fecha_hora:`2026-10-${dia}T07:00`,kilometraje_odometro:String(odometro),galones:String(galones),
-            precio_por_galon:"3",tanque_lleno:lleno,...extra
+            id_vehiculo:1,fecha_hora:`2026-10-${dia}`,kilometraje_odometro:String(odometro),galones:String(galones),
+            monto:String(galones * 3),tanque_lleno:lleno,id_proveedor:1,pagado:true,forma_pago:"EFECTIVO",numero_comprobante:"F-"+dia+"-"+odometro,...extra
         },201);
         const inicial = await carga("01",1000,50);
-        await carga("02",1050,4,false,{fecha_hora:"2026-10-02T09:30"});
+        await carga("02",1050,4,false,{fecha_hora:"2026-10-02"});
         const final = await carga("03",1100,8);
         const base = "?fecha_desde=2026-10-01&fecha_hasta=2026-10-31";
         const mensual = await req('/informes/resumen-mensual?mes=2026-10');
@@ -132,6 +133,12 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         await req("/informes/viaticos"+base+"&id_vehiculo=1","GET",undefined,400);
         // Eliminar un cierre reconstruye el intervalo siguiente incluyendo las cargas parciales.
         await carga("05",1200,10);
+        const pagosCarga = await isolated.query(`SELECT p.id_pago_proveedor FROM pago_proveedor p
+            JOIN abastecimiento_factura af USING (id_factura_proveedor)
+            WHERE af.id_abastecimiento_combustible=$1 AND p.estado='REGISTRADO'`, [final.id_abastecimiento_combustible]);
+        for (const pago of pagosCarga.rows) {
+            await req(`/pagos-proveedor/${pago.id_pago_proveedor}/anular`,"POST",{motivo:"Corrección de abastecimiento"});
+        }
         await req(`/abastecimientos-combustible/${final.id_abastecimiento_combustible}/anular`,"POST",{motivo:"Error"});
         const recalculado = (await req("/informes/consumo-combustible"+base))[0];
         assert.equal(recalculado.id_abastecimiento_inicio,inicial.id_abastecimiento_combustible);
@@ -147,8 +154,8 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         assert.equal(otro[0].desviacion_porcentaje,null);
         assert.equal(otro[1].estado_comparacion,"ODOMETRO_SIN_AVANCE");
         // Un abastecimiento dentro del horario de viaje impide comparar un recorrido incompleto.
-        await carga("02",1025,2,true,{fecha_hora:"2026-10-02T08:30"});
-        const cruzado = (await req("/informes/consumo-combustible"+base+"&id_vehiculo=1")).find(r=>r.fecha_fin==="2026-10-02T08:30:00");
+        await carga("02",1025,2,true,{fecha_hora:"2026-10-02"});
+        const cruzado = (await req("/informes/consumo-combustible"+base+"&id_vehiculo=1")).find(r=>r.fecha_fin==="2026-10-02");
         assert.equal(cruzado.estado_comparacion,"VIAJES_CRUZAN_LIMITES");
         assert.equal(cruzado.desviacion_porcentaje,null);
     } finally {

@@ -2,6 +2,7 @@ const money = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD
 const decimal = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 6 });
 const montos = new Set(['ingreso_transporte', 'costo_estimado_total', 'margen_estimado', 'estimado', 'gasto_real_registrado', 'diferencia']);
 const estados = {
+    PENDIENTE_RESOLVER: 'Pendiente de resolver', SIN_COSTO: 'Sin costo',
     SIN_GASTOS_REGISTRADOS: 'Sin desembolso', REGISTRADO: 'Registrado', COMPARABLE: 'Comparable',
     SIN_CARGA_INICIAL: 'Sin carga inicial', ODOMETRO_SIN_AVANCE: 'Odómetro sin avance',
     VIAJES_CRUZAN_LIMITES: 'Viajes en días de carga: sin horario para comparar', SIN_REFERENCIA_VIAJES: 'Sin referencia de viajes'

@@ -1,12 +1,17 @@
 const resumenModel = require('../models/resumen.model');
 const { validateMes, validateCuentas } = require('../utils/validators/resumen.validators');
 
-const getMensual = query => {
+const getMensual = async query => {
     const datosValidados = validateMes(query);
-    return resumenModel.mensual(datosValidados);
+    const resumen = await resumenModel.mensual(datosValidados);
+    const pendientes = await require('../models/costos_operativos.model').listar({
+        desde: datosValidados.fecha_desde, hasta: datosValidados.fecha_hasta, situacion:'PENDIENTE_RESOLVER'
+    });
+    return {...resumen,costos_por_resolver:pendientes.length,
+        estimado_por_resolver:pendientes.reduce((s,r)=>s+Math.round(Number(r.estimado)*100),0)/100};
 };
 const getCuentasPorCobrar = query => {
-    validateCuentas(query);
-    return resumenModel.cuentasPorCobrar();
+    const periodo = validateCuentas(query);
+    return resumenModel.cuentasPorCobrar(undefined, periodo);
 };
 module.exports = { getMensual, getCuentasPorCobrar };

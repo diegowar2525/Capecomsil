@@ -10,8 +10,13 @@ const validateMes = (query = {}) => {
 };
 
 const validateCuentas = (query = {}) => {
-    if (Object.keys(query).length) {
-        throw createHttpError('Las cuentas por cobrar muestran el saldo actual acumulado, sin filtro de mes', 400);
-    }
+    if (!Object.keys(query).length) return {};
+    if ('mes' in query) return validateMes(query);
+    if (Object.keys(query).some(key => !['desde', 'hasta'].includes(key)))
+        throw createHttpError('Filtros de período no válidos', 400);
+    const inicio = validateMes({ mes: query.desde });
+    const fin = validateMes({ mes: query.hasta });
+    if (query.desde > query.hasta) throw createHttpError('El mes inicial debe ser anterior o igual al final', 400);
+    return { fecha_desde: inicio.fecha_desde, fecha_hasta: fin.fecha_hasta };
 };
 module.exports = { validateMes, validateCuentas };

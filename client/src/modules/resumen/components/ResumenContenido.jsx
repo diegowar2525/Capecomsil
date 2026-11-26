@@ -1,16 +1,17 @@
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
-import { dinero, columnasConceptos, columnasClientes, columnasFacturas, movimientos, criterioMensual } from '../domain/resumen.js';
+import { dinero, columnasConceptos, columnasClientes, columnasFacturas, movimientos, criterioMensual, nombreMes } from '../domain/resumen.js';
 
 export function Kpis({ items }) {
     return <div className="resumen-kpis">{items.map(([label, value]) => <div className="resumen-kpi" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>;
 }
-export function MensualContenido({ data }) {
+export function MensualContenido({ data, compact = false }) {
     return <>
         <Kpis items={[
             ['Ingresos por viajes', dinero(data.ingresos_viajes)], ['Costos y gastos', dinero(data.total_costos)],
-            ['Resultado del mes', dinero(data.resultado)], ['Cobros recibidos', dinero(data.cobros)], ['Galones transportados', Number(data.galones ?? 0).toLocaleString('es-EC')], ['Viajes', data.cantidad_viajes]
+            ['Resultado del mes', dinero(data.resultado)], ['Cobros recibidos', dinero(data.cobros)], ['Cobros pendientes', dinero(data.cobros_pendientes)], ['Galones transportados', Number(data.galones ?? 0).toLocaleString('es-EC')], ['Viajes', data.cantidad_viajes], ['Costos por resolver', data.costos_por_resolver ?? 0]
         ]} />
-        <p className="resumen-nota">{data.cantidad_viajes} viajes registrados en el período, según su fecha de inicio. Incluye servicios aún no facturados ni cobrados.</p>
+        {data.costos_por_resolver>0 && <p className="resumen-aviso">{data.costos_por_resolver} costos por resolver · Estimado {dinero(data.estimado_por_resolver)}. No se descuentan hasta registrar su importe real.</p>}
+        <p className="resumen-nota">{data.cantidad_viajes} viajes registrados en el período, según su fecha de inicio. Incluye servicios aún no facturados ni cobrados. Cobros pendientes: saldo actual de las facturas emitidas en este mes.</p>
         <section className="resumen-panel"><h2>Producción por gasolinera</h2><TablaInforme columns={[
             { key: 'gasolinera', label: 'Gasolinera' }, { key: 'viajes', label: 'Viajes', numeric: true },
             { key: 'entregas', label: 'Entregas', numeric: true }, { key: 'galones', label: 'Galones', numeric: true },
@@ -26,12 +27,12 @@ export function MensualContenido({ data }) {
             { key: 'proveedor', label: 'Proveedor' }, { key: 'importe', label: 'Pagado', numeric: true, format: dinero },
             { key: 'porcentaje', label: '% de pagos', numeric: true, format: value => `${value.toFixed(2)}%` }
         ]} rows={(data.proveedores ?? []).map(row => ({ ...row, porcentaje: Number(data.pagos_proveedores) ? Number(row.importe)*100/Number(data.pagos_proveedores) : 0 }))} totals={{ importe: data.pagos_proveedores }} /></section>
-        <p className="resumen-nota">{criterioMensual}</p>
+        {!compact && <p className="resumen-nota">{criterioMensual}</p>}
         <p className="resumen-nota">Remuneraciones automáticas hasta {data.remuneraciones_hasta}. Los días posteriores aún no están completos.</p>
         {(data.choferes_sin_fecha > 0 || data.dias_pendientes > 0) && <p className="resumen-aviso" role="alert">El resultado puede estar incompleto: {data.choferes_sin_fecha} choferes sin fecha de inicio de trabajo y {data.dias_pendientes} días de remuneración pendientes de cálculo. Revisa la consulta de remuneraciones.</p>}
     </>;
 }
-export function CuentasContenido({ data, print = false }) {
+export function CuentasContenido({ data, print = false, desde = '', hasta = '' }) {
     return <>
         <Kpis items={[
             ['Total por cobrar', dinero(data.total_pendiente)], ['Saldo vencido', dinero(data.total_vencido)],
@@ -40,7 +41,7 @@ export function CuentasContenido({ data, print = false }) {
         <section className="resumen-panel"><h2>Saldo por empresa</h2>
             <TablaInforme columns={columnasClientes} rows={data.clientes} totals={{ saldo: data.total_pendiente, vencido: data.total_vencido, cantidad_facturas: data.cantidad_facturas }} empty="No hay facturas pendientes de cobro." />
         </section>
-        <p className="resumen-nota">Saldo actual de todas las facturas vigentes: neto cobrable menos cobros registrados y pagos previos reconocidos. Los abonos no se reparten entre gasolineras. Incluye abonos parciales; excluye anulaciones. Una factura sin fecha de vencimiento no se marca como vencida.</p>
+        <p className="resumen-nota">Saldo actual de las facturas vigentes{desde && hasta ? ' emitidas entre ' + nombreMes(desde) + ' y ' + nombreMes(hasta) : ' de todos los períodos'}: neto cobrable menos cobros registrados y pagos previos reconocidos. Los abonos no se reparten entre gasolineras. Incluye abonos parciales; excluye anulaciones. Una factura sin fecha de vencimiento no se marca como vencida.</p>
         {data.clientes.map(cliente => print ? <section key={cliente.id_empresa}>
             <h3>{cliente.empresa} · Pendiente: {dinero(cliente.saldo)}</h3><FacturasEmpresa facturas={cliente.facturas} print={print} />
         </section> : <details className="resumen-panel resumen-cliente" key={cliente.id_empresa}>
@@ -83,4 +84,35 @@ function FacturasEmpresa({ facturas, print }) {
             <DetalleFacturaCuenta factura={factura} />
         </details>)}
     </>;
+}
+
+const columnasPeriodo = [
+    { key: 'mes', label: 'Mes', format: nombreMes },
+    { key: 'cantidad_viajes', label: 'Viajes', numeric: true },
+    { key: 'galones', label: 'Galones', numeric: true },
+    ...[['ingresos_viajes', 'Ingresos'], ['total_costos', 'Costos y gastos'],
+        ['resultado', 'Resultado'], ['cobros_pendientes', 'Cobros pendientes'], ['cobros', 'Cobros'], ['desembolsos', 'Desembolsos']]
+        .map(([key, label]) => ({ key, label, numeric: true, format: dinero }))
+];
+
+export function PeriodoContenido({ data, print = false }) {
+    return <div className={print ? 'resumen-periodo-print' : 'resumen-periodo'}>
+        {data.meses.map(mes => print ? <section className="resumen-mes-impreso" key={mes.mes}>
+            <h2 className="resumen-mes-titulo">{nombreMes(mes.mes)}</h2>
+            <MensualContenido data={mes} compact />
+        </section> : <details className="resumen-panel resumen-mes-detalle" key={mes.mes}>
+            <summary>
+                <strong>{nombreMes(mes.mes)}</strong>
+                <span>Ingresos <b>{dinero(mes.ingresos_viajes)}</b></span>
+                <span>Costos y gastos <b>{dinero(mes.total_costos)}</b></span>
+                <span>Resultado <b>{dinero(mes.resultado)}</b></span>
+            </summary>
+            <div className="resumen-mes-contenido"><MensualContenido data={mes} /></div>
+        </details>)}
+        <section className="resumen-panel resumen-periodo-totales">
+            <h2>Totales del período</h2>
+            <TablaInforme columns={columnasPeriodo} rows={data.meses} totals={data.totales} />
+        </section>
+        {print && <p className="resumen-nota">{criterioMensual}</p>}
+    </div>;
 }

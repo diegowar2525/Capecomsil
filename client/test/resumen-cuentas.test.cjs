@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
     const { createServer } = await import('vite');
     const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
     try {
-        const { CuentasContenido } = await server.ssrLoadModule('/src/modules/resumen/components/ResumenContenido.jsx');
+        const { CuentasContenido, PeriodoContenido } = await server.ssrLoadModule('/src/modules/resumen/components/ResumenContenido.jsx');
         const React = require('react');
         const { renderToStaticMarkup } = require('react-dom/server');
         const data = { total_pendiente:90,total_vencido:90,cantidad_facturas:1,cantidad_clientes:1,
@@ -22,6 +22,29 @@ const assert = require('node:assert/strict');
         assert.ok(html.includes('ENERO.xlsm'));
         assert.ok(html.includes('Pagado antes del período migrado'));
         assert.ok(!html.includes('Liquidaciones por gasolinera'));
+
+        const { mesesPeriodo, totalesPeriodo } = await server.ssrLoadModule('/src/modules/resumen/domain/resumen.js');
+        assert.deepEqual(mesesPeriodo('2025-12', '2026-02'), ['2025-12', '2026-01', '2026-02']);
+        assert.throws(() => mesesPeriodo('2026-02', '2026-01'));
+        assert.throws(() => mesesPeriodo('', '2026-01'));
+        const meses = mesesPeriodo('2025-12', '2026-02').map((mes, i) => ({
+            mes, cantidad_viajes: i, galones: i * 100, ingresos_viajes: i * 0.1,
+            cobros_pendientes: i * 10, total_costos: 0, resultado: i * 0.1, conceptos: [],
+            remuneraciones_hasta: '2026-02-28'
+        }));
+        const totales = totalesPeriodo(meses);
+        assert.equal(totales.ingresos_viajes, 0.3);
+        assert.equal(totales.cantidad_viajes, 3);
+        assert.equal(totales.cobros_pendientes, 30);
+        for (const print of [false, true]) {
+            const html = renderToStaticMarkup(React.createElement(PeriodoContenido, { data: { meses, totales }, print }));
+            for (const label of ['diciembre de 2025', 'enero de 2026', 'febrero de 2026', 'Totales del período'])
+                assert.ok(html.includes(label), label);
+            assert.equal((html.match(/<details/g) ?? []).length, print ? 0 : 3);
+            assert.ok(html.includes('Producción por gasolinera'));
+        }
+        const filtrado = renderToStaticMarkup(React.createElement(CuentasContenido, {data, desde: '2026-01', hasta: '2026-02'}));
+        assert.ok(filtrado.includes('emitidas entre enero de 2026 y febrero de 2026'));
         console.log('Resumen: pantalla e impresión, desglose y documentos históricos correctos.');
     } finally { await server.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

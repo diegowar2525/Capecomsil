@@ -20,10 +20,10 @@ const viajes = async (filtros, client = pool) => {
         c.combustible::text AS combustible_estimado,c.chofer::text AS chofer_estimado,
         c.viatico::text AS viatico_estimado,c.peaje::text AS peaje_estimado,
         COALESCE(g.total,0)::text AS gastos_directos_registrados,
-        g.peaje::text AS peaje_real_registrado,
-        (g.peaje-c.peaje)::text AS diferencia_peaje,
-        round((g.peaje-c.peaje)*100/NULLIF(c.peaje,0),2)::text AS diferencia_peaje_porcentaje,
-        CASE WHEN g.peaje IS NULL THEN 'SIN_GASTOS_REGISTRADOS'
+        COALESCE(r.importe_real,g.peaje)::text AS peaje_real_registrado,
+        (COALESCE(r.importe_real,g.peaje)-c.peaje)::text AS diferencia_peaje,
+        round((COALESCE(r.importe_real,g.peaje)-c.peaje)*100/NULLIF(c.peaje,0),2)::text AS diferencia_peaje_porcentaje,
+        CASE WHEN COALESCE(r.importe_real,g.peaje) IS NULL THEN 'PENDIENTE_RESOLVER'
             WHEN c.peaje IS NULL THEN 'SIN_ESTIMACION' ELSE 'COMPARACION_PARCIAL' END AS estado_comparacion_peaje,
         NULL::text AS margen_real, count(*) OVER()::int AS total_registros
     FROM viajes_periodo v JOIN vehiculo ve USING(id_vehiculo)
@@ -35,6 +35,7 @@ const viajes = async (filtros, client = pool) => {
         sum(valor) FILTER (WHERE tipo_costo='PEAJE') peaje FROM costo_viaje WHERE id_viaje=v.id_viaje) c ON true
     LEFT JOIN LATERAL (SELECT sum(monto) total,sum(monto) FILTER (WHERE tipo_gasto='PEAJE') peaje
         FROM gasto_clasificado WHERE id_viaje=v.id_viaje AND estado='REGISTRADO') g ON true
+    LEFT JOIN costo_resolucion r ON r.id_viaje=v.id_viaje AND r.estado='VIGENTE'
     ORDER BY v.fecha_inicio DESC,v.id_viaje DESC LIMIT $4 OFFSET $5`,
         [
             filtros.fecha_desde,
@@ -94,18 +95,20 @@ const viaticos = async (filtros, client = pool) => {
             ch.nombre,
             to_char(vc.fecha, 'YYYY-MM-DD') AS fecha,
             vc.total::text AS estimado,
-            COALESCE(g.total,0)::numeric(14,2)::text AS gasto_real_registrado,
+            COALESCE(r.importe_real,g.total)::numeric(14,2)::text AS gasto_real_registrado,
             COALESCE(g.cantidad, 0) AS cantidad_gastos,
-            (COALESCE(g.total,0) - vc.total)::text AS diferencia,
-            round((COALESCE(g.total,0) - vc.total) * 100 / NULLIF(vc.total, 0), 2)::text AS diferencia_porcentaje,
+            (COALESCE(r.importe_real,g.total) - vc.total)::text AS diferencia,
+            round((COALESCE(r.importe_real,g.total) - vc.total) * 100 / NULLIF(vc.total, 0), 2)::text AS diferencia_porcentaje,
             CASE
-                WHEN g.total IS NULL THEN 'SIN_GASTOS_REGISTRADOS'
+                WHEN r.importe_real=0 THEN 'SIN_COSTO'
+                WHEN g.total IS NULL AND r.id_resolucion IS NULL THEN 'PENDIENTE_RESOLVER'
                 ELSE 'REGISTRADO'
             END AS estado_comparacion,
             count(*) OVER ()::int AS total_registros
         FROM
             viatico_chofer vc
             JOIN chofer ch USING (id_chofer)
+            LEFT JOIN costo_resolucion r ON r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE'
             LEFT JOIN LATERAL (
                 SELECT
                     sum(monto) total,
@@ -171,6 +174,7 @@ const combustible = async (filtros, client = pool) => {
                             id_vehiculo
                         ORDER BY
                             fecha_hora,
+                            kilometraje_odometro,
                             id_abastecimiento_combustible
                     )
             ),
@@ -206,8 +210,8 @@ const combustible = async (filtros, client = pool) => {
                             cargas c
                         WHERE
                             c.id_vehiculo = a.id_vehiculo
-                            AND c.fecha_hora > a.inicio
-                            AND c.fecha_hora <= a.fecha_hora
+                            AND (c.fecha_hora, c.kilometraje_odometro, c.id_abastecimiento_combustible) > (a.inicio, a.odometro_inicio, a.id_inicio)
+                            AND (c.fecha_hora, c.kilometraje_odometro, c.id_abastecimiento_combustible) <= (a.fecha_hora, a.kilometraje_odometro, a.id_abastecimiento_combustible)
                     ) s ON true
                     LEFT JOIN LATERAL (
                         SELECT
@@ -250,8 +254,8 @@ const combustible = async (filtros, client = pool) => {
             (SELECT v.placa FROM vehiculo v WHERE v.id_vehiculo=medidas.id_vehiculo) AS placa,
             id_inicio AS id_abastecimiento_inicio,
             id_abastecimiento_combustible AS id_abastecimiento_fin,
-            to_char(inicio, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio,
-            to_char(fecha_hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_fin,
+            to_char(inicio, 'YYYY-MM-DD') AS fecha_inicio,
+            to_char(fecha_hora, 'YYYY-MM-DD') AS fecha_fin,
             odometro_inicio::text,
             kilometraje_odometro::text AS odometro_fin,
             kilometros_odometro::text,

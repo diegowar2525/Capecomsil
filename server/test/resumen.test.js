@@ -6,8 +6,13 @@ test('Resumen: meses completos, bisiestos y sin filtros silenciosos', () => {
     assert.deepEqual(validateMes({ mes: '2024-02' }), { fecha_desde: '2024-02-01', fecha_hasta: '2024-02-29' });
     assert.equal(validateMes({ mes: '2026-02' }).fecha_hasta, '2026-02-28');
     for (const query of [{}, { mes: '2026-13' }, { mes: ['2026-10'] }, { mes: '2026-10', id_vehiculo: '1' }]) assert.throws(() => validateMes(query), { status: 400 });
-    assert.throws(() => validateCuentas({ mes: '2026-10' }), { status: 400 });
+    assert.deepEqual(validateCuentas({ mes: '2026-10' }), validateMes({ mes: '2026-10' }));
+    assert.throws(() => validateCuentas({ mes: '2026-13' }), { status: 400 });
     validateCuentas({});
+    assert.deepEqual(validateCuentas({ desde: '2025-12', hasta: '2026-02' }),
+        { fecha_desde: '2025-12-01', fecha_hasta: '2026-02-28' });
+    for (const query of [{ desde: '2026-02' }, { desde: '2026-03', hasta: '2026-02' },
+        { desde: '2026-01', hasta: '2026-13' }]) assert.throws(() => validateCuentas(query), { status: 400 });
 });
 
 test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican importes', async () => {
@@ -18,6 +23,9 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         // Tablas temporales en una transacción: jamás se modifican datos del usuario.
         await client.query('BEGIN');
         await client.query(`
+            CREATE TEMP TABLE costo_resolucion(id_gasto int);
+            CREATE TEMP TABLE abastecimiento_factura(id_abastecimiento_combustible int);
+            CREATE TEMP TABLE abastecimiento_combustible(id_abastecimiento_combustible int,id_gasto int);
             CREATE TEMP TABLE viaje(id_viaje int,fecha_inicio timestamp,estado text);
             CREATE TEMP TABLE detalle_viaje(id_viaje int,valor_transporte numeric(14,2));
             CREATE TEMP TABLE factura(id_factura int,id_empresa int,numero_factura text,fecha_emision date,fecha_vencimiento date,subtotal numeric(14,2),retencion numeric(14,2),valor_neto numeric(14,2),estado text);
@@ -60,6 +68,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         `);
         await client.query(`
             ALTER TABLE detalle_viaje ADD COLUMN id_gasolinera int DEFAULT 1, ADD COLUMN galones numeric DEFAULT 10;
+            ALTER TABLE gasto_clasificado ADD COLUMN id_gasto serial;
             ALTER TABLE gasto_clasificado ADD COLUMN nombre_tipo_gasto text DEFAULT 'Adicional';
             ALTER TABLE factura_proveedor ADD COLUMN id_proveedor int DEFAULT 1;
             CREATE TEMP TABLE proveedor(id_proveedor int,nombre text);
@@ -94,6 +103,12 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(cuentas.cantidad_clientes, 1);
         assert.equal(cuentas.cantidad_facturas, 2);
         assert.equal(cuentas.clientes[0].facturas[1].vencida, false);
+        const octubre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-10' }));
+        assert.equal(octubre.total_pendiente, '800.00'); // Incluye los abonos de noviembre.
+        const rango = await model.cuentasPorCobrar(client, validateCuentas({ desde: '2026-10', hasta: '2026-11' }));
+        assert.equal(rango.total_pendiente, '800.00');
+        const noviembre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-11' }));
+        assert.equal(Number(noviembre.total_pendiente), 0); // Factura ya pagada.
         const vacio = await model.mensual(validateMes({ mes: '2025-01' }), client);
         assert.equal(Number(vacio.ingresos_viajes), 0);
         assert.equal(Number(vacio.total_costos), 0);

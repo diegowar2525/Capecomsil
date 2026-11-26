@@ -35,7 +35,9 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
         ), caja AS (
             SELECT (SELECT COALESCE(SUM(p.monto),0) FROM pago p JOIN factura f USING(id_factura)
                 WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date) cobros,
-                (SELECT COALESCE(SUM(monto),0) FROM gastos WHERE id_pago_proveedor IS NULL) gastos_pagados,
+                (SELECT COALESCE(SUM(monto),0) FROM gastos g WHERE id_pago_proveedor IS NULL
+ AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_gasto=g.id_gasto)
+ AND NOT EXISTS(SELECT 1 FROM abastecimiento_factura af JOIN abastecimiento_combustible a USING(id_abastecimiento_combustible) WHERE a.id_gasto=g.id_gasto)) gastos_pagados,
                 (SELECT COALESCE(SUM(p.monto),0) FROM pago_proveedor p JOIN factura_proveedor f USING(id_factura_proveedor)
                 WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date) pagos_proveedores
         ), cobertura AS (
@@ -61,7 +63,7 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
     return { fecha_desde, fecha_hasta, ...result.rows[0] };
 };
 
-const cuentasPorCobrar = async (client = pool) => {
+const cuentasPorCobrar = async (client = pool, { fecha_desde = null, fecha_hasta = null } = {}) => {
     const result = await client.query(`
         WITH pendientes AS (
             SELECT f.id_factura, f.numero_factura, f.fecha_emision::text, f.fecha_vencimiento::text,
@@ -77,7 +79,8 @@ const cuentasPorCobrar = async (client = pool) => {
                 COALESCE(f.fecha_vencimiento < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date,false) vencida
             FROM factura f JOIN empresa e USING(id_empresa)
             LEFT JOIN LATERAL (SELECT SUM(monto) cobrado FROM pago WHERE id_factura=f.id_factura AND estado='REGISTRADO') p ON true
-            WHERE f.estado<>'ANULADA' AND f.valor_neto>(f.importe_pagado_previo+COALESCE(p.cobrado,0))
+            WHERE ($1::date IS NULL OR f.fecha_emision BETWEEN $1::date AND $2::date)
+                AND f.estado<>'ANULADA' AND f.valor_neto>(f.importe_pagado_previo+COALESCE(p.cobrado,0))
         ), clientes AS (
             SELECT id_empresa, empresa, COUNT(*)::int cantidad_facturas,
                 SUM(valor_neto)::text neto_facturas_pendientes, SUM(cobrado)::text cobrado,
@@ -92,7 +95,7 @@ const cuentasPorCobrar = async (client = pool) => {
             (SELECT COUNT(*)::int FROM clientes) cantidad_clientes,
             COALESCE((SELECT json_agg(clientes ORDER BY saldo::numeric DESC,empresa) FROM clientes),'[]') clientes,
             to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil','YYYY-MM-DD"T"HH24:MI:SS') generado_en
-    `);
+    `, [fecha_desde, fecha_hasta]);
     return result.rows[0] ?? null;
 };
 
