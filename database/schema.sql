@@ -3202,3 +3202,226 @@ BEGIN
 END $$;
 CREATE TRIGGER banco_cobro_insert BEFORE INSERT ON pago
 FOR EACH ROW EXECUTE FUNCTION asignar_banco_cobro();
+
+-- Nombres automáticos de trayectos (044).
+-- Ejecutar dentro de una transacción. No modifica distancias ni referencias.
+ALTER TABLE trayecto ALTER COLUMN nombre TYPE varchar(303);
+
+CREATE FUNCTION generar_nombre_trayecto() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE origen text; destino text;
+BEGIN
+    SELECT nombre INTO origen FROM terminal WHERE id_terminal=NEW.id_terminal_origen;
+    IF NEW.id_gasolinera_origen IS NOT NULL THEN
+        SELECT nombre INTO origen FROM gasolinera WHERE id_gasolinera=NEW.id_gasolinera_origen;
+    END IF;
+    SELECT nombre INTO destino FROM terminal WHERE id_terminal=NEW.id_terminal_destino;
+    IF NEW.id_gasolinera_destino IS NOT NULL THEN
+        SELECT nombre INTO destino FROM gasolinera WHERE id_gasolinera=NEW.id_gasolinera_destino;
+    END IF;
+    IF origen IS NULL OR destino IS NULL THEN
+        RAISE EXCEPTION 'El terminal o la gasolinera del trayecto no existe'
+            USING ERRCODE = '23503', TABLE = 'trayecto';
+    END IF;
+    NEW.nombre := btrim(origen) || ' → ' || btrim(destino);
+    RETURN NEW;
+END $$;
+CREATE TRIGGER trayecto_nombre_automatico BEFORE INSERT OR UPDATE ON trayecto
+FOR EACH ROW EXECUTE FUNCTION generar_nombre_trayecto();
+
+CREATE FUNCTION actualizar_nombres_trayectos() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_TABLE_NAME='terminal' THEN
+        UPDATE trayecto SET nombre=nombre
+        WHERE id_terminal_origen=NEW.id_terminal OR id_terminal_destino=NEW.id_terminal;
+    ELSE
+        UPDATE trayecto SET nombre=nombre
+        WHERE id_gasolinera_origen=NEW.id_gasolinera OR id_gasolinera_destino=NEW.id_gasolinera;
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER terminal_actualizar_trayectos AFTER UPDATE OF nombre ON terminal
+FOR EACH ROW WHEN (OLD.nombre IS DISTINCT FROM NEW.nombre) EXECUTE FUNCTION actualizar_nombres_trayectos();
+CREATE TRIGGER gasolinera_actualizar_trayectos AFTER UPDATE OF nombre ON gasolinera
+FOR EACH ROW WHEN (OLD.nombre IS DISTINCT FROM NEW.nombre) EXECUTE FUNCTION actualizar_nombres_trayectos();
+
+UPDATE trayecto SET nombre=nombre;
+
+-- Abastecimientos por día y precio unitario derivado del total (045).
+-- Conserva los importes históricos de gasto; elimina únicamente la hora.
+ALTER TABLE abastecimiento_combustible ALTER COLUMN fecha_hora TYPE date USING fecha_hora::date;
+ALTER TABLE abastecimiento_combustible ALTER COLUMN precio_por_galon TYPE numeric;
+
+-- Abastecimientos: conservar solo el importe final del gasto (046).
+-- El importe final permanece en gasto.monto; no se recalculan gastos históricos.
+ALTER TABLE abastecimiento_combustible DROP COLUMN precio_por_galon;
+
+ALTER TABLE factura_proveedor ADD COLUMN importe_final_sin_desglose boolean NOT NULL DEFAULT false;
+-- Resoluciones conservadas separadamente de las estimaciones recalculables.
+CREATE TABLE costo_resolucion (
+ id_resolucion integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ id_viaje integer REFERENCES viaje(id_viaje),
+ id_viatico_chofer integer REFERENCES viatico_chofer(id_viatico_chofer),
+ id_factura_proveedor integer REFERENCES factura_proveedor(id_factura_proveedor),
+ id_gasto integer UNIQUE REFERENCES gasto(id_gasto),
+ estimado numeric(14,2) NOT NULL CHECK(estimado>=0),
+ importe_real numeric(14,2) NOT NULL CHECK(importe_real>=0),
+ motivo text,
+ estado text NOT NULL DEFAULT 'VIGENTE' CHECK(estado IN ('VIGENTE','ANULADA')),
+ fecha_creacion timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ id_usuario integer REFERENCES usuario(id_usuario),
+ CHECK(num_nonnulls(id_viaje,id_viatico_chofer)=1),
+ CHECK((importe_real=0 AND id_factura_proveedor IS NULL AND id_gasto IS NULL AND length(trim(motivo))>0)
+    OR (importe_real>0 AND id_factura_proveedor IS NOT NULL AND id_gasto IS NOT NULL))
+);
+CREATE UNIQUE INDEX costo_resolucion_viaje ON costo_resolucion(id_viaje) WHERE estado='VIGENTE';
+CREATE UNIQUE INDEX costo_resolucion_viatico ON costo_resolucion(id_viatico_chofer) WHERE estado='VIGENTE';
+-- Abastecimiento: factura económica, sin asignarla artificialmente a un viaje.
+CREATE TABLE abastecimiento_factura (
+ id_abastecimiento_combustible integer PRIMARY KEY REFERENCES abastecimiento_combustible(id_abastecimiento_combustible),
+ id_factura_proveedor integer NOT NULL UNIQUE REFERENCES factura_proveedor(id_factura_proveedor)
+);
+CREATE FUNCTION anular_resoluciones_factura() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ IF NEW.estado='ANULADA' AND OLD.estado<>'ANULADA' THEN
+   IF EXISTS(SELECT 1 FROM abastecimiento_factura af JOIN abastecimiento_combustible a USING(id_abastecimiento_combustible)
+       JOIN gasto g ON g.id_gasto=a.id_gasto WHERE af.id_factura_proveedor=NEW.id_factura_proveedor AND g.estado='REGISTRADO') THEN
+     RAISE EXCEPTION 'Anule primero el abastecimiento asociado' USING ERRCODE='23514';
+   END IF;
+   UPDATE gasto SET estado='ANULADO', motivo_anulacion='Factura de proveedor anulada',fecha_anulacion=CURRENT_TIMESTAMP
+     WHERE id_gasto IN(SELECT id_gasto FROM costo_resolucion WHERE id_factura_proveedor=NEW.id_factura_proveedor AND estado='VIGENTE');
+   UPDATE costo_resolucion SET estado='ANULADA' WHERE id_factura_proveedor=NEW.id_factura_proveedor AND estado='VIGENTE';
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER factura_resoluciones AFTER UPDATE ON factura_proveedor FOR EACH ROW EXECUTE FUNCTION anular_resoluciones_factura();
+
+-- Existencias físicas estimadas; no generan gastos ni facturas.
+CREATE TABLE combustible_control (
+ id_vehiculo integer PRIMARY KEY REFERENCES vehiculo(id_vehiculo),
+ capacidad_galones numeric(12,4) NOT NULL CHECK(capacidad_galones>0),
+ fecha_inicio date NOT NULL,
+ saldo_inicial numeric(12,4) NOT NULL CHECK(saldo_inicial>=0 AND saldo_inicial<=capacidad_galones)
+);
+CREATE TABLE combustible_ajuste (
+ id_ajuste integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ id_vehiculo integer NOT NULL REFERENCES combustible_control(id_vehiculo),
+ fecha date NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date,
+ registrado_en timestamptz NOT NULL DEFAULT clock_timestamp(),
+ saldo_anterior numeric(18,6) NOT NULL,
+ nivel_real numeric(12,4) NOT NULL CHECK(nivel_real>=0),
+ diferencia numeric(18,6) GENERATED ALWAYS AS (nivel_real-saldo_anterior) STORED,
+ motivo text NOT NULL CHECK(length(trim(motivo))>0),
+ id_usuario integer REFERENCES usuario(id_usuario)
+);
+CREATE INDEX combustible_ajuste_vehiculo ON combustible_ajuste(id_vehiculo,fecha);
+CREATE VIEW combustible_movimiento AS
+ SELECT c.id_vehiculo,c.fecha_inicio fecha,'APERTURA'::text tipo,c.id_vehiculo referencia,
+ c.saldo_inicial::numeric galones,'Saldo inicial'::text descripcion FROM combustible_control c
+ UNION ALL
+ SELECT a.id_vehiculo,a.fecha_hora::date,'ABASTECIMIENTO',a.id_abastecimiento_combustible,
+ a.galones,'Factura '||COALESCE(g.numero_comprobante,'—')
+ FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto)
+ JOIN combustible_control c ON c.id_vehiculo=a.id_vehiculo
+ WHERE g.estado='REGISTRADO' AND a.fecha_hora::date>=c.fecha_inicio
+ UNION ALL
+ SELECT v.id_vehiculo,v.fecha_inicio::date,'CONSUMO ESTIMADO',v.id_viaje,-cv.galones_estimados,'Viaje '||v.id_viaje
+ FROM viaje v JOIN costo_viaje cv USING(id_viaje) JOIN combustible_control c ON c.id_vehiculo=v.id_vehiculo
+ WHERE v.estado='REGISTRADO' AND cv.tipo_costo='COMBUSTIBLE' AND v.fecha_inicio::date>=c.fecha_inicio
+ UNION ALL
+ SELECT a.id_vehiculo,a.fecha,'AJUSTE',a.id_ajuste,a.diferencia,a.motivo FROM combustible_ajuste a;
+
+
+ALTER TABLE costo_resolucion
+ ADD COLUMN motivo_reapertura text,
+ ADD COLUMN fecha_reapertura timestamptz,
+ ADD COLUMN id_usuario_reapertura integer REFERENCES usuario(id_usuario);
+
+-- Migración 050: capacidades de transporte y combustible
+-- Capacidades independientes. Se conserva la existencia y el historial de combustible.
+ALTER TABLE vehiculo RENAME COLUMN capacidad_galones TO capacidad_transporte;
+ALTER TABLE vehiculo ADD COLUMN capacidad_combustible numeric(12,4)
+ CONSTRAINT vehiculo_capacidad_combustible_positiva CHECK(capacidad_combustible>0 AND capacidad_combustible<>'NaN'::numeric);
+ALTER TABLE vehiculo ADD CONSTRAINT vehiculo_capacidad_transporte_valida CHECK(capacidad_transporte>0 AND capacidad_transporte<>'NaN'::numeric);
+UPDATE vehiculo v SET capacidad_combustible=c.capacidad_galones FROM combustible_control c WHERE c.id_vehiculo=v.id_vehiculo;
+ALTER TABLE combustible_control DROP COLUMN capacidad_galones;
+ALTER TABLE combustible_control ADD CONSTRAINT combustible_saldo_inicial_no_negativo CHECK(saldo_inicial>=0);
+COMMENT ON COLUMN vehiculo.capacidad_transporte IS 'Capacidad de carga del tanquero en galones';
+COMMENT ON COLUMN vehiculo.capacidad_combustible IS 'Capacidad del tanque que alimenta el motor, en galones estadounidenses; NULL si se desconoce';
+CREATE FUNCTION validar_capacidad_combustible_vehiculo() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE saldo numeric;
+BEGIN
+ PERFORM pg_advisory_xact_lock(72631,1);
+ IF NEW.capacidad_combustible IS DISTINCT FROM OLD.capacidad_combustible
+    AND EXISTS(SELECT 1 FROM combustible_control WHERE id_vehiculo=NEW.id_vehiculo) THEN
+  SELECT COALESCE(sum(galones),0) INTO saldo FROM combustible_movimiento
+   WHERE id_vehiculo=NEW.id_vehiculo AND fecha<=(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date;
+  IF NEW.capacidad_combustible IS NULL OR NEW.capacidad_combustible<saldo THEN
+   RAISE EXCEPTION 'La capacidad del tanque no puede ser menor que el saldo actual ni quedar vacía'
+    USING ERRCODE='23514',CONSTRAINT='vehiculo_combustible_saldo';
+  END IF;
+ END IF;
+ RETURN NEW;
+END; $$;
+CREATE TRIGGER vehiculo_combustible_saldo BEFORE UPDATE OF capacidad_combustible ON vehiculo
+ FOR EACH ROW EXECUTE FUNCTION validar_capacidad_combustible_vehiculo();
+CREATE FUNCTION validar_nivel_combustible() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE capacidad numeric; nivel numeric;
+BEGIN
+ PERFORM pg_advisory_xact_lock(72631,1);
+ SELECT capacidad_combustible INTO capacidad FROM vehiculo WHERE id_vehiculo=NEW.id_vehiculo;
+ IF TG_TABLE_NAME='combustible_control' THEN nivel:=NEW.saldo_inicial;
+ ELSE nivel:=NEW.nivel_real; END IF;
+ IF capacidad IS NULL OR nivel<0 OR nivel>capacidad THEN
+  RAISE EXCEPTION 'El nivel de combustible debe estar entre cero y la capacidad del tanque configurado'
+   USING ERRCODE='23514',CONSTRAINT='combustible_nivel_capacidad';
+ END IF;
+ RETURN NEW;
+END; $$;
+CREATE TRIGGER combustible_apertura_capacidad BEFORE INSERT OR UPDATE ON combustible_control
+ FOR EACH ROW EXECUTE FUNCTION validar_nivel_combustible();
+CREATE TRIGGER combustible_ajuste_capacidad BEFORE INSERT OR UPDATE ON combustible_ajuste
+ FOR EACH ROW EXECUTE FUNCTION validar_nivel_combustible();
+CREATE OR REPLACE FUNCTION validar_tarifas_viaje_final() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE registro RECORD; fecha DATE; capacidad NUMERIC;
+BEGIN
+    SELECT v.fecha_inicio::date,veh.capacidad_transporte INTO fecha,capacidad
+    FROM viaje v JOIN vehiculo veh USING(id_vehiculo) WHERE v.id_viaje=NEW.id_viaje FOR UPDATE OF v;
+    FOR registro IN SELECT d.*,m.modalidad,m.fecha_inicio mi,m.fecha_fin mf,
+        COALESCE(t.fecha_inicio,c.fecha_inicio) ti,COALESCE(t.fecha_fin,c.fecha_fin) tf,
+        c.capacidad_galones capacidad_tarifa,c.estado capacidad_activa
+        FROM detalle_viaje d JOIN modalidad_tarifa_gasolinera m USING(id_modalidad_tarifa)
+        LEFT JOIN tarifa t USING(id_tarifa) LEFT JOIN tarifa_capacidad c USING(id_tarifa_capacidad)
+        WHERE d.id_viaje=NEW.id_viaje
+    LOOP
+        IF fecha<registro.mi OR fecha>registro.mf OR fecha<registro.ti OR fecha>registro.tf
+            OR (registro.modalidad='POR_TERMINAL' AND registro.id_tarifa IS NULL)
+            OR (registro.modalidad='POR_CAPACIDAD' AND (registro.id_tarifa_capacidad IS NULL
+                OR registro.capacidad_tarifa<>capacidad OR NOT registro.capacidad_activa)) THEN
+            RAISE EXCEPTION 'La modalidad o tarifa no corresponde a la fecha y capacidad del viaje'
+            USING ERRCODE='23514',CONSTRAINT='viaje_modalidad_tarifa';
+        END IF;
+    END LOOP;
+    RETURN NULL;
+END; $$;
+
+-- Migración 051: chofer habitual del vehículo
+-- La asignación habitual es opcional y no altera el chofer registrado en los viajes.
+ALTER TABLE vehiculo ADD COLUMN id_chofer_habitual integer
+ CONSTRAINT vehiculo_chofer_habitual_fk REFERENCES chofer(id_chofer) ON DELETE RESTRICT;
+CREATE INDEX vehiculo_chofer_habitual_idx ON vehiculo(id_chofer_habitual);
+CREATE FUNCTION validar_chofer_habitual() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE activo boolean;
+BEGIN
+ IF NEW.id_chofer_habitual IS NULL THEN RETURN NEW; END IF;
+ IF TG_OP='UPDATE' THEN
+  IF NEW.id_chofer_habitual IS NOT DISTINCT FROM OLD.id_chofer_habitual THEN RETURN NEW; END IF;
+ END IF;
+ SELECT estado INTO activo FROM chofer WHERE id_chofer=NEW.id_chofer_habitual FOR SHARE;
+ IF FOUND AND NOT activo THEN
+  RAISE EXCEPTION 'El chofer habitual debe estar activo'
+   USING ERRCODE='23514',CONSTRAINT='vehiculo_chofer_habitual_activo';
+ END IF;
+ RETURN NEW;
+END; $$;
+CREATE TRIGGER vehiculo_chofer_habitual_activo BEFORE INSERT OR UPDATE OF id_chofer_habitual ON vehiculo
+ FOR EACH ROW EXECUTE FUNCTION validar_chofer_habitual();
