@@ -28,7 +28,7 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         await admin.query(`SET LOCAL search_path TO ${name},public`);
         const schema=fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8');
         await admin.query(schema.split('-- Modalidades históricas y tarifas por capacidad.')[0]);
-        await admin.query(`INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('C4',4000),('C6',6000),('C8',8000),('C10',10000),('C5',5000);
+        await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('C4',4000),('C6',6000),('C8',8000),('C10',10000),('C5',5000);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba capacidad','CAP','DIA_TRABAJADO');
             INSERT INTO gasolinera(nombre) VALUES ('Especial'),('Normal');
             INSERT INTO terminal(nombre) VALUES ('T1'),('T2');

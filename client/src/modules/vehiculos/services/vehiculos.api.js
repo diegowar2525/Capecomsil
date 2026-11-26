@@ -12,7 +12,10 @@ export const consultarKilometraje = (id, fecha, signal) => {
 };
 
 export const api = {
-    opciones: signal => cargarMarcasModelos('VEHICULO',signal),
+    opciones: async signal => {
+        const [options,choferes]=await Promise.all([cargarMarcasModelos('VEHICULO',signal),requestJson('/api/choferes',{signal})]);
+        return {...options,id_chofer_habitual:choferes.map(r=>({value:String(r.id_chofer),label:r.nombre+(r.estado===false?' (inactivo)':''),disabled:r.estado===false,registro:r}))};
+    },
     listar: listarVehiculos,
     consultar: consultarVehiculo,
     crear: crearVehiculo,

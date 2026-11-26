@@ -50,7 +50,7 @@ test("Viajes: registro HTTP, tarifas históricas, capacidad y rollback", async (
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8"));
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Test','TEST','DIARIO_FIJO');
             INSERT INTO gasolinera(nombre) VALUES ('A'),('B'); INSERT INTO terminal(nombre) VALUES ('T');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón'),('Extra','galón');

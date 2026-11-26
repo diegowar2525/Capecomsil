@@ -44,6 +44,7 @@ export function ViajeForm({
                     onOrigen={form.setOrigen}
                 />
 
+                {form.cabecera.id_vehiculo && !form.cabecera.id_chofer && <FormNotice>Selecciona un chofer para este viaje; puedes elegir un reemplazo.</FormNotice>}
                 {form.sinTerminales && (
                     <FormNotice>
                         Registre un terminal de carga antes de crear viajes.

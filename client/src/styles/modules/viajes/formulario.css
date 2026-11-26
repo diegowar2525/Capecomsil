@@ -11,6 +11,8 @@
   display: grid;
   gap: 20px;
   color: var(--text-primary);
+  padding: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .viaje-form fieldset {
@@ -28,6 +30,46 @@
   margin: 0;
   border: 0;
   padding: 0;
+  background: transparent;
+}
+
+.viaje-card {
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid #ddddea;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.viaje-card-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 18px;
+  background: #f0ebfc;
+  border-bottom: 1px solid #e3daf5;
+  color: #55318a;
+}
+
+.viaje-card-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.viaje-card-header > svg { flex-shrink: 0; }
+.viaje-card-body { padding: 18px; }
+.viaje-card-badge {
+  margin-left: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #fff;
+  color: #55318a;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .viaje-form legend {
@@ -55,7 +97,7 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  background: var(--bg-subpanel);
   font-size: 0.875rem;
 }
 
@@ -95,6 +137,9 @@
   flex-shrink:0;
 }
 @media (max-width:640px) {
+  .viaje-form { padding: 8px; }
+  .viaje-card-header { padding: 12px; }
+  .viaje-card-body { padding: 12px; }
   .viaje-form fieldset {
     padding:14px;
   } .viaje-form > fieldset {

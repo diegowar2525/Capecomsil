@@ -18,7 +18,7 @@ test("Costos y fechas: CRUD, histórico, transacciones, concurrencia y anulacion
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8"));
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('V1',100),('V2',100);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('V1',100),('V2',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C1','C1','DIARIO_FIJO'),('C2','C2','DIA_TRABAJADO');
             INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');

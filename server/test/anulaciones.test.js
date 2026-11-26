@@ -20,7 +20,7 @@ test("Anulaciones: historial, stock, pendientes, rollback y doble reversión con
         await admin.query("CREATE SCHEMA " + schema);
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8"));
-        await admin.query("INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100); INSERT INTO proveedor(nombre) VALUES ('Test'); INSERT INTO categoria_producto(nombre) VALUES ('Test'); INSERT INTO producto(id_categoria,nombre,unidad_medida) VALUES (1,'Filtro','unidad')");
+        await admin.query("INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100); INSERT INTO proveedor(nombre) VALUES ('Test'); INSERT INTO categoria_producto(nombre) VALUES ('Test'); INSERT INTO producto(id_categoria,nombre,unidad_medida) VALUES (1,'Filtro','unidad')");
         await admin.query("COMMIT");
         pool.connect = isolated.connect.bind(isolated);
         pool.query = isolated.query.bind(isolated);

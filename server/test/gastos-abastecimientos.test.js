@@ -18,7 +18,8 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname,"../../database/schema.sql"),"utf8"));
         await admin.query("INSERT INTO tipo_gasto(nombre,concepto_estimado) VALUES ('Comida',NULL),('Peaje','PEAJE'),('Otro',NULL);");
-        await admin.query(`INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('G1',100),('G2',100);
+        await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('G1',100),('G2',100);
+            INSERT INTO proveedor(nombre) VALUES ('Combustible pruebas');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C','C','DIARIO_FIJO');
             INSERT INTO configuracion_viatico(importe_diario,fecha_inicio) VALUES (12,'2026-01-01');
             INSERT INTO viatico_chofer(id_chofer,id_configuracion_viatico,fecha,importe_diario_aplicado,total)
@@ -28,7 +29,7 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
             INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (1,1,0.04,'2026-01-01');
             INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
             INSERT INTO configuracion_combustible(consumo_galones_km,precio_por_galon,fecha_inicio) VALUES (0.1,3,'2026-01-01');
-            INSERT INTO trayecto(nombre,id_terminal_origen,id_gasolinera_destino,kilometros) VALUES ('T-G',1,1,50);
+            INSERT INTO trayecto(nombre,id_terminal_origen,id_gasolinera_destino,kilometros) VALUES ('T → G',1,1,50);
             INSERT INTO configuracion_peaje_trayecto(id_trayecto,importe,fecha_inicio) VALUES (1,0,'2026-01-01');`);
         await admin.query("COMMIT");
         pool.connect = isolated.connect.bind(isolated); pool.query = isolated.query.bind(isolated);
@@ -63,7 +64,7 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal((await req('/tipos-gasto/'+usado.id_tipo_gasto,'DELETE')).status,409);
         assert.equal((await req('/tarifas')).body[0].nombre_gasolinera,'G');
         assert.equal((await req('/tarifas')).body[0].nombre_terminal,'T');
-        assert.equal((await req('/configuraciones-peaje-trayecto')).body[0].nombre_trayecto,'T-G');
+        assert.equal((await req('/configuraciones-peaje-trayecto')).body[0].nombre_trayecto,'T → G');
         for (const patch of [{monto:0},{fecha:"2026-02-30"},{id_vehiculo:999},{id_proveedor:999},
             {id_viaje:999},{tipo_gasto:"COMBUSTIBLE"},{id_viatico_chofer:1},{origen:"VIATICO",id_tipo_gasto:null,id_viatico_chofer:999}]) {
             assert.equal((await req("/gastos","POST",{...gasto,...patch})).status,400,JSON.stringify(patch));
@@ -83,8 +84,8 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal((await req(`/viajes/${idViaje}/anular`,"POST",{motivo:"Corrección"})).status,200);
         assert.equal((await req("/gastos","POST",{...gasto,id_viaje:idViaje})).status,409);
         assert.equal((await req(`/gastos/${peaje.body.id_gasto}`)).body.estado,"REGISTRADO");
-        const carga = {id_vehiculo:1,fecha_hora:"2026-10-02T08:00:00",kilometraje_odometro:"1000",
-            galones:"10.1234",precio_por_galon:"3.1234",tanque_lleno:true,numero_comprobante:"F-001"};
+        const carga = {id_proveedor:1,pagado:false,id_vehiculo:1,fecha_hora:"2026-10-02",kilometraje_odometro:"1000",
+            galones:"10.1234",monto:"31.62",tanque_lleno:true,numero_comprobante:"F-001"};
         const ruta = "/abastecimientos-combustible";
         const a = await req(ruta,"POST",carga);
         assert.equal(a.status,201,JSON.stringify(a));
@@ -96,16 +97,16 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal(gastoCarga.fecha,"2026-10-02");
         assert.equal(gastoCarga.numero_comprobante,"F-001");
         for (const patch of [{tanque_lleno:"true"},{galones:0},{kilometraje_odometro:-1},{id_vehiculo:999},
-            {monto:1},{id_gasto:1},{galones:"99999999",precio_por_galon:"99999999",id_vehiculo:2},
-            {galones:"0.0001",precio_por_galon:"0.0001",id_vehiculo:2}]) {
+            {monto:0},{id_gasto:1},{galones:"999999999",id_vehiculo:2},
+            {monto:"0.001",id_vehiculo:2}]) {
             assert.equal((await req(ruta,"POST",{...carga,...patch})).status,400,JSON.stringify(patch));
         }
         // El orden del odómetro se controla en ambos sentidos para altas retroactivas.
-        for (const patch of [{fecha_hora:"2026-10-01T08:00",kilometraje_odometro:1001},
-            {fecha_hora:"2026-10-03T08:00",kilometraje_odometro:999},{}]) {
+        for (const patch of [{fecha_hora:"2026-10-01",kilometraje_odometro:1001},
+            {fecha_hora:"2026-10-03",kilometraje_odometro:999},{}]) {
             assert.equal((await req(ruta,"POST",{...carga,...patch})).status,409);
         }
-        assert.equal((await req(ruta,"POST",{...carga,fecha_hora:"2026-10-01T08:00",kilometraje_odometro:900,tanque_lleno:false})).status,201);
+        assert.equal((await req(ruta,"POST",{...carga,fecha_hora:"2026-10-01",kilometraje_odometro:900,tanque_lleno:false,numero_comprobante:"F-002"})).status,201);
         const counts = async () => (await isolated.query("SELECT (SELECT count(*)::int FROM gasto) gastos,(SELECT count(*)::int FROM abastecimiento_combustible) cargas")).rows[0];
         const antes = await counts();
         // Simula un error después del INSERT de gasto: ninguno de los dos debe quedar guardado.
@@ -113,10 +114,10 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         const create = modelo.create;
         try {
             modelo.create = async () => { throw new Error("Fallo simulado al guardar carga"); };
-            assert.equal((await req(ruta,"POST",{...carga,id_vehiculo:2})).status,500);
+            assert.equal((await req(ruta,"POST",{...carga,id_vehiculo:2,numero_comprobante:"F-003"})).status,500);
         } finally { modelo.create = create; }
         assert.deepEqual(await counts(),antes);
-        const simultaneas = await Promise.all([1,2].map(() => req(ruta,"POST",{...carga,id_vehiculo:2})));
+        const simultaneas = await Promise.all([1,2].map(() => req(ruta,"POST",{...carga,id_vehiculo:2,numero_comprobante:"F-003"})));
         assert.deepEqual(simultaneas.map(r=>r.status).sort(),[201,409]);
         assert.equal((await req(ruta+"?id_vehiculo=1&fecha_desde=2026-10-02&fecha_hasta=2026-10-02")).body.length,1);
         assert.equal((await req("/gastos?origen=VIATICO&id_viatico_chofer=1")).body.length,1);
@@ -134,7 +135,7 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal((await req(`${ruta}/${a.body.id_abastecimiento_combustible}`)).body.estado,"ANULADO");
         assert.equal((await req(`/gastos/${a.body.id_gasto}`)).body.estado,"ANULADO");
         assert.equal((await req(ruta+"?id_vehiculo=1&estado=ANULADO")).body.length,1);
-        assert.equal((await req(ruta,"POST",carga)).status,201); // Reemplazar una carga anulada.
+        assert.equal((await req(ruta,"POST",{...carga,numero_comprobante:"F-004"})).status,201); // Reemplazar una carga anulada.
         assert.equal((await req(`/gastos/${g.body.id_gasto}/anular`,"POST",{motivo:"Duplicado"})).status,200);
         assert.equal((await req(`/gastos/${g.body.id_gasto}/anular`,"POST",{motivo:"Duplicado"})).status,409);
     } finally {

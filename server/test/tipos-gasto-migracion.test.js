@@ -33,7 +33,7 @@ test('Migración de tipos conserva los gastos históricos y sus importes', async
         assert.equal(gastos[1].id_tipo_gasto,null);
         assert.equal(gastos[2].monto,'20.00');
         assert.equal((await client.query('SELECT count(*) FROM tipo_gasto')).rows[0].count,'1');
-        await client.query("INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('HISTORICO',4000); INSERT INTO mantenimiento(id_vehiculo,fecha_inicio,tipo,monto) VALUES (1,'2026-10-01T08:00:00','Histórico',25)");
+        await client.query("INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('HISTORICO',4000); INSERT INTO mantenimiento(id_vehiculo,fecha_inicio,tipo,monto) VALUES (1,'2026-10-01T08:00:00','Histórico',25)");
         const edicion = fs.readFileSync(path.join(__dirname,'../../database/migrations/030_edicion_mantenimiento.sql'),'utf8');
         await client.query(edicion.replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
         const anterior = (await client.query('SELECT * FROM mantenimiento')).rows[0];

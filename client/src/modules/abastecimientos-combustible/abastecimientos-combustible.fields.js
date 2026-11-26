@@ -10,13 +10,13 @@ export const fields = [
         "name": "id_proveedor",
         "label": "Proveedor",
         "type": "select",
-        "required": false,
+        "required": true,
         "source": "id_proveedor"
     },
     {
         "name": "fecha_hora",
-        "label": "Fecha y hora",
-        "type": "datetime-local",
+        "label": "Fecha",
+        "type": "date",
         "required": true
     },
     {
@@ -36,12 +36,13 @@ export const fields = [
         "step": 0.0001
     },
     {
-        "name": "precio_por_galon",
-        "label": "Precio por galón",
+        "name": "monto",
+        "label": "Total del abastecimiento (IVA incluido)",
         "type": "number",
         "required": true,
-        "min": 0.0001,
-        "step": 0.0001
+        "min": 0.01,
+        "step": 0.01,
+        "placeholder": "Ej.: 115.50"
     },
     {
         "name": "tanque_lleno",
@@ -51,11 +52,16 @@ export const fields = [
     },
     {
         "name": "numero_comprobante",
-        "label": "Comprobante",
+        "label": "N.º factura",
         "type": "text",
-        "required": false,
+        "required": true,
         "maxLength": 100
     },
+    {name:'pagado',label:'Factura pagada',type:'checkbox',defaultChecked:true},
+    {name:'forma_pago',label:'Forma de pago',type:'select',defaultValue:'EFECTIVO',required:true,when:{field:'pagado',value:true},options:['EFECTIVO','TRANSFERENCIA','CHEQUE','OTRO'].map(value=>({value,label:value}))},
+    {name:'comprobante_pago',label:'Comprobante del pago',requiredWhen:{field:'forma_pago',value:'TRANSFERENCIA'},when:{field:'pagado',value:true}},
+    {name:'numero_cheque',label:'Número de cheque',required:true,when:{field:'forma_pago',value:'CHEQUE'}},
+    {name:'fecha_pago',label:'Fecha del pago (vacío: fecha del abastecimiento)',type:'date',when:{field:'pagado',value:true}},
     {
         "name": "observacion",
         "label": "Observación",

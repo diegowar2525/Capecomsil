@@ -53,7 +53,7 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
         const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
         await admin.query(schema.split("-- Edición de viajes y auditoría (etapa 5).")[0]);
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('EDIT1',100),('EDIT2',100);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('EDIT1',100),('EDIT2',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Uno','EDIT1','DIA_TRABAJADO'),('Dos','EDIT2','DIA_TRABAJADO');
             INSERT INTO gasolinera(nombre) VALUES ('A'),('B'); INSERT INTO terminal(nombre) VALUES ('T');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');

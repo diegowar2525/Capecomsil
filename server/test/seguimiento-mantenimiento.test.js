@@ -17,7 +17,7 @@ test("Seguimiento: kilómetros, planes independientes, historial, cortes y concu
         await admin.query("CREATE SCHEMA " + schema);
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname,"../../database/schema.sql"),"utf8"));
-        await admin.query(`INSERT INTO vehiculo(placa,capacidad_galones,kilometraje_base,fecha_inicio_control_km)
+        await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte,kilometraje_base,fecha_inicio_control_km)
             VALUES ('V1',100,1000,'2026-10-01'),('V2',100,0,'2026-10-01'),('SIN-CONTROL',100,NULL,NULL);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C1','C1','DIARIO_FIJO'),('C2','C2','DIARIO_FIJO');
             INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G');

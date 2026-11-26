@@ -8,7 +8,7 @@ const cases = [
     ["gasolinera", "gasolineras", "Gasolinera", { nombre: " Gasolinera ", id_empresa: 1, agente_retencion: false }],
     ["chofer", "choferes", "Chofer", { nombre: " Chofer ", cedula: " 123 ", fecha_inicio_trabajo: "2026-01-01", tipo_remuneracion: " diario_fijo " }],
     ["terminal", "terminales", "Terminal", { nombre: " Terminal ", ubicacion: " Ubicación " }],
-    ["vehiculo", "vehiculos", "Vehiculo", { placa: " abc ", id_marca: 1, id_modelo: 1, anio: "2026", capacidad_galones: "100" }],
+    ["vehiculo", "vehiculos", "Vehiculo", { placa: " abc ", id_marca: 1, id_modelo: 1, anio: "2026", capacidad_transporte: "100", capacidad_combustible: "100" }],
     ["tarifa", "tarifas", "Tarifa", { id_gasolinera: "1", id_terminal: "1", valor_por_galon: "0.035", fecha_inicio: "2026-01-01" }]
 ];
 
@@ -18,7 +18,7 @@ for (const [entity, serviceName, suffix, data] of cases) {
         const model = require(`../src/models/${entity}.model`);
         const service = require(`../src/services/${serviceName}.service`);
         const original = { ...model };
-        if (entity === 'chofer') t.mock.method(require('../src/config/database'), 'connect', async () => ({ query: async () => ({ rows: [] }), release() {} }));
+        if (['chofer','vehiculo'].includes(entity)) t.mock.method(require('../src/config/database'), 'connect', async () => ({ query: async () => ({ rows: [] }), release() {} }));
 
         for (const invalid of [null, undefined, [], "texto"]) {
             assert.throws(() => validateData(invalid), { status: 400 });
@@ -77,5 +77,5 @@ test("IDs y valores numéricos no aceptan booleanos", () => {
     const { validateData } = require("../src/utils/validators/vehiculo.validators");
     const data = cases.find(([entity]) => entity === "vehiculo")[3];
     assert.throws(() => validateData({ ...data, anio: true }), { status: 400 });
-    assert.throws(() => validateData({ ...data, capacidad_galones: true }), { status: 400 });
+    assert.throws(() => validateData({ ...data, capacidad_transporte: true }), { status: 400 });
 });

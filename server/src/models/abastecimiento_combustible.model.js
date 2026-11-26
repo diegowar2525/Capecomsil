@@ -3,7 +3,7 @@ const pool = require("../config/database");
 const select = `
         SELECT
             a.*, v.placa, p.nombre AS nombre_proveedor,
-            to_char(a.fecha_hora, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_hora,
+            to_char(a.fecha_hora, 'YYYY-MM-DD') AS fecha_hora,
             g.monto,
             g.id_proveedor,
             g.numero_comprobante,
@@ -24,7 +24,7 @@ const findAll = async (filtros, client = pool) => {
     AND ($3::date IS NULL OR a.fecha_hora >= $3::date)
     AND ($4::date IS NULL OR a.fecha_hora < $4::date + INTERVAL '1 day')
     AND ($5::text IS NULL OR g.estado=$5)
-    ORDER BY a.fecha_hora DESC,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
+    ORDER BY a.fecha_hora DESC,a.kilometraje_odometro DESC,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
         [
             filtros.id_vehiculo,
             filtros.id_proveedor,
@@ -55,12 +55,11 @@ const create = async (client, data, idGasto) => {
                 fecha_hora,
                 kilometraje_odometro,
                 galones,
-                precio_por_galon,
                 tanque_lleno,
                 observacion
             )
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8)
+            ($1, $2, $3, $4, $5, $6, $7)
         RETURNING
             id_abastecimiento_combustible
     `,
@@ -70,7 +69,6 @@ const create = async (client, data, idGasto) => {
             data.fecha_hora,
             data.kilometraje_odometro,
             data.galones,
-            data.precio_por_galon,
             data.tanque_lleno,
             data.observacion
         ]
@@ -94,14 +92,14 @@ const validarOdometro = async (client, data) => {
                     AND g.estado = 'REGISTRADO'
                     AND (
                         (
-                            a.fecha_hora < $2::timestamp
+                            a.fecha_hora < $2::date
                             AND a.kilometraje_odometro > $3::numeric
                         )
                         OR (
-                            a.fecha_hora > $2::timestamp
+                            a.fecha_hora > $2::date
                             AND a.kilometraje_odometro < $3::numeric
                         )
-                        OR (a.fecha_hora = $2::timestamp)
+                        OR (a.fecha_hora = $2::date AND a.kilometraje_odometro = $3::numeric)
                     )
             ) AS conflicto
     `,
@@ -111,22 +109,9 @@ const validarOdometro = async (client, data) => {
     return result.rows[0].conflicto;
 };
 
-const calcularMonto = async (client, data) => {
-    const result = await client.query(
-        `
-        SELECT
-            round($1::numeric * $2::numeric, 2)::text AS monto
-    `,
-        [data.galones, data.precio_por_galon]
-    );
-
-    return result.rows[0].monto;
-};
-
 module.exports = {
     findAll,
     findById,
     create,
-    validarOdometro,
-    calcularMonto
+    validarOdometro
 };

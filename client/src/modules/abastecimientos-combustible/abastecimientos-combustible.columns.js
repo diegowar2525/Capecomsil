@@ -1,30 +1,38 @@
+const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
 export const columns = [
     {
-        "key": "id_abastecimiento_combustible",
-        "label": "Código"
-    },
-    {
         "key": "placa",
-        "label": "Vehículo"
+        "label": "Vehículo",
+        table: true
     },
     {
         "key": "fecha_hora",
-        "label": "Fecha"
+        "label": "Fecha",
+        table: true
     },
     {
         "key": "galones",
-        "label": "Galones"
+        "label": "Galones",
+        table: true
     },
-    {
-        "key": "precio_por_galon",
-        "label": "Precio"
+    { key: "monto", label: "Total (IVA incluido)",
+        table: true,
+        numeric: true,
+        render: row => row.monto == null ? '—' : moneda.format(Number(row.monto))
     },
     {
         "key": "tanque_lleno",
-        "label": "Tanque lleno"
+        "label": "Tanque lleno",
+        table: true
     },
     {
         "key": "estado",
-        "label": "Estado"
+        "label": "Estado",
+        table: true
+    },
+    {
+        "key": "id_abastecimiento_combustible",
+        "label": "Código",
+        table: false
     }
 ];

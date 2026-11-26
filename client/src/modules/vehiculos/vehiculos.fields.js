@@ -1,4 +1,5 @@
 export const fields = [
+    {name:'id_chofer_habitual',label:'Chofer habitual (opcional)',type:'select',source:'id_chofer_habitual'},
     {
         "name": "placa",
         "label": "Placa",
@@ -29,13 +30,14 @@ export const fields = [
         "step": 1
     },
     {
-        "name": "capacidad_galones",
-        "label": "Capacidad (galones)",
+        "name": "capacidad_transporte",
+        "label": "Capacidad de transporte (gal)",
         "required": true,
         "type": "number",
         "min": 0.01,
         "step": 0.01
     },
+    {name:'capacidad_combustible',label:'Capacidad de combustible del motor (gal)',required:true,type:'number',min:0.0001,step:0.0001},
     {
         "name": "kilometraje_base",
         "label": "Kilometraje base",

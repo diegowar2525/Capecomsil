@@ -1,3 +1,4 @@
+import { useId } from 'react';
 
 import {
     Plus,
@@ -27,11 +28,13 @@ export function EntregaForm({
     onMover,
     onQuitar
 }) {
+    const titleId = useId();
+    const destino = opcionesGasolineras.find(item => String(item.value) === String(parada.id_gasolinera))?.label;
     return (
-        <fieldset className="viaje-entrega">
-            <legend>Entrega {index + 1}</legend>
+        <section className="viaje-card viaje-entrega" aria-labelledby={titleId}>
+            <header className="viaje-card-header"><MapPin size={19} aria-hidden="true" /><h3 id={titleId}>Entrega {index + 1}</h3>{destino && <span className="viaje-card-badge">{destino}</span>}</header>
 
-            <div className="viaje-entrega-content">
+            <div className="viaje-entrega-content viaje-card-body">
                 <div className="viaje-info">
                     <MapPin size={16} />
                     <span className="viaje-info-label">
@@ -172,6 +175,6 @@ export function EntregaForm({
                     </button>
                 </div>
             </div>
-        </fieldset>
+        </section>
     );
 }

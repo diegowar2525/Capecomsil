@@ -99,11 +99,11 @@ const preparar = async (client, datosValidados, anteriores = []) => {
                 throw createHttpError(`No existe modalidad vigente para gasolinera ${detalle.id_gasolinera} en ${fecha}`, 409);
             }
             const tarifa = modalidad.modalidad === 'POR_CAPACIDAD'
-                ? await tarifaCapacidadModel.findVigente(client, detalle.id_gasolinera, capacidad.capacidad_galones, fecha)
+                ? await tarifaCapacidadModel.findVigente(client, detalle.id_gasolinera, capacidad.capacidad_transporte, fecha)
                 : await tarifaModel.findVigenteForUpdate(client, detalle.id_gasolinera, detalle.id_terminal, fecha);
             if (!tarifa) {
                 throw createHttpError(modalidad.modalidad === 'POR_CAPACIDAD'
-                    ? `Falta tarifa vigente para gasolinera ${detalle.id_gasolinera}, capacidad ${capacidad.capacidad_galones} galones y fecha ${fecha}`
+                    ? `Falta tarifa vigente para gasolinera ${detalle.id_gasolinera}, capacidad ${capacidad.capacidad_transporte} galones y fecha ${fecha}`
                     : `No existe tarifa vigente para gasolinera ${detalle.id_gasolinera} y terminal ${detalle.id_terminal} en ${fecha}`, 409);
             }
             tarifas.set(clave, tarifa);

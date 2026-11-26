@@ -41,7 +41,7 @@ test("Mantenimiento: gasto, facturas, historial e inventario manual", async () =
         await admin.query("CREATE SCHEMA " + schema);
         await admin.query("SET LOCAL search_path TO " + schema + ", public");
         await admin.query(fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8"));
-        await admin.query("INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100); INSERT INTO categoria_producto(nombre) VALUES ('Test'); INSERT INTO producto(id_categoria,nombre,unidad_medida) VALUES (1,'Filtro','unidad'),(1,'Llanta','unidad'); INSERT INTO movimiento_inventario(id_producto,tipo_movimiento,cantidad,motivo) VALUES (1,'ENTRADA',5,'Inicial'),(2,'ENTRADA',3,'Inicial')");
+        await admin.query("INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100); INSERT INTO categoria_producto(nombre) VALUES ('Test'); INSERT INTO producto(id_categoria,nombre,unidad_medida) VALUES (1,'Filtro','unidad'),(1,'Llanta','unidad'); INSERT INTO movimiento_inventario(id_producto,tipo_movimiento,cantidad,motivo) VALUES (1,'ENTRADA',5,'Inicial'),(2,'ENTRADA',3,'Inicial')");
         await admin.query("COMMIT");
         pool.connect = isolated.connect.bind(isolated);
         pool.query = isolated.query.bind(isolated);

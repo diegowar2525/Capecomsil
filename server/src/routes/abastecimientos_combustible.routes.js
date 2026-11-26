@@ -4,7 +4,10 @@ const controller = require("../controllers/abastecimientos_combustible.controlle
 
 router.get("/", exigirPermiso("abastecimientos.consultar"), controller.getAbastecimientos);
 router.get("/:id", exigirPermiso("abastecimientos.consultar"), controller.getAbastecimientoById);
-router.post("/", exigirPermiso("abastecimientos.crear"), controller.createAbastecimiento);
+router.post("/", exigirPermiso("abastecimientos.crear"), exigirPermiso("compras.crear"), (req,res,next) => {
+    if(req.body?.pagado && !req.auth.permisos.includes("pagos_proveedor.crear")) return res.status(403).json({message:"No tiene permiso para registrar pagos"});
+    next();
+}, controller.createAbastecimiento);
 router.post("/:id/anular", exigirPermiso("abastecimientos.anular"), controller.anularAbastecimiento);
 
 module.exports = router;

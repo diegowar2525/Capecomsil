@@ -13,7 +13,7 @@ test('Migración 038 conserva el día original, registros y retira horarios', as
         const schema = fs.readFileSync(path.join(__dirname, '../../database/schema.sql'), 'utf8');
         await client.query(schema.split('-- Evolución: fecha única de viajes y mantenimientos.')[0]);
         await client.query(`
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('FECHA',4000);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('FECHA',4000);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Fecha','F','DIA_TRABAJADO');
             INSERT INTO viaje(id_vehiculo,id_chofer,fecha_inicio,fecha_fin,estado)
             VALUES (1,1,'2026-10-05 23:00','2026-10-05 23:59','ANULADO');

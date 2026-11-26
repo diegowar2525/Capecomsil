@@ -1,6 +1,6 @@
 const {
     validateId,
-    validateDateTime,
+    validateDate,
     validateDecimal,
     validateOptionalText
 } = require("./common.validators");
@@ -14,18 +14,18 @@ const validateData = (data) => {
     if (typeof data.tanque_lleno !== "boolean") {
         throw createHttpError("tanque_lleno debe ser true o false", 400);
     }
-    if (data.monto !== undefined || data.id_gasto !== undefined) {
-        throw createHttpError("El gasto y su monto se generan automáticamente", 400);
+    if (data.id_gasto !== undefined) {
+        throw createHttpError("El gasto se genera automáticamente", 400);
     }
     const galones = validateDecimal(data.galones, "galones", 8, 4);
-    const precio_por_galon = validateDecimal(data.precio_por_galon, "precio_por_galon", 8, 4);
-    if ([galones, precio_por_galon].some((v) => /^0+(\.0+)?$/.test(v))) {
-        throw createHttpError("Galones y precio deben ser mayores que cero", 400);
+    const monto = validateDecimal(data.monto, "monto", 12, 2);
+    if ([galones, monto].some((v) => /^0+(\.0+)?$/.test(v))) {
+        throw createHttpError("Galones y total deben ser mayores que cero", 400);
     }
     return {
         id_vehiculo: validateId(data.id_vehiculo),
         id_proveedor: data.id_proveedor == null ? null : validateId(data.id_proveedor),
-        fecha_hora: validateDateTime(data.fecha_hora),
+        fecha_hora: validateDate(data.fecha_hora),
         kilometraje_odometro: validateDecimal(
             data.kilometraje_odometro,
             "kilometraje_odometro",
@@ -33,7 +33,7 @@ const validateData = (data) => {
             2
         ),
         galones,
-        precio_por_galon,
+        monto,
         tanque_lleno: data.tanque_lleno,
         numero_comprobante: validateOptionalText(
             data.numero_comprobante,

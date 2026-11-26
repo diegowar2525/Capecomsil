@@ -1,3 +1,5 @@
+import { useAsignacionChofer } from '../../hooks/useAsignacionChofer.js';
+import { cambiarVehiculoChofer } from '../../domain/choferHabitual.js';
 import { filters } from './viajes.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { ViajeOperacionForm } from './components/ViajeOperacionForm.jsx';
@@ -22,11 +24,53 @@ const definition = {
     actions,
     api,
     fields: [],
-    detailFields: [{ name: 'motivo_anulacion', label: 'Motivo de anulación', type: 'textarea' }],
+    detailFields: [
+        {
+            name: 'motivo_anulacion',
+            label: 'Motivo de anulación',
+            type: 'textarea'
+        }
+    ],
     rowKey: 'id_viaje',
     permissionResource: 'viajes',
     Form: ViajeOperacionForm
 };
 export function Viajes() {
-    return <CatalogoConectado definition={definition} controller={useViajes()} />;
+    const { catalogos, error } = useAsignacionChofer();
+    const controller = useViajes();
+    const localDefinition = {
+        ...definition,
+        transformFilterChange: (actual, campo, value) =>
+            cambiarVehiculoChofer(
+                actual,
+                campo,
+                value,
+                catalogos.vehiculos,
+                catalogos.choferes
+            ),
+        filters: filters.map((f) =>
+            f.name === 'id_chofer'
+                ? {
+                      ...f,
+                      options: catalogos.choferes.map((r) => ({
+                          value: String(r.id_chofer),
+                          label: r.nombre
+                      }))
+                  }
+                : f
+        )
+    };
+    return (
+        <>
+            {error && (
+                <p role="alert">
+                    No se pudo cargar la asignación de choferes: {error}
+                </p>
+            )}
+            <CatalogoConectado
+                definition={localDefinition}
+                controller={controller}
+            />
+        </>
+    );
 }

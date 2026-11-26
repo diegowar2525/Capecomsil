@@ -39,7 +39,7 @@ test('PostgreSQL: períodos e historial (esquema aislado y rollback)', async () 
         await client.query(`INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio)
             VALUES (1,1,0.04,'2026-09-01'), (2,1,0.05,'2026-01-01')`);
         await rejected("UPDATE tarifa SET fecha_fin='2026-09-01' WHERE id_tarifa=1", '23P01');
-        await client.query("INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100); INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','TEST','DIARIO_FIJO')");
+        await client.query("INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100); INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','TEST','DIARIO_FIJO')");
         await client.query("INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón')");
         await client.query("INSERT INTO viaje(id_vehiculo,id_chofer,fecha_inicio) VALUES (1,1,'2026-05-15')");
         await client.query("INSERT INTO detalle_viaje(id_viaje,id_tarifa,id_producto_transportado,galones,tarifa_aplicada,valor_transporte) VALUES (1,1,1,100,0.035,3.50)");

@@ -17,7 +17,7 @@ test('Marcas y modelos: migración sin pérdidas, ámbitos, referencias y desact
  try {
   await client.query('BEGIN');await client.query('CREATE SCHEMA marcas_test_'+process.pid);await client.query('SET LOCAL search_path TO marcas_test_'+process.pid+',public');
   await client.query(fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8').split('-- Marcas y modelos normalizados (032).')[0]);
-  await client.query("INSERT INTO vehiculo(placa,marca,modelo,capacidad_galones) VALUES ('A','Hino','700',4000),('B',' HINO ',' 700 ',6000); INSERT INTO categoria_producto(nombre) VALUES ('Repuestos'); INSERT INTO producto(id_categoria,nombre,unidad_medida,modelo) VALUES (1,'Anterior','unidad','Sin marca conocida')");
+  await client.query("INSERT INTO vehiculo(placa,marca,modelo,capacidad_transporte) VALUES ('A','Hino','700',4000),('B',' HINO ',' 700 ',6000); INSERT INTO categoria_producto(nombre) VALUES ('Repuestos'); INSERT INTO producto(id_categoria,nombre,unidad_medida,modelo) VALUES (1,'Anterior','unidad','Sin marca conocida')");
   await client.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/032_marcas_modelos.sql'),'utf8').replace(/^BEGIN;\s*/,'').replace(/COMMIT;\s*$/,''));
   const brands=await marca.findAll('VEHICULO',client);assert.equal(brands.length,1);
   const models=await modelo.findAll('VEHICULO',client);assert.equal(models.length,1);
@@ -35,7 +35,7 @@ test('Marcas y modelos: migración sin pérdidas, ámbitos, referencias y desact
   await marca.update(v.id_marca,{nombre:'Hino Motors',estado:false},client);
   await client.query("UPDATE vehiculo SET placa='EDITADO' WHERE id_vehiculo=1");
   assert.equal((await vehiculo.findById(1,client)).marca,'Hino Motors');
-  await rejects(()=>client.query("INSERT INTO vehiculo(placa,capacidad_galones,id_marca,id_modelo) VALUES ('C',4000,$1,$2)",[v.id_marca,v.id_modelo]),['23514']);
+  await rejects(()=>client.query("INSERT INTO vehiculo(placa,capacidad_transporte,id_marca,id_modelo) VALUES ('C',4000,$1,$2)",[v.id_marca,v.id_modelo]),['23514']);
   await modelo.remove(secondModel.id_modelo,client);await marca.remove(second.id_marca,client);
  } finally {await client.query('ROLLBACK');client.release();await pool.end();}
 });

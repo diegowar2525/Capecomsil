@@ -21,7 +21,7 @@ test("Remuneración diaria: calendario, centavos, concurrencia e importes histó
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio)
             VALUES (35,35,'2026-01-01');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Fijo','FIX','DIARIO_FIJO'),('Trabajado','DAY','DIA_TRABAJADO');
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100);
             INSERT INTO terminal(nombre) VALUES ('Terminal'); INSERT INTO gasolinera(nombre) VALUES ('Gasolinera');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');
             INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (1,1,0.035,'2026-01-01');

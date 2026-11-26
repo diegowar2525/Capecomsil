@@ -10,13 +10,18 @@ const findAll = async (client = pool) => {
             vehiculo.id_modelo,
             COALESCE(mo.nombre, vehiculo.modelo_anterior) AS modelo,
             anio,
-            capacidad_galones,
+            capacidad_transporte,
+            capacidad_combustible,
             kilometraje_base,
             to_char(fecha_inicio_control_km, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio_control_km,
-            imagen_url,
-            vehiculo.estado
+            vehiculo.imagen_url,
+            vehiculo.estado,
+            vehiculo.id_chofer_habitual,
+            ch.nombre AS chofer_habitual,
+            ch.estado AS chofer_habitual_activo
         FROM
             vehiculo LEFT JOIN marca ma USING(id_marca) LEFT JOIN modelo mo ON mo.id_modelo=vehiculo.id_modelo
+            LEFT JOIN chofer ch ON ch.id_chofer=vehiculo.id_chofer_habitual
         ORDER BY
             id_vehiculo DESC
     `);
@@ -35,13 +40,18 @@ const findById = async (id, client = pool) => {
             vehiculo.id_modelo,
             COALESCE(mo.nombre, vehiculo.modelo_anterior) AS modelo,
             anio,
-            capacidad_galones,
+            capacidad_transporte,
+            capacidad_combustible,
             kilometraje_base,
             to_char(fecha_inicio_control_km, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio_control_km,
-            imagen_url,
-            vehiculo.estado
+            vehiculo.imagen_url,
+            vehiculo.estado,
+            vehiculo.id_chofer_habitual,
+            ch.nombre AS chofer_habitual,
+            ch.estado AS chofer_habitual_activo
         FROM
             vehiculo LEFT JOIN marca ma USING(id_marca) LEFT JOIN modelo mo ON mo.id_modelo=vehiculo.id_modelo
+            LEFT JOIN chofer ch ON ch.id_chofer=vehiculo.id_chofer_habitual
         WHERE
             id_vehiculo = $1
     `,
@@ -57,11 +67,13 @@ const create = async (
         id_marca,
         id_modelo,
         anio,
-        capacidad_galones,
+        capacidad_transporte,
+        capacidad_combustible,
         kilometraje_base,
         fecha_inicio_control_km,
         imagen_url,
-        estado
+        estado,
+        id_chofer_habitual
     },
     client = pool
 ) => {
@@ -73,14 +85,16 @@ const create = async (
                 id_marca,
                 id_modelo,
                 anio,
-                capacidad_galones,
+                capacidad_transporte,
+                capacidad_combustible,
                 kilometraje_base,
                 fecha_inicio_control_km,
                 imagen_url,
-                estado
+                estado,
+                id_chofer_habitual
             )
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING
             *,
             to_char(fecha_inicio_control_km, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio_control_km
@@ -90,11 +104,13 @@ const create = async (
             id_marca,
             id_modelo,
             anio,
-            capacidad_galones,
+            capacidad_transporte,
+            capacidad_combustible,
             kilometraje_base,
             fecha_inicio_control_km,
             imagen_url,
-            estado
+            estado,
+            id_chofer_habitual
         ]
     );
 
@@ -108,11 +124,13 @@ const update = async (
         id_marca,
         id_modelo,
         anio,
-        capacidad_galones,
+        capacidad_transporte,
+        capacidad_combustible,
         kilometraje_base,
         fecha_inicio_control_km,
         imagen_url,
-        estado
+        estado,
+        id_chofer_habitual
     },
     client = pool
 ) => {
@@ -125,13 +143,15 @@ const update = async (
             modelo_anterior = CASE WHEN id_modelo IS NOT NULL OR $3::integer IS NOT NULL THEN NULL ELSE modelo_anterior END,
             id_modelo = $3,
             anio = $4,
-            capacidad_galones = $5,
-            kilometraje_base = $6,
-            fecha_inicio_control_km = $7,
-            imagen_url = $8,
-            estado = $9
+            capacidad_transporte = $5,
+            capacidad_combustible = $6,
+            kilometraje_base = $7,
+            fecha_inicio_control_km = $8,
+            imagen_url = $9,
+            estado = $10,
+            id_chofer_habitual = $12
         WHERE
-            id_vehiculo = $10
+            id_vehiculo = $11
         RETURNING
             *,
             to_char(fecha_inicio_control_km, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_inicio_control_km
@@ -141,12 +161,14 @@ const update = async (
             id_marca,
             id_modelo,
             anio,
-            capacidad_galones,
+            capacidad_transporte,
+            capacidad_combustible,
             kilometraje_base,
             fecha_inicio_control_km,
             imagen_url,
             estado,
-            id
+            id,
+            id_chofer_habitual
         ]
     );
 
@@ -190,8 +212,9 @@ const getCapacidadViaje = async (client, id, cantidades) => {
     const result = await client.query(
         `
         SELECT
-            capacidad_galones,
-            capacidad_galones >= (
+            capacidad_transporte,
+            capacidad_combustible,
+            capacidad_transporte >= (
                 SELECT
                     SUM(n)
                 FROM

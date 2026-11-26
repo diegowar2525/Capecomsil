@@ -1,3 +1,4 @@
+import {cambiarVehiculoChofer} from '../../../domain/choferHabitual.js';
 import { useState } from 'react';
 import { inicializarViaje } from '../domain/edicion.js';
 import { construirRecorrido, prepararViaje, punto } from '../domain/recorrido.js';
@@ -50,7 +51,7 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
         [copia[index], copia[index + direccion]] = [copia[index + direccion], copia[index]];
         return copia;
     });
-    const cambiarCabecera = (campo, value) => setCabecera((actual) => ({ ...actual, [campo]: value }));
+    const cambiarCabecera = (campo, value) => setCabecera(actual => cambiarVehiculoChofer(actual,campo,value,vehiculos,choferes));
     const seleccionarTrayecto = (clave, value) => setSeleccion((actual) => ({ ...actual, [clave]: value }));
     const preparar = async () => {
         try {

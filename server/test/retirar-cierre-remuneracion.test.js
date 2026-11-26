@@ -26,7 +26,7 @@ test("Migración 019: retira cierre, conserva remuneraciones y costos y permite 
         await client.query(calculoAnterior);
         await client.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','TEST','DIARIO_FIJO');
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('TEST',100);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100);
             INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G');
             INSERT INTO trayecto(nombre,id_terminal_origen,id_gasolinera_destino,kilometros) VALUES ('T-G',1,1,10);
             INSERT INTO configuracion_peaje_trayecto(id_trayecto,importe,fecha_inicio) VALUES (1,0,'2026-01-01');

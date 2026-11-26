@@ -49,7 +49,7 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
         const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
         await admin.query(schema.split("-- Liquidaciones: consultas y borradores (permisos exclusivos del jefe).")[0]);
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
-            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('LIQ',100);
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('LIQ',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','LIQ','DIA_TRABAJADO');
             INSERT INTO gasolinera(nombre) VALUES ('A'),('B'),('Sin entregas'); INSERT INTO terminal(nombre) VALUES ('T');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');

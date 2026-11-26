@@ -14,7 +14,7 @@ export function DestinoFinalForm({ agregarFinal, destinoFinal, lugares, onAgrega
                 <FormField name="destino_final" label="Destino final adicional (opcional)" type="select"
                     options={lugares} required value={destinoFinal} onChange={event => onDestinoFinal(event.target.value)} />
             </div> : <div className="viaje-destino-final-hint">
-                <Info size={15} aria-hidden="true" /><span>El viaje termina en la última entrega.</span>
+                <Info size={15} aria-hidden="true" /><span>Si no se especifica un destino final adicional, el último terminal de carga será considerado el destino final del vehículo. <br />Omitir este destino podría generar cálculos incompletos del kilometraje y del consumo de combustible.</span>
             </div>}
         </div>
     </div>;
