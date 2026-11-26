@@ -22,7 +22,7 @@ const actions = declaredActions.map((action) => ({
     permission: permissions[action.id] ?? action.permission
 }));
 const definition = {
-    detailFields: row => [...fields, ...(row.historico ? camposDocumentoHistorico : [])],
+    detailFields: row => [{name:'importe_final_sin_desglose',label:'Total final registrado sin desglose de impuestos'}, ...fields, ...(row.historico ? camposDocumentoHistorico : [])],
     filters,
     fields,
     columns,
@@ -34,5 +34,7 @@ const definition = {
     permissionResource: 'compras'
 };
 export function FacturasProveedoresPage() {
-    return <CatalogoConectado definition={definition} controller={useFacturasProveedores()} />;
+    const id = new URLSearchParams(window.location.hash.split('?')[1]).get('detalle');
+    const openOnLoad = /^[1-9][0-9]*$/.test(id ?? '') ? {action:'detail',id:Number(id)} : undefined;
+    return <CatalogoConectado definition={{...definition,openOnLoad}} controller={useFacturasProveedores()} />;
 }

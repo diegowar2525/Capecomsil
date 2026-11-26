@@ -22,6 +22,8 @@ const findAll = async (filtros, client = pool) => {
     AND ($3::int IS NULL OR g.id_proveedor=$3) AND ($4::int IS NULL OR g.id_viatico_chofer=$4)
     AND ($5::date IS NULL OR g.fecha >= $5) AND ($6::date IS NULL OR g.fecha <= $6)
     AND ($7::text IS NULL OR g.estado=$7) AND ($8::int IS NULL OR g.id_tipo_gasto=$8) AND ($11::text IS NULL OR g.origen=$11)
+    AND (NOT $12::boolean OR (g.origen='OPERATIVO' AND tg.concepto_estimado IS NULL
+      AND g.id_mantenimiento IS NULL AND g.id_pago_proveedor IS NULL))
     ORDER BY g.fecha DESC,g.id_gasto DESC LIMIT $9 OFFSET $10`,
         [
             filtros.id_vehiculo,
@@ -33,7 +35,7 @@ const findAll = async (filtros, client = pool) => {
             filtros.estado,
             filtros.id_tipo_gasto,
             filtros.limit,
-            filtros.offset, filtros.origen
+            filtros.offset, filtros.origen, filtros.adicionales ?? false
         ]
     );
 

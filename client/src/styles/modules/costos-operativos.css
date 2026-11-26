@@ -1,0 +1,36 @@
+.costos-operativos .resumen-toolbar {
+    justify-content: flex-start;
+}
+
+.costos-operativos .table-wrapper {
+    margin-top: 1rem;
+}
+
+.control-combustible>.table-wrapper .data-table th,
+.control-combustible>.table-wrapper .data-table td {
+    white-space: normal;
+}
+
+.control-combustible progress {
+    width: 90px;
+    accent-color: #6924df;
+}
+
+.combustible-acciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(100px, 1fr));
+    gap: .25rem;
+}
+
+.combustible-acciones .btn {
+    padding: .5rem;
+    white-space: normal;
+    font-size: .8rem;
+}
+
+@media(max-width:640px) {
+    .costos-operativos .resumen-toolbar>label {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+}

@@ -1,3 +1,4 @@
+import { AbastecimientosPage } from '../modules/abastecimientos-combustible/AbastecimientosPage.jsx';
 import { EmpresasPage } from '../modules/empresas/EmpresasPage.jsx';
 import { ProduccionPage } from '../modules/produccion/ProduccionPage.jsx';
 import { TiposGastoPage } from '../modules/tipos-gasto/TiposGastoPage.jsx';
@@ -9,7 +10,6 @@ import { ResumenPage } from '../modules/resumen/ResumenPage.jsx';
 import { InventarioPage } from '../modules/inventario/InventarioPage.jsx';
 import { RecepcionesCompraPage } from '../modules/recepciones-compra/RecepcionesCompraPage.jsx';
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
-import { AbastecimientosPage } from '../modules/abastecimientos-combustible/AbastecimientosPage.jsx';
 import { PlanesMantenimientoPage } from '../modules/planes-mantenimiento/PlanesMantenimientoPage.jsx';
 import { FeriadosPage } from '../modules/feriados/FeriadosPage.jsx';
 import { ConfiguracionesPeajePage } from '../modules/configuraciones-peaje-trayecto/ConfiguracionesPeajePage.jsx';
@@ -49,21 +49,22 @@ export const routes = [
     { path: '/resumen', label: 'Resumen', Component: ResumenPage },
     { path: '/dashboard', label: 'Resumen', Component: ResumenPage },
     { path: '/viajes', label: "Viajes", section: "Operaciones", Component: Viajes },
-    { path: '/costos-viaje', label: "Costos de Viaje", section: "Consultas e informes", Component: CostosViajePage },
+    { path: '/control-combustible', label: 'Vehículos / Tanqueros', Component: VehiculosPage },
+    { path: '/costos-viaje', label: "Costos operativos", section: "Operaciones", Component: CostosViajePage },
     { path: '/liquidaciones', label: "Liquidaciones", section: "Operaciones", Component: LiquidacionesPage },
     { path: '/mantenimiento', label: "Mantenimientos y reparaciones", section: "Operaciones", Component: MantenimientoPage },
     { path: '/facturacion', label: "Facturación Clientes", section: "Finanzas y Facturación", Component: FacturacionPage },
     { path: '/pagos', label: "Cobros a clientes", section: "Finanzas y Facturación", Component: PagosPage },
     { path: '/facturas-proveedores', label: "Facturas Proveedores", section: "Finanzas y Facturación", Component: FacturasProveedoresPage },
     { path: '/pagos-proveedores', label: "Pagos Proveedores", section: "Finanzas y Facturación", Component: PagosProveedoresPage },
-    { path: '/gastos', label: "Gastos Operativos", section: "Finanzas y Facturación", Component: GastosPage },
+    { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
     { path: '/vehiculos', label: "Vehículos / Tanqueros", section: "Catálogos", Component: VehiculosPage },
     { path: '/choferes', label: "Choferes", section: "Catálogos", Component: ChoferesPage },
     { path: '/gasolineras', label: "Gasolineras", section: "Catálogos", Component: GasolinerasPage },
     { path: '/terminales', label: "Terminales de Carga", section: "Catálogos", Component: TerminalesPage },
     { path: '/productos', label: "Productos transportados", section: "Catálogos", Component: ProductosPage },
     { path: '/proveedores', label: "Proveedores", section: "Catálogos", Component: ProveedoresPage },
-    { path: '/tarifas', label: 'Tarifas por terminal', section: 'Configuración', Component: TarifasPage },
+    { path: '/tarifas', label: 'Tarifas por gasolinera y terminal de carga', section: 'Configuración', Component: TarifasPage },
     { path: '/tarifas-capacidad', label: 'Tarifas por capacidad', section: 'Configuración', Component: TarifasCapacidadPage },
     { path: '/modalidades-tarifa', label: 'Modalidades de tarifa', section: 'Configuración', Component: ModalidadesTarifaPage },
     { path: '/trayectos', label: 'Trayectos', section: 'Catálogos', Component: TrayectosPage },

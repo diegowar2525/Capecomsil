@@ -1,22 +1,5 @@
 export const fields = [
     {
-        "name": "origen",
-        "label": "¿Qué deseas registrar?",
-        "type": "select",
-        "required": true,
-        "defaultValue": "OPERATIVO",
-        "options": [
-            {
-                "value": "OPERATIVO",
-                "label": "Gasto operativo"
-            },
-            {
-                "value": "VIATICO",
-                "label": "Desembolso de viático"
-            }
-        ]
-    },
-    {
         "name": "fecha",
         "label": "Fecha del desembolso",
         "type": "date",
@@ -24,15 +7,11 @@ export const fields = [
     },
     {
         "name": "id_tipo_gasto",
-        "label": "Tipo de gasto operativo",
+        "label": "Tipo de gasto adicional",
         "type": "select",
         "source": "id_tipo_gasto",
         "required": true,
-        "maxLength": 100,
-        "when": {
-            "field": "origen",
-            "value": "OPERATIVO"
-        }
+        "maxLength": 100
     },
     {
         "name": "monto",
@@ -47,22 +26,7 @@ export const fields = [
         "label": "Vehículo",
         "type": "select",
         "required": false,
-        "source": "id_vehiculo",
-        "when": {
-            "field": "origen",
-            "value": "OPERATIVO"
-        }
-    },
-    {
-        "name": "id_viaje",
-        "label": "Viaje",
-        "type": "select",
-        "required": false,
-        "source": "id_viaje",
-        "when": {
-            "field": "origen",
-            "value": "OPERATIVO"
-        }
+        "source": "id_vehiculo"
     },
     {
         "name": "id_proveedor",
@@ -70,17 +34,6 @@ export const fields = [
         "type": "select",
         "required": false,
         "source": "id_proveedor"
-    },
-    {
-        "name": "id_viatico_chofer",
-        "when": {
-            "field": "origen",
-            "value": "VIATICO"
-        },
-        "label": "Viático diario",
-        "type": "select",
-        "required": true,
-        "source": "id_viatico_chofer"
     },
     {
         "name": "numero_comprobante",

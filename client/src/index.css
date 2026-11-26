@@ -31,5 +31,6 @@
 @import './styles/modules/login.css';
 @import './styles/modules/remuneraciones-resumen.css';
 @import './styles/modules/resumen.css';
+@import './styles/modules/costos-operativos.css';
 
 @import './styles/modules/combustible-vehiculo.css';

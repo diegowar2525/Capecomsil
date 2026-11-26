@@ -31,6 +31,7 @@ const findById = async (id, client = pool) => {
                 'cantidad', d.cantidad::text, 'precio_unitario', d.precio_unitario::text,
                 'descuento', d.descuento::text, 'subtotal', d.subtotal::text,
                 'porcentaje_impuesto', d.porcentaje_impuesto::text,
+                'importe_final_sin_desglose', f.importe_final_sin_desglose,
                 'impuesto', d.impuesto::text, 'total_linea', d.total_linea::text)
                 ORDER BY d.id_detalle_factura_proveedor)
             FROM detalle_factura_proveedor d WHERE d.id_factura_proveedor = f.id_factura_proveedor
@@ -40,7 +41,13 @@ const findById = async (id, client = pool) => {
         [id]
     );
 
-    return result.rows[0] ?? null;
+    const factura = result.rows[0] ?? null;
+    if (factura) factura.costos = (await client.query(`
+        SELECT r.id_resolucion,CASE WHEN r.id_viaje IS NOT NULL THEN 'PEAJE' ELSE 'VIATICO' END concepto,
+            r.id_viaje,vc.fecha::text fecha_viatico,c.nombre chofer,r.estimado,r.importe_real,r.estado
+        FROM costo_resolucion r LEFT JOIN viatico_chofer vc USING(id_viatico_chofer)
+        LEFT JOIN chofer c ON c.id_chofer=vc.id_chofer WHERE r.id_factura_proveedor=$1 ORDER BY r.id_resolucion`,[id])).rows;
+    return factura;
 };
 
 const create = async (client, data) => {

@@ -63,5 +63,7 @@ const definition = {
 };
 
 export function MantenimientoPage() {
-    return <CatalogoConectado definition={definition} controller={useMantenimiento()} />;
+    const id = new URLSearchParams(window.location.hash.split('?')[1]).get('detalle');
+    const openOnLoad = /^[1-9][0-9]*$/.test(id ?? '') ? {action:'detail',id:Number(id)} : undefined;
+    return <CatalogoConectado definition={{...definition,openOnLoad}} controller={useMantenimiento()} />;
 }

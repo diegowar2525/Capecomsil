@@ -58,6 +58,12 @@ const createGasto = async (data) => {
                 throw createHttpError("El tipo de gasto está inactivo", 409);
             }
         }
+        if ((await client.query(`SELECT 1 FROM costo_resolucion WHERE estado='VIGENTE'
+            AND ((id_viatico_chofer=$1 AND $3='VIATICO') OR (id_viaje=$2 AND EXISTS(
+                SELECT 1 FROM tipo_gasto WHERE id_tipo_gasto=$4 AND concepto_estimado='PEAJE')))`,
+            [datosValidados.id_viatico_chofer,datosValidados.id_viaje,datosValidados.origen,datosValidados.id_tipo_gasto])).rowCount) {
+            throw createHttpError('Este costo ya está resuelto; corrija su factura antes de registrar otro importe',409);
+        }
         await validarReferencias(client, datosValidados);
         const nuevo = await gastoModel.create(client, datosValidados);
         const gasto = await gastoModel.findById(nuevo.id_gasto, client);
@@ -81,6 +87,12 @@ const anularGasto = async (id, data) => {
         const actual = await gastoModel.findById(id, client);
         if (!actual) {
             throw createHttpError("Gasto no encontrado", 404);
+        }
+        if ((await client.query('SELECT 1 FROM costo_resolucion WHERE id_gasto=$1',[id])).rowCount) {
+            throw createHttpError('Corrija este costo anulando su factura de proveedor',409);
+        }
+        if (actual.id_abastecimiento_combustible) {
+            throw createHttpError('Anule el combustible desde Abastecimientos',409);
         }
         if (actual.id_pago_proveedor) {
             throw createHttpError("Anule el pago desde Pagos a proveedores", 409);

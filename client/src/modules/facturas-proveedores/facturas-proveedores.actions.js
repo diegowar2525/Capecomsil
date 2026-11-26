@@ -4,6 +4,11 @@ export const actions = [
         "label": "Ver detalle",
         "readOnly": true,
         "tables": [
+            {name:'costos',label:'Costos asociados',columns:[
+                {key:'concepto',label:'Concepto'},{key:'id_viaje',label:'Viaje'},
+                {key:'chofer',label:'Chofer'},{key:'fecha_viatico',label:'Día del viático'},
+                {key:'estimado',label:'Estimado'},{key:'importe_real',label:'Real'},{key:'estado',label:'Registro'}
+            ]},
             {
                 "name": "detalles",
                 "label": "Conceptos",
@@ -22,7 +27,8 @@ export const actions = [
                     },
                     {
                         "key": "porcentaje_impuesto",
-                        "label": "Impuesto"
+                        "label": "Impuesto",
+                        render: row => row.importe_final_sin_desglose ? 'Incluido, sin desglose' : row.porcentaje_impuesto
                     }
                 ]
             }

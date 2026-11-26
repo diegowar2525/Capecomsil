@@ -70,6 +70,7 @@ router.use("/configuraciones-viatico", require("./configuracion_viatico.routes")
 router.use("/configuraciones-peaje-trayecto", require("./configuracion_peaje_trayecto.routes"));
 router.use("/planes-mantenimiento", require("./planes_mantenimiento.routes"));
 router.use("/tipos-gasto", require("./tipos_gasto.routes"));
+router.use("/costos-operativos", require("./costos_operativos.routes"));
 router.use("/gastos", require("./gastos.routes"));
 router.use("/abastecimientos-combustible", require("./abastecimientos_combustible.routes"));
 router.use("/informes", require("./informes.routes"));
@@ -79,4 +80,5 @@ router.use("/modalidades-tarifa", require("./modalidades_tarifa.routes"));
 router.use("/facturas-cliente", require("./facturas_cliente.routes"));
 router.use("/cobros-cliente", require("./cobros_cliente.routes"));
 router.use("/empresas", require("./empresas.routes"));
+router.use("/control-combustible", require("./control_combustible.routes"));
 module.exports = router;

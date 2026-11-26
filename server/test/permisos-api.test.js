@@ -8,6 +8,8 @@ const { createAuthenticatedFetch } = require("./helpers/authenticated-fetch");
 const { exigirPermiso } = require("../src/middlewares/auth.middleware");
 
 const mounts = {
+    control_combustible: "control-combustible",
+    costos_operativos: "costos-operativos",
     empresas: "empresas", bancos: "bancos",
     marcas: "marcas", modelos: "modelos",
     provincias: "provincias", ciudades: "ciudades",

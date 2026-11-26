@@ -1,6 +1,6 @@
 export const page = {
-    "title": "Gastos operativos",
-    "subtitle": "Registra gastos operativos o desembolsos de viáticos. Los pagos de combustible y del taller se reflejan desde sus módulos.",
+    "title": "Gastos adicionales",
+    "subtitle": "Oficina, administración y otros desembolsos extra. Comprobante opcional.",
     "rowKey": "id_gasto",
     "actionLabel": "Registrar gasto",
     "api": "/gastos"

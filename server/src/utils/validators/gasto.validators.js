@@ -90,6 +90,7 @@ const validateFiltros = (query = {}) => {
         );
     }
     return {
+        adicionales: query.adicionales === 'true',
         fecha_desde,
         fecha_hasta,
         estado,

@@ -1,0 +1,68 @@
+import { prepararCampos } from '../../../domain/catalogo.js';
+import { dinero } from '../../resumen/domain/resumen.js';
+export const estadosCosto = {
+    PENDIENTE_RESOLVER: 'Pendiente de resolver',
+    PENDIENTE_PAGO: 'Pendiente de pago',
+    PAGADO: 'Pagado',
+    SIN_COSTO: 'Sin costo',
+    AUTOMATICO: 'Automático',
+    CALCULADO: 'Calculado automáticamente'
+};
+export const hoy = () =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(
+        new Date()
+    );
+const sumar = (items, key) =>
+    items.reduce(
+        (total, r) => total + Math.round(Number(r[key] ?? 0) * 100),
+        0
+    ) / 100;
+export function resumirCostos(data) {
+    const rows = (data?.rows ?? []).map((r) => ({
+        ...r,
+        diferencia:
+            r.importe_real == null || r.estimado == null
+                ? null
+                : Number(r.importe_real) - Number(r.estimado)
+    }));
+    return {
+        rows,
+        totals: {
+            estimado: sumar(rows, 'estimado'),
+            importe_real: sumar(rows, 'importe_real'),
+            diferencia: rows.every((r) => r.diferencia != null)
+                ? sumar(rows, 'diferencia')
+                : null
+        },
+        fuelTotals: Object.fromEntries(
+            ['estimado', 'adquirido', 'diferencia'].map((key) => [
+                key,
+                sumar(data?.combustible ?? [], key)
+            ])
+        )
+    };
+}
+export function presentarCosto(r) {
+    return {
+        ...r,
+        situacion: estadosCosto[r.situacion] ?? r.situacion,
+        viajes: (r.viajes ?? []).join(', ') || '—',
+        ...Object.fromEntries(
+            ['estimado', 'importe_real', 'total_factura', 'pagado_factura'].map(
+                (key) => [key, r[key] == null ? '—' : dinero(r[key])]
+            )
+        )
+    };
+}
+export function prepararResolucion(action, values, fields, rows, puedePagar) {
+    const v = prepararCampos(fields, values);
+    if (action.id === 'reabrir') return v;
+    return {
+        ...v,
+        pagado: v.resolucion === 'FACTURA' && puedePagar && v.pagado === true,
+        costos: rows.map((r, i) => ({
+            clave: r.clave,
+            importe: v['importe_' + i]
+        }))
+    };
+}
