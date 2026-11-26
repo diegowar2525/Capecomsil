@@ -2,8 +2,8 @@ const pool = require("../config/database");
 
 const consulta = `
     SELECT l.*, l.periodo_inicio::text AS periodo_inicio, l.periodo_fin::text AS periodo_fin,
-        l.fecha_limite_confirmacion::text AS fecha_limite_confirmacion, g.nombre AS nombre_gasolinera, g.id_empresa
-    FROM liquidacion l JOIN gasolinera g USING(id_gasolinera)
+        l.fecha_limite_confirmacion::text AS fecha_limite_confirmacion, g.nombre AS nombre_gasolinera, g.id_empresa, e.nombre AS nombre_empresa, e.ruc AS ruc_empresa, g.direccion AS direccion_gasolinera
+    FROM liquidacion l JOIN gasolinera g USING(id_gasolinera) LEFT JOIN empresa e ON e.id_empresa=g.id_empresa
 `;
 
 const findAll = async (filtros, client = pool) => {
@@ -106,7 +106,7 @@ module.exports.viajeAnuladoDeGasolinera = viajeAnuladoDeGasolinera;
 const ajustesVigentes = async (client, id) => {
     const result = await client.query(`SELECT l.retencion=round(l.valor_transporte*CASE WHEN g.agente_retencion THEN 0.01 ELSE 0 END,2)
         AND l.recargo=COALESCE((SELECT sum((r->>'importe')::numeric) FROM jsonb_array_elements(l.recargos) r),0) AS vigente
-        FROM liquidacion l JOIN gasolinera g USING(id_gasolinera) WHERE id_liquidacion=$1`, [id]);
+        FROM liquidacion l JOIN gasolinera g USING(id_gasolinera) LEFT JOIN empresa e ON e.id_empresa=g.id_empresa WHERE id_liquidacion=$1`, [id]);
     return result.rows[0].vigente;
 };
 module.exports.ajustesVigentes = ajustesVigentes;

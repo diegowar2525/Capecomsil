@@ -1,3 +1,4 @@
+import { LiquidacionImpresion } from './components/LiquidacionImpresion.jsx';
 import {
     LiquidacionEstado,
     LiquidacionProgreso,
@@ -51,8 +52,9 @@ const definition = {
             />
         );
     },
+    renderDirectAction: ({ registro, onClose }) => <LiquidacionImpresion registro={registro} autoPrint onPrinted={onClose} />,
     renderReadOnly: ({ action, registro }) =>
-        action.id === 'state' ? <LiquidacionEstadoDetalle registro={registro} /> : null,
+        action.id === 'state' ? <LiquidacionEstadoDetalle registro={registro} /> : ['detail', 'print'].includes(action.id) ? <LiquidacionImpresion registro={registro} preview={action.id === 'print'} /> : null,
     renderDetailHeader: (props) => <LiquidacionProgreso {...props} />,
     renderActionSummary: (props) => <LiquidacionConfirmacion {...props} />,
     detailFields: [

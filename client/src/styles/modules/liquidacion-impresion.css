@@ -1,0 +1,195 @@
+.liquidacion-documento {
+    color: #172033;
+}
+
+.liquidacion-documento__datos {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    background: #f4f6fa;
+    border-radius: .5rem;
+}
+
+.liquidacion-documento__datos p {
+    margin: .25rem 0 0;
+}
+
+.liquidacion-documento__estado {
+    font-weight: 700;
+}
+
+.liquidacion-documento__totales {
+    max-width: 420px;
+    margin: 1.5rem 0 1.5rem auto;
+    break-inside: avoid;
+}
+
+.liquidacion-documento__totales p {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .5rem;
+    margin: 0;
+    border-bottom: 1px solid #dce3ef;
+}
+
+.liquidacion-documento__neto {
+    background: #eee8fc;
+    font-size: 1.15em;
+}
+
+.liquidacion-documento__nota {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.liquidacion-documento__firmas {
+    display: flex;
+    gap: 3rem;
+    padding-top: 3rem;
+    margin-top: 1.5rem;
+    break-inside: avoid;
+}
+
+.liquidacion-documento__firmas span {
+    flex: 1;
+    border-top: 1px solid #64748b;
+    text-align: center;
+    padding-top: .5rem;
+}
+
+@media print {
+    .liquidacion-documento__datos {
+        break-inside: avoid;
+    }
+
+    .liquidacion-documento tfoot {
+        display: table-row-group;
+    }
+
+    .liquidacion-documento__firmas {
+        padding-top: 15mm;
+    }
+}
+
+.liquidacion-documento__columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.liquidacion-documento__columnas>section {
+    min-width: 0;
+}
+
+.liquidacion-documento__diario h2 {
+    margin-top: 0;
+}
+
+@media screen and (max-width: 760px) {
+    .liquidacion-documento__columnas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media print {
+    @page liquidacion-horizontal {
+        size: A4 landscape;
+        margin: 9mm 10mm 10mm;
+
+        @top-left {
+            content: 'CAPECOMSIL S.A. · LIQUIDACIÓN';
+            font: 7pt Arial, sans-serif;
+            color: #64748b;
+        }
+    }
+
+    .informe-impresion:has(.liquidacion-documento) {
+        page: liquidacion-horizontal;
+        font-size: 8.5pt;
+        line-height: 1.15;
+    }
+
+    .informe-impresion:has(.liquidacion-documento) .informe-membrete {
+        padding-bottom: 2mm;
+    }
+
+    .informe-impresion:has(.liquidacion-documento) .informe-membrete>img {
+        width: 58mm;
+    }
+
+    .informe-impresion:has(.liquidacion-documento) .informe-titulo {
+        margin: 2mm 0 3mm;
+    }
+
+    .informe-impresion:has(.liquidacion-documento) .informe-titulo h1 {
+        font-size: 14pt;
+        margin: 0 0 1mm;
+    }
+
+    .informe-impresion:has(.liquidacion-documento) .informe-titulo p {
+        display: inline;
+        font-size: 9pt;
+        margin-right: 4mm;
+    }
+
+    .liquidacion-documento__columnas {
+        gap: 7mm;
+    }
+
+    .liquidacion-documento__datos {
+        padding: 2mm;
+        gap: 2mm;
+        font-size: 8pt;
+    }
+
+    .liquidacion-documento__datos p {
+        margin: .5mm 0 0;
+    }
+
+    .informe-impresion .liquidacion-documento h2 {
+        font-size: 10pt;
+        margin: 2mm 0 1.5mm;
+    }
+
+    .informe-impresion .liquidacion-documento__diario h2 {
+        margin-top: 0;
+    }
+
+    .informe-impresion .liquidacion-documento h3 {
+        font-size: 9pt;
+        margin: 2mm 0 1mm;
+    }
+
+    .informe-impresion .liquidacion-documento .informe-tabla {
+        font-size: 8pt;
+    }
+
+    .informe-impresion .liquidacion-documento .informe-tabla td,
+    .informe-impresion .liquidacion-documento .informe-tabla th {
+        padding: .35mm 1.5mm;
+        line-height: 1.15;
+    }
+
+    .liquidacion-documento__totales {
+        max-width: none;
+        margin: 3mm 0;
+    }
+
+    .liquidacion-documento__totales p {
+        padding: 1mm 1.5mm;
+    }
+
+    .liquidacion-documento__firmas {
+        margin-top: 3mm;
+        padding-top: 8mm;
+        gap: 10mm;
+    }
+
+    .informe-impresion:has(.liquidacion-documento) .informe-pie {
+        margin-top: 3mm;
+        padding-top: 1mm;
+    }
+}
