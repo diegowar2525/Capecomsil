@@ -9,6 +9,7 @@ const { validateData } = require('../src/utils/validators/documento_historico.va
 const historicos = require('../src/models/documento_historico.model');
 const liquidaciones = require('../src/models/liquidacion.model');
 const detallesLiquidacion = require('../src/models/detalle_liquidacion.model');
+const { completarLiquidaciones } = require('./liquidaciones-enero');
 const args = process.argv.slice(2);
 const opt = key => args[args.indexOf(key)+1];
 const destino = opt('--base');
@@ -95,7 +96,7 @@ async function cargar() {
     }
     for(const t of new Set(d.viajes.map(v=>v.terminal))) await guardar('terminal',t,{nombre:t});
     const marca=await guardar('marca','SIN MARCA',{nombre:'SIN MARCA',ambito:'VEHICULO'});
-    for(const v of d.vehiculos) await guardar('vehiculo',v.placa,{placa:v.placa,capacidad_galones:v.capacidad_galones,id_marca:marca,anio:2026});
+    for(const v of d.vehiculos) await guardar('vehiculo',v.placa,{placa:v.placa,capacidad_transporte:v.capacidad_galones,id_marca:marca,anio:2026});
     for(const ch of d.choferes) await guardar('chofer',ch.nombre,{nombre:ch.nombre,tipo_remuneracion:ch.tipo_remuneracion,fecha_inicio_trabajo:ch.fecha_inicio_trabajo});
     for(const p of new Set(d.viajes.map(v=>v.producto))) await guardar('producto_transportado',p,{nombre:p});
     const cfgV = await guardar('configuracion_viatico','enero',{importe_diario:'12',fecha_inicio:'2026-01-01',fecha_fin:'2026-01-31'});
@@ -264,14 +265,17 @@ async function main() {
             assert.equal(lote.length,1); assert.equal(lote[0].hash,hash,'El paquete cambió'); assert.equal(lote[0].completado,true);
             repetida=true;
         }
+        const complemento=await completarLiquidaciones(c,d);
         const informe=await verificar();
+        informe.liquidaciones_enero=complemento.resumen;
+        informe.liquidaciones_creadas=complemento.creadas;
         const informePath=path.join(path.dirname(fichero),'RESULTADO_IMPORTACION.json');
-        if(repetida && fs.existsSync(informePath)) {
+        if(repetida && complemento.creadas===0 && fs.existsSync(informePath)) {
             const anterior=JSON.parse(fs.readFileSync(informePath));
             if(anterior.base===destino && anterior.conteos_reales) assert.deepEqual(informe.conteos_reales,anterior.conteos_reales,'Los conteos cambiaron');
         }
         await c.query('COMMIT');
-        informe.repeticion_sin_inserciones=repetida;
+        informe.repeticion_sin_inserciones=repetida && complemento.creadas===0;
         fs.writeFileSync(path.join(path.dirname(fichero),'RESULTADO_IMPORTACION.json'),JSON.stringify(informe,null,2));
         console.log(JSON.stringify(informe,null,2));
     } catch(e) {await c.query('ROLLBACK'); throw e;} finally {await c.end();}

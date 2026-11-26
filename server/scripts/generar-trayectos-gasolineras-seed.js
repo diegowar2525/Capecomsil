@@ -39,8 +39,8 @@ const bloque = `${inicio}
 -- OSRM driving / OpenStreetMap: distancia de ruta por carretera en cada sentido.
 -- Aproximaciones de desarrollo; no validan restricciones de tanqueros ni mercancías peligrosas.
 -- ${puntos.length} estaciones ubicadas, ${filas.length} trayectos; ${ubicaciones.pendientes.length} estaciones pendientes de ubicación.
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT origen.nombre || ' → ' || destino.nombre,origen.id_gasolinera,destino.id_gasolinera,r.kilometros,
+INSERT INTO trayecto (id_gasolinera_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT origen.id_gasolinera,destino.id_gasolinera,r.kilometros,
     'ESTIMACIÓN DE PRUEBA: OSRM driving/OpenStreetMap ${captura.fecha_consulta}; carretera por sentido, redondeada a 0,1 km. No valida acceso de tanqueros. Fuentes: database/data/ubicaciones_gasolineras.json.'
 FROM (VALUES
 ${filas.join(",\n")}

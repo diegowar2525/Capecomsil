@@ -56,7 +56,7 @@ INSERT INTO gasolinera (nombre, ruc, direccion, agente_retencion) VALUES
 
 -- DATOS!AS5:AT12; marca/modelo/año no constan en el catálogo.
 
-INSERT INTO vehiculo (placa, capacidad_galones) VALUES
+INSERT INTO vehiculo (placa, capacidad_transporte) VALUES
     ('AAJ0810', 10000),
     ('GQL0920', 10000),
     ('GBN8495', 6000),
@@ -555,333 +555,333 @@ WHERE g.nombre='CADME CORP' AND t.nombre='Terminal Pascuales';
 -- TRAYECTOS: ambos sentidos, estimados como mitad de ida/vuelta.
 -- No se deducen distancias entre gasolineras ni se crean TRAMO_VIAJE sin un viaje real.
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → CECILIA',t.id_terminal,g.id_gasolinera,11,'ESTIMACIÓN DE PRUEBA: DATOS!H5, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,11,'ESTIMACIÓN DE PRUEBA: DATOS!H5, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CECILIA' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'CECILIA → Terminal La Troncal',g.id_gasolinera,t.id_terminal,11,'ESTIMACIÓN DE PRUEBA: DATOS!H5, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,11,'ESTIMACIÓN DE PRUEBA: DATOS!H5, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CECILIA' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → CECILIA',t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N5, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N5, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CECILIA' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'CECILIA → Terminal Pascuales',g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N5, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N5, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CECILIA' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → CECILIA',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL5, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL5, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CECILIA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'CECILIA → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL5, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL5, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CECILIA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → MECHITA',t.id_terminal,g.id_gasolinera,11,'ESTIMACIÓN DE PRUEBA: DATOS!H6, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,11,'ESTIMACIÓN DE PRUEBA: DATOS!H6, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='MECHITA' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'MECHITA → Terminal La Troncal',g.id_gasolinera,t.id_terminal,11,'ESTIMACIÓN DE PRUEBA: DATOS!H6, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,11,'ESTIMACIÓN DE PRUEBA: DATOS!H6, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='MECHITA' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → MECHITA',t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N6, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N6, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='MECHITA' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'MECHITA → Terminal Pascuales',g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N6, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N6, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='MECHITA' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → MECHITA',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL6, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL6, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='MECHITA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'MECHITA → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL6, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL6, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='MECHITA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → SAN JACINTO',t.id_terminal,g.id_gasolinera,16.5,'ESTIMACIÓN DE PRUEBA: DATOS!H8, 33 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,16.5,'ESTIMACIÓN DE PRUEBA: DATOS!H8, 33 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='SAN JACINTO' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'SAN JACINTO → Terminal La Troncal',g.id_gasolinera,t.id_terminal,16.5,'ESTIMACIÓN DE PRUEBA: DATOS!H8, 33 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,16.5,'ESTIMACIÓN DE PRUEBA: DATOS!H8, 33 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='SAN JACINTO' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → SAN JACINTO',t.id_terminal,g.id_gasolinera,112.5,'ESTIMACIÓN DE PRUEBA: DATOS!N8, 225 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,112.5,'ESTIMACIÓN DE PRUEBA: DATOS!N8, 225 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='SAN JACINTO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'SAN JACINTO → Terminal Pascuales',g.id_gasolinera,t.id_terminal,112.5,'ESTIMACIÓN DE PRUEBA: DATOS!N8, 225 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,112.5,'ESTIMACIÓN DE PRUEBA: DATOS!N8, 225 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='SAN JACINTO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → SAN JACINTO',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL8, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL8, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='SAN JACINTO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'SAN JACINTO → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL8, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL8, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='SAN JACINTO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → RIO VERDE',t.id_terminal,g.id_gasolinera,28.25,'ESTIMACIÓN DE PRUEBA: DATOS!H9, 56.5 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,28.25,'ESTIMACIÓN DE PRUEBA: DATOS!H9, 56.5 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='RIO VERDE' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'RIO VERDE → Terminal La Troncal',g.id_gasolinera,t.id_terminal,28.25,'ESTIMACIÓN DE PRUEBA: DATOS!H9, 56.5 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,28.25,'ESTIMACIÓN DE PRUEBA: DATOS!H9, 56.5 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='RIO VERDE' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → RIO VERDE',t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N9, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N9, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='RIO VERDE' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'RIO VERDE → Terminal Pascuales',g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N9, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N9, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='RIO VERDE' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → RIO VERDE',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL9, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL9, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='RIO VERDE' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'RIO VERDE → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL9, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL9, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='RIO VERDE' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → BBHY SILVAN 1',t.id_terminal,g.id_gasolinera,110,'ESTIMACIÓN DE PRUEBA: DATOS!H10, 220 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,110,'ESTIMACIÓN DE PRUEBA: DATOS!H10, 220 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BBHY SILVAN 1' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'BBHY SILVAN 1 → Terminal La Troncal',g.id_gasolinera,t.id_terminal,110,'ESTIMACIÓN DE PRUEBA: DATOS!H10, 220 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,110,'ESTIMACIÓN DE PRUEBA: DATOS!H10, 220 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BBHY SILVAN 1' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → BBHY SILVAN 1',t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N10, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N10, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BBHY SILVAN 1' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'BBHY SILVAN 1 → Terminal Pascuales',g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N10, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N10, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BBHY SILVAN 1' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → BBHY SILVAN 1',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL10, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL10, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BBHY SILVAN 1' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'BBHY SILVAN 1 → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL10, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL10, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BBHY SILVAN 1' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → BABA SILVAN 2',t.id_terminal,g.id_gasolinera,140,'ESTIMACIÓN DE PRUEBA: DATOS!H11, 280 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,140,'ESTIMACIÓN DE PRUEBA: DATOS!H11, 280 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BABA SILVAN 2' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'BABA SILVAN 2 → Terminal La Troncal',g.id_gasolinera,t.id_terminal,140,'ESTIMACIÓN DE PRUEBA: DATOS!H11, 280 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,140,'ESTIMACIÓN DE PRUEBA: DATOS!H11, 280 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BABA SILVAN 2' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → BABA SILVAN 2',t.id_terminal,g.id_gasolinera,130,'ESTIMACIÓN DE PRUEBA: DATOS!N11, 260 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,130,'ESTIMACIÓN DE PRUEBA: DATOS!N11, 260 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BABA SILVAN 2' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'BABA SILVAN 2 → Terminal Pascuales',g.id_gasolinera,t.id_terminal,130,'ESTIMACIÓN DE PRUEBA: DATOS!N11, 260 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,130,'ESTIMACIÓN DE PRUEBA: DATOS!N11, 260 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BABA SILVAN 2' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → BABA SILVAN 2',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL11, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL11, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BABA SILVAN 2' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'BABA SILVAN 2 → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL11, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL11, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='BABA SILVAN 2' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → ROCIO',t.id_terminal,g.id_gasolinera,11,'ESTIMACIÓN DE PRUEBA: DATOS!H12, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,11,'ESTIMACIÓN DE PRUEBA: DATOS!H12, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='ROCIO' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'ROCIO → Terminal La Troncal',g.id_gasolinera,t.id_terminal,11,'ESTIMACIÓN DE PRUEBA: DATOS!H12, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,11,'ESTIMACIÓN DE PRUEBA: DATOS!H12, 22 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='ROCIO' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → ROCIO',t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N12, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,105,'ESTIMACIÓN DE PRUEBA: DATOS!N12, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='ROCIO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'ROCIO → Terminal Pascuales',g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N12, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,105,'ESTIMACIÓN DE PRUEBA: DATOS!N12, 210 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='ROCIO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → ROCIO',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL12, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL12, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='ROCIO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'ROCIO → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL12, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL12, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='ROCIO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → 1PETRILLO',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!H14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!H14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='1PETRILLO' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '1PETRILLO → Terminal La Troncal',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!H14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!H14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='1PETRILLO' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → 1PETRILLO',t.id_terminal,g.id_gasolinera,16,'ESTIMACIÓN DE PRUEBA: DATOS!N14, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,16,'ESTIMACIÓN DE PRUEBA: DATOS!N14, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='1PETRILLO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '1PETRILLO → Terminal Pascuales',g.id_gasolinera,t.id_terminal,16,'ESTIMACIÓN DE PRUEBA: DATOS!N14, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,16,'ESTIMACIÓN DE PRUEBA: DATOS!N14, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='1PETRILLO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → 1PETRILLO',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='1PETRILLO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '1PETRILLO → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL14, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='1PETRILLO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Pascuales → 2PETRILLO',t.id_terminal,g.id_gasolinera,16,'ESTIMACIÓN DE PRUEBA: DATOS!N15, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,16,'ESTIMACIÓN DE PRUEBA: DATOS!N15, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='2PETRILLO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '2PETRILLO → Terminal Pascuales',g.id_gasolinera,t.id_terminal,16,'ESTIMACIÓN DE PRUEBA: DATOS!N15, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,16,'ESTIMACIÓN DE PRUEBA: DATOS!N15, 32 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='2PETRILLO' AND t.nombre='Terminal Pascuales';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → 2PETRILLO',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL15, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL15, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='2PETRILLO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '2PETRILLO → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL15, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL15, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='2PETRILLO' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → 2JIPIJAPA',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL18, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL18, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='2JIPIJAPA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '2JIPIJAPA → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL18, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL18, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='2JIPIJAPA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Santo Domingo → 3JIPIJAPA',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!T19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!T19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='3JIPIJAPA' AND t.nombre='Terminal Santo Domingo';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '3JIPIJAPA → Terminal Santo Domingo',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!T19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!T19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='3JIPIJAPA' AND t.nombre='Terminal Santo Domingo';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → 3JIPIJAPA',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='3JIPIJAPA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT '3JIPIJAPA → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL19, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='3JIPIJAPA' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal La Troncal → KM. 48',t.id_terminal,g.id_gasolinera,37.5,'ESTIMACIÓN DE PRUEBA: DATOS!H20, 75 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,37.5,'ESTIMACIÓN DE PRUEBA: DATOS!H20, 75 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='KM. 48' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'KM. 48 → Terminal La Troncal',g.id_gasolinera,t.id_terminal,37.5,'ESTIMACIÓN DE PRUEBA: DATOS!H20, 75 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,37.5,'ESTIMACIÓN DE PRUEBA: DATOS!H20, 75 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='KM. 48' AND t.nombre='Terminal La Troncal';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Santo Domingo → KM. 48',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!T20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!T20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='KM. 48' AND t.nombre='Terminal Santo Domingo';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'KM. 48 → Terminal Santo Domingo',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!T20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!T20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='KM. 48' AND t.nombre='Terminal Santo Domingo';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → KM. 48',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='KM. 48' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'KM. 48 → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL20, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='KM. 48' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT 'Terminal Manta → CADME CORP',t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL21, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_terminal_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT t.id_terminal,g.id_gasolinera,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL21, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CADME CORP' AND t.nombre='Terminal Manta';
 
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
-SELECT 'CADME CORP → Terminal Manta',g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL21, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
+INSERT INTO trayecto (id_gasolinera_origen,id_terminal_destino,kilometros,observacion)
+SELECT g.id_gasolinera,t.id_terminal,65,'ESTIMACIÓN DE PRUEBA: DATOS!AL21, 130 km ida/vuelta ÷ 2. Confirmar distancia por sentido antes de uso operativo.'
 FROM gasolinera g CROSS JOIN terminal t
 WHERE g.nombre='CADME CORP' AND t.nombre='Terminal Manta';
 
@@ -894,8 +894,8 @@ VALUES (35,35,'2026-01-01','Importes diarios acordados; feriados deben configura
 -- OSRM driving / OpenStreetMap: distancia de ruta por carretera en cada sentido.
 -- Aproximaciones de desarrollo; no validan restricciones de tanqueros ni mercancías peligrosas.
 -- 14 estaciones ubicadas, 182 trayectos; 3 estaciones pendientes de ubicación.
-INSERT INTO trayecto (nombre,id_gasolinera_origen,id_gasolinera_destino,kilometros,observacion)
-SELECT origen.nombre || ' → ' || destino.nombre,origen.id_gasolinera,destino.id_gasolinera,r.kilometros,
+INSERT INTO trayecto (id_gasolinera_origen,id_gasolinera_destino,kilometros,observacion)
+SELECT origen.id_gasolinera,destino.id_gasolinera,r.kilometros,
     'ESTIMACIÓN DE PRUEBA: OSRM driving/OpenStreetMap 2026-10-16; carretera por sentido, redondeada a 0,1 km. No valida acceso de tanqueros. Fuentes: database/data/ubicaciones_gasolineras.json.'
 FROM (VALUES
     ('CECILIA', 'MECHITA', 1.40),
@@ -1218,21 +1218,59 @@ BEGIN
         'ANULADO','2026-10-05 18:00','SEED: comprobante duplicado');
 
     -- Dos tanques completos con una carga parcial intermedia: 66 km y 12 galones.
+    -- Totales finales ficticios con IVA incluido, conservados en el gasto asociado.
+    -- Las cargas del mismo día se ordenan por odómetro.
     FOR r IN SELECT * FROM (VALUES
-        (TIMESTAMP '2026-10-05 06:00',1000,20,TRUE,'SEED-CARGA-001'),
-        (TIMESTAMP '2026-10-05 17:00',1044,4,FALSE,'SEED-CARGA-002'),
-        (TIMESTAMP '2026-10-06 18:00',1066,8,TRUE,'SEED-CARGA-003')
-    ) AS cargas(fecha,odometro,galones,lleno,comprobante)
+        (DATE '2026-10-05',1000,20,62.06,TRUE,'SEED-CARGA-001'),
+        (DATE '2026-10-05',1044,4,12.41,FALSE,'SEED-CARGA-002'),
+        (DATE '2026-10-06',1066,8,24.82,TRUE,'SEED-CARGA-003')
+    ) AS cargas(fecha,odometro,galones,total,lleno,comprobante)
     LOOP
         INSERT INTO gasto(fecha,origen,monto,id_vehiculo,descripcion,numero_comprobante)
-        VALUES(r.fecha::date,'COMBUSTIBLE',round(r.galones*combustible.precio_por_galon,2),vehiculo_id,
+        VALUES(r.fecha,'COMBUSTIBLE',r.total,vehiculo_id,
             'SEED: abastecimiento sintético',r.comprobante) RETURNING id_gasto INTO gasto_id;
-        INSERT INTO abastecimiento_combustible(id_vehiculo,id_gasto,fecha_hora,kilometraje_odometro,galones,precio_por_galon,tanque_lleno,observacion)
-        VALUES(vehiculo_id,gasto_id,r.fecha,r.odometro,r.galones,combustible.precio_por_galon,r.lleno,'SEED: lectura ficticia para informes');
+        INSERT INTO abastecimiento_combustible(id_vehiculo,id_gasto,fecha_hora,kilometraje_odometro,galones,tanque_lleno,observacion)
+        VALUES(vehiculo_id,gasto_id,r.fecha,r.odometro,r.galones,r.lleno,'SEED: lectura ficticia para informes');
     END LOOP;
 END $$;
 -- Relaciones iniciales de empresas. Revisar la razón social antes de uso real.
 INSERT INTO empresa(nombre,ruc)
 SELECT min(nombre),btrim(ruc) FROM gasolinera WHERE NULLIF(btrim(ruc),'') IS NOT NULL GROUP BY btrim(ruc);
 UPDATE gasolinera g SET id_empresa=e.id_empresa FROM empresa e WHERE btrim(g.ruc)=e.ruc;
+-- El Excel aporta RUC de estaciones, no confirma el RUC de las empresas.
+UPDATE empresa SET ruc=NULL;
+
+-- Ejemplos del nuevo flujo: las cargas tienen factura y pago, sin duplicar su costo.
+DO $$
+DECLARE proveedor_id integer; factura_id integer; r record; trabajo_id integer;
+BEGIN
+ INSERT INTO proveedor(nombre) VALUES('SEED: combustible y taller') RETURNING id_proveedor INTO proveedor_id;
+ FOR r IN SELECT a.id_abastecimiento_combustible,g.id_gasto,g.fecha,g.monto,g.numero_comprobante
+   FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto) WHERE g.estado='REGISTRADO'
+ LOOP
+  INSERT INTO factura_proveedor(id_proveedor,numero_factura,fecha_emision,subtotal,descuento_total,impuestos,total)
+   VALUES(proveedor_id,r.numero_comprobante,r.fecha,r.monto,0,0,r.monto) RETURNING id_factura_proveedor INTO factura_id;
+  INSERT INTO detalle_factura_proveedor(id_factura_proveedor,tipo_concepto,descripcion,cantidad,precio_unitario,descuento,subtotal,porcentaje_impuesto,impuesto,total_linea)
+   VALUES(factura_id,'SERVICIO','Combustible · total final',1,r.monto,0,r.monto,0,0,r.monto);
+  UPDATE gasto SET id_proveedor=proveedor_id WHERE id_gasto=r.id_gasto;
+  INSERT INTO abastecimiento_factura VALUES(r.id_abastecimiento_combustible,factura_id);
+  INSERT INTO pago_proveedor(id_factura_proveedor,fecha_pago,monto,forma_pago)
+   VALUES(factura_id,r.fecha,r.monto,'EFECTIVO');
+ END LOOP;
+ INSERT INTO factura_proveedor(id_proveedor,numero_factura,fecha_emision,subtotal,descuento_total,impuestos,total)
+  VALUES(proveedor_id,'SEED-TALLER-001','2026-10-07',200,0,0,200) RETURNING id_factura_proveedor INTO factura_id;
+ INSERT INTO detalle_factura_proveedor(id_factura_proveedor,tipo_concepto,descripcion,cantidad,precio_unitario,descuento,subtotal,porcentaje_impuesto,impuesto,total_linea)
+  VALUES(factura_id,'SERVICIO','Reparación de frenos',1,200,0,200,0,0,200);
+ INSERT INTO mantenimiento(id_vehiculo,id_proveedor,fecha_inicio,tipo,clase,monto,id_factura_proveedor)
+  SELECT id_vehiculo,proveedor_id,'2026-10-07','Reparación de frenos','CORRECTIVO',200,factura_id FROM vehiculo ORDER BY id_vehiculo LIMIT 1;
+ INSERT INTO pago_proveedor(id_factura_proveedor,fecha_pago,monto,forma_pago)
+  VALUES(factura_id,'2026-10-07',80,'EFECTIVO');
+END $$;
+-- Existencias de prueba: 100 galones al inicio; no representan una compra.
+UPDATE vehiculo SET capacidad_combustible=100;
+INSERT INTO combustible_control(id_vehiculo,fecha_inicio,saldo_inicial)
+ SELECT id_vehiculo,'2026-10-01',100 FROM vehiculo;
+-- Asignaciones de ejemplo tomadas de los viajes del propio seed.
+UPDATE vehiculo v SET id_chofer_habitual=(SELECT x.id_chofer FROM viaje x JOIN chofer ch USING(id_chofer)
+ WHERE x.id_vehiculo=v.id_vehiculo AND ch.estado ORDER BY x.id_viaje LIMIT 1);
 COMMIT;

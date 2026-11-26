@@ -26,7 +26,7 @@ test("Seed: escenario económico reproducible y consumo entre cargas completas",
         assert.equal(resumen.ingreso_transporte,"240.00");
         assert.equal(resumen.costo_estimado_viajes,"125.50");
         assert.equal(resumen.margen_estimado_viajes,"114.50");
-        assert.equal(resumen.gastos_registrados_periodo,"150.29");
+        assert.equal(resumen.gastos_registrados_periodo,"230.29");
         assert.equal(resumen.gastos_de_viajes_anulados,"4.00");
         assert.equal(resumen.remuneracion_generada_sin_viajes,"70.00");
         assert.equal(resumen.gastos_sin_vehiculo,"39.00");
@@ -42,9 +42,9 @@ test("Seed: escenario económico reproducible y consumo entre cargas completas",
         const diarios = await informes.getViaticos(filtros);
         assert.equal(diarios.find(d=>d.fecha==="2026-10-05").diferencia,"2.00");
         const sinDesembolso = diarios.find(d=>d.fecha==="2026-10-06");
-        assert.equal(sinDesembolso.gasto_real_registrado,"0.00");
-        assert.equal(Number(sinDesembolso.diferencia),-Number(sinDesembolso.estimado));
-        assert.equal(sinDesembolso.estado_comparacion,"SIN_GASTOS_REGISTRADOS");
+        assert.equal(sinDesembolso.gasto_real_registrado,null);
+        assert.equal(sinDesembolso.diferencia,null);
+        assert.equal(sinDesembolso.estado_comparacion,"PENDIENTE_RESOLVER");
         const cargas = await informes.getCombustible(filtros);
         assert.equal(cargas.length,2);
         assert.equal(cargas[0].estado_comparacion,"VIAJES_CRUZAN_LIMITES");

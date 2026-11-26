@@ -20,6 +20,20 @@ El lote guarda el hash del paquete y del libro. Una segunda ejecución del mismo
 
 ## Alcance y límites
 
+- Liquidaciones de enero: se reconstruyen por gasolinera desde las entregas realizadas de TRANS. Por confirmación del usuario, las 11 que no tienen una factura de enero identificada quedan en BORRADOR para revisión. Cadme conserva su liquidación CONFIRMADA vinculada a la factura 135. Son 12 liquidaciones, 318 entregas, 1.085.000 galones y $25.592 de transporte; se excluyen los nueve viajes anulados. No se inventan recargos ni fechas de aprobación.
+- `liquidaciones-enero.js` completa también ensayos anteriores del mismo paquete, dentro de la transacción y tras comprobar su hash. Usa correspondencias en `importacion_origen`; si una entrega ya está reservada por otra liquidación, revierte la operación. Las repeticiones comprueban los IDs de todas las entregas, estados y totales sin volver a insertar. No se conectan estos borradores a facturas históricas de meses anteriores.
+- La hoja LIQUID es una plantilla por estación, no un archivo de estados de liquidaciones. Su selección guardada de MECHITA coincide con las entregas importadas: 68.000 galones y $1.088. No se utiliza su fecha dinámica de elaboración como fecha histórica. Los acumulados guardados de RESUMEN ES no se usan como fuente de enero porque no coinciden con TRANS del período.
+
+### Ensayo de liquidaciones del 23/11/2026
+
+Se ejecutó y repitió sobre `capecomsil_ensayo_enero_20261123_liquidaciones`, con el paquete copiado a `.local-migracion/enero-2026-liquidaciones/importacion.json`. La primera ejecución añadió los 11 borradores; la segunda añadió cero registros y verificó los conteos. Los importes de gastos, remuneraciones, facturas y pagos pasaron las conciliaciones existentes. `capecomsildb`, que actualmente contiene el seed, no se modificó.
+
+```powershell
+node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261123_liquidaciones --datos ../.local-migracion/enero-2026-liquidaciones/importacion.json --crear
+```
+
+El resultado detallado por gasolinera está en `RESULTADO_IMPORTACION.json` del directorio del paquete. Este ensayo no reemplaza la base de la aplicación.
+
 - La factura 133 pertenece a MAXFUEL y permanece histórica sin entregas ficticias. La 135 se reconstruye mediante el circuito normal con la entrega comprobada TRANS!111: única entrega Cadme de enero, 10.000 galones y $350. La liquidación confirmada retiene $3,50 y se vincula a la factura de $346,50. Se conservan fecha de emisión y cobro originales. La observación distingue las fechas de reconstrucción de eventos históricos desconocidos. Las referencias al libro quedan en importacion_origen y en el lote.
 - La verificación consulta las entregas disponibles y exige que Cadme no aparezca. También intenta reutilizar la entrega dentro de un savepoint y exige el rechazo liquidacion_entrega_ocupada; el intento se revierte. Los conteos reales incluyen liquidacion, detalle_liquidacion y factura_liquidacion para comprobar idempotencia.
 - Proveedores: documentos con pagos en enero, cuotas anteriores conocidas como saldo inicial, pagos posteriores excluidos. Los saldos son los de este conjunto documental al terminar enero, no una afirmación de deuda completa de toda la empresa.
