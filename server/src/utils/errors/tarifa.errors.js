@@ -1,3 +1,5 @@
+const { translateTableError } = require("./common.errors");
+
 const translateTarifaError = (error) => {
     if (
         error.code === "23P01" &&
@@ -57,6 +59,11 @@ const translateTarifaError = (error) => {
     return null;
 };
 
+const translateTarifaTableError = (error) => {
+    return translateTableError(error, ["tarifa"], "tarifa");
+};
+
 module.exports = {
-    translateTarifaError
+    translateTarifaError,
+    translateTarifaTableError
 };

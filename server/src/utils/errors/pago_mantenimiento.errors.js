@@ -10,8 +10,10 @@ const messages = {
 };
 
 const translatePagoMantenimientoError = (error) => {
-    const message = messages[error.constraint];
+    const message = Object.hasOwn(messages, error.constraint) ? messages[error.constraint] : null;
     return message ? { status: 409, message } : null;
 };
 
-module.exports = { translatePagoMantenimientoError };
+module.exports = {
+    translatePagoMantenimientoError
+};

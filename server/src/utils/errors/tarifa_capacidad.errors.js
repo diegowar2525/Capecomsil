@@ -1,3 +1,5 @@
+const { translateTableError } = require("./common.errors");
+
 const translateTarifaCapacidadError = (error) => {
     if (["modalidad_sin_solapamientos", "tarifa_capacidad_sin_solapamientos"].includes(error.constraint)) {
         return {
@@ -38,4 +40,11 @@ const translateTarifaCapacidadError = (error) => {
     return null;
 };
 
-module.exports = { translateTarifaCapacidadError };
+const translateTarifaCapacidadTableError = (error) => {
+    return translateTableError(error, ["tarifa_capacidad", "modalidad_tarifa_gasolinera"], "tarifa por capacidad o modalidad");
+};
+
+module.exports = {
+    translateTarifaCapacidadError,
+    translateTarifaCapacidadTableError
+};

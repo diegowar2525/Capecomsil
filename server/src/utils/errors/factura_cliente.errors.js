@@ -1,3 +1,5 @@
+const { translateTableError } = require("./common.errors");
+
 const translateFacturaClienteError = (error) => {
     const mensajes = {
         empresa_ruc_key: "Ya existe una empresa con ese RUC",
@@ -13,10 +15,70 @@ const translateFacturaClienteError = (error) => {
         factura_liquidacion_vigente: "La liquidación ya tiene una factura vigente",
         factura_numero_factura_key: "El número de factura ya está registrado"
     };
-    if (mensajes[error.constraint]) return { status: 409, message: mensajes[error.constraint] };
+    if (Object.hasOwn(mensajes, error.constraint)) {
+        return {
+            status: 409,
+            message: mensajes[error.constraint]
+        };
+    }
     if (["factura", "pago"].includes(error.table) && ["23503", "23514"].includes(error.code)) {
-        return { status: 409, message: "Los datos no cumplen las condiciones de facturación o cobro" };
+        return {
+            status: 409,
+            message: "Los datos no cumplen las condiciones de facturación o cobro"
+        };
     }
     return null;
 };
-module.exports = { translateFacturaClienteError };
+
+const translateFacturaClienteTableError = (error) => {
+    return translateTableError(error, ["factura", "pago", "empresa", "factura_liquidacion"], "facturación o cobro");
+};
+
+const translateFacturaClienteSchemaError = (error) => {
+    const rules = {
+        "chk_factura_valores": [400, "Los valores no cumplen la restricción de factura cliente."],
+        "fk_pago_factura": [409, "La referencia no existe o tiene registros asociados."],
+        "chk_pago_monto": [400, "Los valores no cumplen la restricción de factura cliente."],
+        "chk_factura_proveedor_estado": [400, "Los valores no cumplen la restricción de factura cliente."]
+    };
+    if (!Object.hasOwn(rules, error.constraint)) {
+        return null;
+    }
+    const [status, message] = rules[error.constraint];
+    return { status, message };
+};
+
+const translateFacturaClienteAdditionalError = (error) => {
+    const rules = {
+        "factura_estado_cliente": [400, "Los valores no cumplen la restricción de otras restricciones."],
+        "factura_vencimiento": [400, "Los valores no cumplen la restricción de otras restricciones."],
+        "factura_neto": [400, "Los valores no cumplen la restricción de otras restricciones."],
+        "pago_estado_cliente": [400, "Los valores no cumplen la restricción de otras restricciones."],
+        "factura_origen_historico": [400, "Los valores no cumplen la restricción de otras restricciones."],
+        "factura_saldo_previo": [400, "Los valores no cumplen la restricción de otras restricciones."]
+    };
+    if (!Object.hasOwn(rules, error.constraint)) {
+        return null;
+    }
+    const [status, message] = rules[error.constraint];
+    return { status, message };
+};
+
+const translateFacturaClienteTriggerError = (error) => {
+    const messages = ["Estado histórico inválido", "Un documento histórico no admite liquidaciones"];
+    if (error.constraint || !["23514", "23503"].includes(error.code) || !messages.includes(error.message)) {
+        return null;
+    }
+    return {
+        status: 409,
+        message: error.message
+    };
+};
+
+module.exports = {
+    translateFacturaClienteError,
+    translateFacturaClienteTableError,
+    translateFacturaClienteSchemaError,
+    translateFacturaClienteAdditionalError,
+    translateFacturaClienteTriggerError
+};

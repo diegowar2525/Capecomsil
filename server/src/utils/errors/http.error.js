@@ -4,4 +4,6 @@ const createHttpError = (message, status = 409) => {
     return error;
 };
 
-module.exports = { createHttpError };
+module.exports = {
+    createHttpError
+};

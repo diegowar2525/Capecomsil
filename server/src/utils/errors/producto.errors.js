@@ -1,3 +1,5 @@
+const { translateTableError } = require("./common.errors");
+
 const translateProductoError = (error) => {
     if (error.code === "23503") {
         if (error.constraint === "fk_producto_categoria") {
@@ -44,6 +46,11 @@ const translateProductoError = (error) => {
     return null;
 };
 
+const translateProductoTableError = (error) => {
+    return translateTableError(error, ["producto", "categoria_producto"], "producto");
+};
+
 module.exports = {
-    translateProductoError
+    translateProductoError,
+    translateProductoTableError
 };
