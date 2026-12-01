@@ -190,3 +190,18 @@ Viajes carga la asignación habitual mediante `useAsignacionChofer` y su servici
 `AccionCatalogo` conserva el ciclo del formulario y delega el detalle a `AccionDetalle`
 y las acciones secundarias a `AccionesRelacionadas`. Los estilos de combustible e
 impresión de liquidaciones residen en `styles/modules/` y se cargan desde `index.css`.
+
+## Gastos adicionales sin categorías
+
+El catálogo de tipos de gasto fue retirado. Los gastos adicionales requieren fecha,
+importe y descripción; proveedor, vehículo y comprobante siguen siendo opcionales.
+Se agrupan como «Gastos adicionales» en el resumen. Los peajes se registran directamente
+con origen `PEAJE` al resolver su costo, sin buscar tipos configurables. Se conserva
+la distinción entre estimado, importe real, factura pendiente y sin costo.
+
+La migración `052_gastos_sin_categorias.sql` elimina el catálogo y su referencia en
+`gasto`, convirtiendo los peajes existentes a su origen directo. El esquema completo
+y el seed ya incorporan este modelo. Para una base existente, desde `server` ejecutar
+`node scripts/aplicar-gastos-sin-categorias.js`; el script verifica si hace falta aplicarla.
+
+Los gastos adicionales no admiten vinculación ni filtros por viaje. La migración 053 desvincula los registros de origen OPERATIVO y lo impide mediante una restricción; los peajes conservan su viaje. El script aplicar-gastos-sin-categorias.js aplica también esta migración.
