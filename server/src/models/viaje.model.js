@@ -4,6 +4,7 @@ const consulta = `
         SELECT
             v.*,
             to_char(v.fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio,
+            v.instante_configuracion::text AS instante_configuracion,
             veh.placa,
             ch.nombre AS nombre_chofer,
             COALESCE(t.total_galones, 0)::text AS total_galones,
@@ -71,6 +72,7 @@ const findByIdForUpdate = async (client, id) => {
         `
         SELECT
             *,
+            instante_configuracion::text AS instante_configuracion,
             to_char(fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio
         FROM
             viaje
@@ -107,14 +109,15 @@ const create = async (client, data) => {
     const result = await client.query(
         `
         INSERT INTO
-            viaje (id_vehiculo, id_chofer, fecha_inicio)
+            viaje (id_vehiculo, id_chofer, fecha_inicio, instante_configuracion)
         VALUES
-            ($1, $2, $3)
+            ($1, $2, $3, $4::timestamp)
         RETURNING
             *,
+            instante_configuracion::text AS instante_configuracion,
             to_char(fecha_inicio, 'YYYY-MM-DD') AS fecha_inicio
     `,
-        [data.id_vehiculo, data.id_chofer, data.fecha_inicio]
+        [data.id_vehiculo, data.id_chofer, data.fecha_inicio, data.instante_configuracion]
     );
 
     return result.rows[0] ?? null;
@@ -165,9 +168,9 @@ const countRegistradosByChoferFecha = async (client, idChofer, fecha) => {
 
 const update = async (client, id, data) => {
     const result = await client.query(
-        `UPDATE viaje SET id_vehiculo=$2, id_chofer=$3, fecha_inicio=$4,
+        `UPDATE viaje SET id_vehiculo=$2, id_chofer=$3, fecha_inicio=$4, instante_configuracion=$5::timestamp,
          version=version+1 WHERE id_viaje=$1 RETURNING id_viaje`,
-        [id, data.id_vehiculo, data.id_chofer, data.fecha_inicio]
+        [id, data.id_vehiculo, data.id_chofer, data.fecha_inicio, data.instante_configuracion]
     );
     return result.rows[0] ?? null;
 };

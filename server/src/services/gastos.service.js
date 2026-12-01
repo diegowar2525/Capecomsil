@@ -1,5 +1,4 @@
 const pool = require("../config/database");
-const tipoGastoModel = require("../models/tipo_gasto.model");
 const gastoModel = require("../models/gasto.model");
 const mantenimientoModel = require("../models/mantenimiento.model");
 const { lock } = require("../utils/transaction.lock");
@@ -49,19 +48,9 @@ const createGasto = async (data) => {
     try {
         await client.query("BEGIN");
         await lock(client);
-        if (datosValidados.origen === "OPERATIVO") {
-            const tipo = await tipoGastoModel.findByIdForShare(client, datosValidados.id_tipo_gasto);
-            if (!tipo) {
-                throw createHttpError("Seleccione un tipo de gasto existente", 400);
-            }
-            if (!tipo.estado) {
-                throw createHttpError("El tipo de gasto está inactivo", 409);
-            }
-        }
         if ((await client.query(`SELECT 1 FROM costo_resolucion WHERE estado='VIGENTE'
-            AND ((id_viatico_chofer=$1 AND $3='VIATICO') OR (id_viaje=$2 AND EXISTS(
-                SELECT 1 FROM tipo_gasto WHERE id_tipo_gasto=$4 AND concepto_estimado='PEAJE')))`,
-            [datosValidados.id_viatico_chofer,datosValidados.id_viaje,datosValidados.origen,datosValidados.id_tipo_gasto])).rowCount) {
+            AND ((id_viatico_chofer=$1 AND $3='VIATICO') OR (id_viaje=$2 AND $3='PEAJE'))`,
+            [datosValidados.id_viatico_chofer,datosValidados.id_viaje,datosValidados.origen])).rowCount) {
             throw createHttpError('Este costo ya está resuelto; corrija su factura antes de registrar otro importe',409);
         }
         await validarReferencias(client, datosValidados);

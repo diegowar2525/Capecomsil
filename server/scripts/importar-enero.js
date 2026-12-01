@@ -144,15 +144,14 @@ async function cargar() {
             for(const [tipo,m] of items) {
                 if(cent(m)===0) continue;
                 suma+=cent(m);
-                const origen=['VIATICO','COMBUSTIBLE'].includes(tipo)?tipo:'OPERATIVO';
-                if(origen==='OPERATIVO' && !mapas.tipo_gasto?.has(tipo)) await guardar('tipo_gasto',tipo,{nombre:tipo,concepto_estimado:tipo==='PEAJE'?'PEAJE':null});
+                const origen=['VIATICO','COMBUSTIBLE','PEAJE'].includes(tipo)?tipo:'OPERATIVO';
                 let viatico=null;
                 if(p && tipo==='VIATICO') {
                     const clave=e.responsable+'|'+p.dia_cubierto;
                     if(!mapas.viatico_chofer?.has(clave)) await guardar('viatico_chofer',clave,{id_chofer:id('chofer',e.responsable),id_configuracion_viatico:cfgV,fecha:p.dia_cubierto,importe_diario_aplicado:12,total:0});
                     viatico=id('viatico_chofer',clave);
                 }
-                await guardar('gasto',e.fila+':'+n+':'+tipo,{id_vehiculo:mapas.vehiculo.get(e.placa)||null,id_viatico_chofer:viatico,fecha:e.fecha,origen,id_tipo_gasto:origen==='OPERATIVO'?id('tipo_gasto',tipo):null,monto:m,numero_comprobante:e.comprobante,descripcion:e.observacion,observacion:'GASTO MECHITA!'+e.fila+(p?'; cobertura '+p.dia_cubierto:'')});
+                await guardar('gasto',e.fila+':'+n+':'+tipo,{id_vehiculo:mapas.vehiculo.get(e.placa)||null,id_viatico_chofer:viatico,fecha:e.fecha,origen,monto:m,numero_comprobante:e.comprobante,descripcion:e.observacion||tipo,observacion:'GASTO MECHITA!'+e.fila+(p?'; cobertura '+p.dia_cubierto:'')});
             }
         }
         assert.equal(suma,cent(e.monto));

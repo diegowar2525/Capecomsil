@@ -16,35 +16,36 @@ const create = async (client, data) => {
     return result.rows[0] ?? null;
 };
 
-const findByFactura = async (id, client = pool) => {
+const findByFactura = async (id = null, client = pool, recepcionId = null) => {
     const result = await client.query(
         `
         SELECT
-            r.*,
+            r.*, f.numero_factura,
             COALESCE(
                 (
                     SELECT
                         jsonb_agg(
-                            to_jsonb(d) || jsonb_build_object('cantidad_recibida', d.cantidad_recibida::text)
+                            to_jsonb(d) || jsonb_build_object('cantidad_recibida', d.cantidad_recibida::text, 'descripcion', df.descripcion)
                             ORDER BY
                                 d.id_detalle_recepcion_compra
                         )
                     FROM
-                        detalle_recepcion_compra d
+                        detalle_recepcion_compra d JOIN detalle_factura_proveedor df USING(id_detalle_factura_proveedor)
                     WHERE
                         d.id_recepcion_compra = r.id_recepcion_compra
                 ),
                 '[]'::jsonb
             ) AS detalles
         FROM
-            recepcion_compra r
+            recepcion_compra r JOIN factura_proveedor f USING(id_factura_proveedor)
         WHERE
-            r.id_factura_proveedor = $1
+            ($1::integer IS NULL OR r.id_factura_proveedor = $1)
+            AND ($2::integer IS NULL OR r.id_recepcion_compra = $2)
         ORDER BY
             r.fecha_recepcion,
             r.id_recepcion_compra
     `,
-        [id]
+        [id, recepcionId]
     );
 
     return result.rows;

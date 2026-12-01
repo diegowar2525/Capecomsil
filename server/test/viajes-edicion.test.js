@@ -51,7 +51,8 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
         await admin.query(`CREATE SCHEMA ${schemaName}`);
         await admin.query(`SET LOCAL search_path TO ${schemaName},public`);
         const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
-        await admin.query(schema.split("-- Edición de viajes y auditoría (etapa 5).")[0]);
+        // La prueba HTTP utiliza el esquema vigente, incluidas todas las migraciones.
+        await admin.query(schema);
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
             INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('EDIT1',100),('EDIT2',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Uno','EDIT1','DIA_TRABAJADO'),('Dos','EDIT2','DIA_TRABAJADO');
@@ -65,30 +66,6 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
             INSERT INTO configuracion_peaje_trayecto(id_trayecto,importe,fecha_inicio) SELECT id_trayecto,1,'2026-01-01' FROM trayecto;
             INSERT INTO configuracion_combustible(consumo_galones_km,precio_por_galon,fecha_inicio) VALUES (0.1,3,'2026-01-01');
             INSERT INTO configuracion_viatico(importe_diario,fecha_inicio) VALUES (12,'2026-01-01');`);
-        // La migración también admite viajes preexistentes.
-        await admin.query(`INSERT INTO viaje(id_vehiculo,id_chofer,fecha_inicio,fecha_fin,estado,fecha_anulacion,motivo_anulacion)
-            VALUES (1,1,'2026-01-01 08:00','2026-01-01 09:00','ANULADO',CURRENT_TIMESTAMP,'Previo')`);
-        await admin.query(`INSERT INTO tramo_viaje(id_viaje,orden,id_trayecto,kilometros,id_configuracion_peaje_trayecto,peaje_aplicado)
-            VALUES (1,1,1,10,1,1)`);
-        const migration = fs.readFileSync(path.join(__dirname, "../../database/migrations/018_edicion_viajes.sql"), "utf8");
-        await admin.query("SET CONSTRAINTS ALL IMMEDIATE");
-        await admin.query(migration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
-        assert.equal((await admin.query("SELECT version FROM viaje")).rows[0].version, 1);
-        for (const archivo of ['020_liquidaciones_borradores.sql','021_liquidaciones_acciones.sql','022_liquidaciones_no_anular_borrador.sql']) {
-            const sql = fs.readFileSync(path.join(__dirname, '../../database/migrations', archivo), 'utf8');
-            await admin.query(sql.replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        }
-        const capacidadMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/024_tarifas_capacidad.sql"), "utf8");
-        await admin.query(capacidadMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
-        await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/025_tipos_gasto.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/029_origen_gastos_mantenimientos.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/030_edicion_mantenimiento.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        await admin.query("INSERT INTO tipo_gasto(nombre) VALUES ('Otro')");
-        await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/035_liquidaciones_preparadas.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/036_liquidaciones_reapertura.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/037_liquidaciones_recargos.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        const fechasSql = fs.readFileSync(path.join(__dirname,'../../database/migrations/038_fechas_operativas.sql'),'utf8');
-        await admin.query(fechasSql.replace(/BEGIN;/, '').replace(/COMMIT;\s*$/, ''));
         await admin.query("COMMIT");
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);
@@ -102,7 +79,8 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
             return { status: res.status, body: await res.json() };
         };
         const creado = await request("/viajes", "POST", baseData);
-        assert.equal(creado.status, 201);
+        assert.equal(creado.status, 201, JSON.stringify(creado.body));
+        assert.equal(creado.body.version, 1);
         const id = creado.body.id_viaje;
         const route = "/viajes/" + id;
         const get = async () => (await request(route)).body;
@@ -195,7 +173,7 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
         const resultados = await Promise.all([editar(payload(actual)), editar(payload(actual))]);
         assert.deepEqual(resultados.map((res) => res.status).sort(), [200, 409]);
         actual = await get();
-        assert.equal((await request("/gastos", "POST", { id_viaje: id, fecha: "2026-10-10", id_tipo_gasto: 3, monto: "5" }, jefe)).status, 201);
+        assert.equal((await request("/gastos", "POST", { id_viaje: id, fecha: "2026-10-10", origen: "PEAJE", descripcion: "Peaje registrado", monto: "5" }, jefe)).status, 201);
         assert.equal((await editar({ ...payload(actual), id_vehiculo: 1 })).status, 409);
         const cancelados = await Promise.all([editar(payload(actual)), request(route + "/anular", "POST", { motivo: "Descartado" })]);
         assert.equal(cancelados[1].status, 200);

@@ -75,7 +75,7 @@ const findPendientes = async (id, client = pool) => (await client.query(`
         LEAST(COALESCE(c.fecha_fin_trabajo, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1),
         (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1) - c.fecha_inicio_trabajo) n) d
     WHERE c.id_chofer=$1 AND NOT EXISTS (SELECT 1 FROM remuneracion_chofer r WHERE r.id_chofer=c.id_chofer AND r.fecha=d.fecha)
-      AND EXISTS (SELECT 1 FROM configuracion_remuneracion cf WHERE cf.fecha_inicio<=d.fecha AND (cf.fecha_fin IS NULL OR cf.fecha_fin>=d.fecha))
+      AND EXISTS (SELECT 1 FROM configuracion_remuneracion cf WHERE tsrange(cf.vigente_desde,cf.vigente_hasta,'[)') @> instante_costo_diario(c.id_chofer,d.fecha))
     ORDER BY d.fecha LIMIT 366
 `, [id])).rows;
 

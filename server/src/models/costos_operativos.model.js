@@ -29,7 +29,11 @@ WITH origenes AS (
 ), datos AS (
  SELECT o.*, v.placa,ch.nombre chofer,r.id_resolucion,r.motivo,r.id_factura_proveedor,
  COALESCE(r.id_factura_proveedor,o.factura_base) factura,
- CASE WHEN r.id_resolucion IS NOT NULL THEN r.importe_real ELSE COALESCE(o.real_base,g.importe) END importe_real,
+ CASE WHEN r.id_resolucion IS NOT NULL THEN r.importe_real
+ ELSE COALESCE(o.real_base,g.importe,
+   CASE WHEN o.estimado=0 AND (o.concepto='VIATICO' OR (o.concepto='PEAJE' AND EXISTS(
+     SELECT 1 FROM costo_viaje c WHERE c.id_viaje=o.id_viaje AND c.tipo_costo='PEAJE'
+   ))) THEN 0::numeric END) END importe_real,
  COALESCE(g.importe,0) desembolsado_directo,
  COALESCE((SELECT json_agg(vj.id_viaje ORDER BY vj.id_viaje) FROM viaje vj
     WHERE vj.estado='REGISTRADO' AND vj.id_chofer=o.id_chofer AND vj.fecha_inicio=o.fecha),'[]') viajes

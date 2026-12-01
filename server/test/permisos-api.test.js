@@ -15,7 +15,6 @@ const mounts = {
     provincias: "provincias", ciudades: "ciudades",
     facturas_cliente: "facturas-cliente", cobros_cliente: "cobros-cliente",
     fotos: "fotos",
-    tipos_gasto: "tipos-gasto",
     tarifas_capacidad: "tarifas-capacidad", modalidades_tarifa: "modalidades-tarifa",
     abastecimientos_combustible: "abastecimientos-combustible", categorias_producto: "categorias-producto",
     choferes: "choferes", configuracion_combustible: "configuraciones-combustible",

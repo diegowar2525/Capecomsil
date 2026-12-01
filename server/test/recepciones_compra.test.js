@@ -54,6 +54,23 @@ test("Recepciones: parciales, integridad, rollback y concurrencia", async () => 
         };
         const first = await post("/facturas-proveedor", factura);
         assert.equal(first.status, 201);
+        const listado = await authenticatedFetch(base + '/recepciones-compra');
+        assert.equal(listado.status, 200);
+        const recepciones = await listado.json();
+        assert.equal(recepciones.length, 1);
+        assert.equal(recepciones[0].numero_factura, 'RECEP-1');
+        assert.equal(recepciones[0].detalles[0].descripcion, 'Filtros');
+        const detalleRecepcion = await authenticatedFetch(base + '/recepciones-compra/' + recepciones[0].id_recepcion_compra);
+        assert.equal(detalleRecepcion.status, 200);
+        assert.equal((await detalleRecepcion.json()).id_recepcion_compra, recepciones[0].id_recepcion_compra);
+        const pendientesGlobales = await authenticatedFetch(base + '/recepciones-compra/pendientes');
+        assert.equal(pendientesGlobales.status, 200);
+        const pendientesRows = await pendientesGlobales.json();
+        assert.equal(pendientesRows.length, 1);
+        assert.equal(pendientesRows[0].numero_factura, 'RECEP-1');
+        assert.equal(Number(pendientesRows[0].pendiente_recibir), 6);
+        assert.equal((await authenticatedFetch(base + '/recepciones-compra/999999')).status, 404);
+
         const invoice = first.body.id_factura_proveedor;
         const detail = first.body.detalles[0].id_detalle_factura_proveedor;
         const receipt = cantidad => ({ ...data, id_factura_proveedor: invoice, numero_comprobante: "ENT-2", observacion: "Entrega", detalles: [{ id_detalle_factura_proveedor: detail, cantidad_recibida: cantidad, observacion: "Conforme" }] });

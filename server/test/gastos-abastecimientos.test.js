@@ -17,7 +17,6 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         await admin.query("CREATE SCHEMA " + schema);
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname,"../../database/schema.sql"),"utf8"));
-        await admin.query("INSERT INTO tipo_gasto(nombre,concepto_estimado) VALUES ('Comida',NULL),('Peaje','PEAJE'),('Otro',NULL);");
         await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('G1',100),('G2',100);
             INSERT INTO proveedor(nombre) VALUES ('Combustible pruebas');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C','C','DIARIO_FIJO');
@@ -42,34 +41,23 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
             });
             return {status:r.status,body:await r.json()};
         };
-        const tipo = await req('/tipos-gasto','POST',{nombre:'Oficina'});
-        assert.equal(tipo.status,201,JSON.stringify(tipo));
-        assert.equal(tipo.body.nombre,'Oficina');
-        const tipoPath = '/tipos-gasto/'+tipo.body.id_tipo_gasto;
-        assert.equal((await req(tipoPath,'PUT',{...tipo.body,nombre:'Oficina actualizada'})).status,200);
-        assert.equal((await req(tipoPath,'PUT',{...tipo.body,estado:false})).status,200);
-        assert.equal((await req('/gastos','POST',{id_tipo_gasto:tipo.body.id_tipo_gasto,monto:10,fecha:'2026-10-01'})).status,409);
-        assert.equal((await req('/gastos','POST',{id_tipo_gasto:99999,monto:10,fecha:'2026-10-01'})).status,400);
-        assert.equal((await req(tipoPath,'DELETE')).status,200);
-        const tipos = (await req('/tipos-gasto')).body;
-        assert.ok(tipos.every(row => !('codigo' in row) && !('reservado' in row)));
-        const gasto = {fecha:"2026-10-01",id_tipo_gasto:3,monto:"12.00",descripcion:"Comida"};
+        assert.equal((await req('/gastos','POST',{monto:10,fecha:'2026-10-01'})).status,400);
+        assert.equal((await req('/gastos','POST',{id_tipo_gasto:3,descripcion:'Mouse',monto:10,fecha:'2026-10-01'})).status,400);
+        const gasto = {fecha:"2026-10-01",monto:"12.00",descripcion:"Comida"};
         const g = await req("/gastos","POST",gasto);
         assert.equal(g.status,201,JSON.stringify(g));
         assert.equal(g.body.id_vehiculo,null);
-        assert.equal(g.body.id_tipo_gasto,3);
+        assert.equal(g.body.id_tipo_gasto,undefined);
         assert.equal(g.body.fecha,"2026-10-01");
-        assert.equal((await req('/gastos')).body[0].nombre_tipo_gasto,'Comida');
-        const usado = tipos.find(row=>row.nombre==='Comida');
-        assert.equal((await req('/tipos-gasto/'+usado.id_tipo_gasto,'DELETE')).status,409);
+        assert.equal((await req('/gastos')).body[0].nombre_tipo_gasto,'Gastos adicionales');
         assert.equal((await req('/tarifas')).body[0].nombre_gasolinera,'G');
         assert.equal((await req('/tarifas')).body[0].nombre_terminal,'T');
         assert.equal((await req('/configuraciones-peaje-trayecto')).body[0].nombre_trayecto,'T → G');
         for (const patch of [{monto:0},{fecha:"2026-02-30"},{id_vehiculo:999},{id_proveedor:999},
-            {id_viaje:999},{tipo_gasto:"COMBUSTIBLE"},{id_viatico_chofer:1},{origen:"VIATICO",id_tipo_gasto:null,id_viatico_chofer:999}]) {
+            {id_viaje:999},{tipo_gasto:"COMBUSTIBLE"},{id_viatico_chofer:1},{origen:"VIATICO",id_viatico_chofer:999}]) {
             assert.equal((await req("/gastos","POST",{...gasto,...patch})).status,400,JSON.stringify(patch));
         }
-        const viatico = await req("/gastos","POST",{...gasto,origen:"VIATICO",id_tipo_gasto:null,id_viatico_chofer:1});
+        const viatico = await req("/gastos","POST",{...gasto,origen:"VIATICO",id_viatico_chofer:1});
         assert.equal(viatico.status,201,JSON.stringify(viatico));
         const viaje = await req("/viajes","POST",{id_vehiculo:1,id_chofer:1,
             fecha_inicio:"2026-10-03",
@@ -77,12 +65,14 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal(viaje.status,201,JSON.stringify(viaje));
         const idViaje = viaje.body.id_viaje;
         assert.equal((await req("/gastos","POST",{...gasto,id_viaje:idViaje,id_vehiculo:2})).status,400);
-        const peaje = await req("/gastos","POST",{...gasto,id_tipo_gasto:4,id_viaje:idViaje});
+        assert.equal((await req("/gastos","POST",{...gasto,id_viaje:idViaje})).status,400);
+        assert.equal((await req(`/gastos?adicionales=true&id_viaje=${idViaje}`)).status,400);
+        const peaje = await req("/gastos","POST",{...gasto,origen:"PEAJE",id_viaje:idViaje});
         assert.equal(peaje.status,201,JSON.stringify(peaje));
         assert.equal(peaje.body.id_vehiculo,1);
         assert.equal((await req(`/gastos?id_viaje=${idViaje}`)).body.length,1);
         assert.equal((await req(`/viajes/${idViaje}/anular`,"POST",{motivo:"Corrección"})).status,200);
-        assert.equal((await req("/gastos","POST",{...gasto,id_viaje:idViaje})).status,409);
+        assert.equal((await req("/gastos","POST",{...gasto,origen:"PEAJE",id_viaje:idViaje})).status,409);
         assert.equal((await req(`/gastos/${peaje.body.id_gasto}`)).body.estado,"REGISTRADO");
         const carga = {id_proveedor:1,pagado:false,id_vehiculo:1,fecha_hora:"2026-10-02",kilometraje_odometro:"1000",
             galones:"10.1234",monto:"31.62",tanque_lleno:true,numero_comprobante:"F-001"};

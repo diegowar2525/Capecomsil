@@ -1,4 +1,4 @@
-const { validateId, validateDate } = require("./common.validators");
+const { validateId } = require("./common.validators");
 const { createHttpError } = require("../errors/http.error");
 
 const validateCampos = (data, fields) => {
@@ -15,8 +15,7 @@ const validateData = (data) => {
     }
     return {
         id_gasolinera: validateId(data.id_gasolinera),
-        modalidad: data.modalidad,
-        fecha_inicio: validateDate(data.fecha_inicio)
+        modalidad: data.modalidad
     };
 };
 

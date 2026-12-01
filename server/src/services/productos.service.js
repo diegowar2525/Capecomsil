@@ -51,7 +51,7 @@ const deleteProducto = async (id) => {
     await getProductoById(idNumerico);
     if (await productoModel.hasHistory(idNumerico)) {
         throw createHttpError(
-            "No se puede eliminar un producto con historial; debe inactivarlo",
+            "No puedes eliminar este producto porque tiene operaciones registradas. Puedes desactivarlo desde Editar para conservar su historial.",
             409
         );
     }

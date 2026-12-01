@@ -13,7 +13,15 @@ const errorHandler = (error, req, res, next) => {
         return next(error);
     }
 
-    const translatedError = translateDatabaseError(error);
+    const deletionMessages = {
+        fk_movimiento_producto: 'No puedes eliminar este producto porque tiene movimientos de inventario.',
+        fk_detalle_factura_proveedor_producto: 'No puedes eliminar este producto porque está incluido en facturas de proveedores.',
+        fk_detalle_mantenimiento_producto: 'No puedes eliminar este producto porque se ha utilizado en mantenimientos.',
+        fk_producto_categoria: 'No puedes eliminar esta categoría porque tiene productos asociados.'
+    };
+    const translatedError = req.method === 'DELETE' && error.code === '23503'
+        ? { status: 409, message: deletionMessages[error.constraint] ?? 'No puedes eliminar este registro porque está asociado a otros registros.' }
+        : translateDatabaseError(error);
     const status = error.status || translatedError?.status || 500;
     let message = "Error interno del servidor";
 

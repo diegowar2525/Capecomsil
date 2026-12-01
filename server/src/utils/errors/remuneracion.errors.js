@@ -1,6 +1,9 @@
 const { translateTableError } = require("./common.errors");
 
 const translateRemuneracionError = (error) => {
+    if (error.constraint === "configuracion_remuneracion_vigencia_instante") {
+        return { status: 409, message: "Las vigencias de remuneración no pueden superponerse" };
+    }
     if (error.constraint?.startsWith("remuneracion_")) {
         if (error.constraint === "remuneracion_vigencias") {
             return {

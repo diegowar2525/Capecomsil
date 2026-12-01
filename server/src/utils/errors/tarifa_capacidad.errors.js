@@ -1,7 +1,7 @@
 const { translateTableError } = require("./common.errors");
 
 const translateTarifaCapacidadError = (error) => {
-    if (["modalidad_sin_solapamientos", "tarifa_capacidad_sin_solapamientos"].includes(error.constraint)) {
+    if (["modalidad_sin_solapamientos", "tarifa_capacidad_sin_solapamientos", "tarifa_capacidad_vigencia_instante", "modalidad_tarifa_gasolinera_vigencia_instante"].includes(error.constraint)) {
         return {
             status: 409,
             message: "La vigencia se superpone con otro registro de la misma gasolinera y capacidad o modalidad"

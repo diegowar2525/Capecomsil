@@ -1,15 +1,18 @@
 const pool = require("../config/database");
+const { obtenerVigenciaEditable } = require("../utils/vigencias");
 
 const findAll = async (client = pool) => {
     const result = await client.query(`
         SELECT
             *,
+            vigente_desde::text AS vigente_desde,
+            vigente_hasta::text AS vigente_hasta,
             fecha_inicio::text AS fecha_inicio,
             fecha_fin::text AS fecha_fin
         FROM
             configuracion_viatico
         ORDER BY
-            configuracion_viatico.fecha_inicio DESC,
+            configuracion_viatico.vigente_desde DESC,
             id_configuracion_viatico DESC
     `);
 
@@ -21,6 +24,8 @@ const findById = async (id, client = pool) => {
         `
         SELECT
             *,
+            vigente_desde::text AS vigente_desde,
+            vigente_hasta::text AS vigente_hasta,
             fecha_inicio::text AS fecha_inicio,
             fecha_fin::text AS fecha_fin
         FROM
@@ -35,53 +40,38 @@ const findById = async (id, client = pool) => {
 };
 
 const create = async (client, data) => {
-    const result = await client.query(
-        `
-        INSERT INTO
-            configuracion_viatico (importe_diario, fecha_inicio, fecha_fin, observacion)
-        VALUES
-            ($1, $2, $3, $4)
-        RETURNING
-            *,
-            fecha_inicio::text AS fecha_inicio,
-            fecha_fin::text AS fecha_fin
-    `,
-        [data.importe_diario, data.fecha_inicio, data.fecha_fin, data.observacion]
-    );
-
+    const result = await client.query(`
+        INSERT INTO configuracion_viatico (importe_diario, observacion)
+        VALUES ($1, $2)
+        RETURNING *, vigente_desde::text AS vigente_desde, vigente_hasta::text AS vigente_hasta,
+            fecha_inicio::text AS fecha_inicio, fecha_fin::text AS fecha_fin
+    `, [data.importe_diario, data.observacion]);
     return result.rows[0] ?? null;
 };
 
 const update = async (client, id, data) => {
-    const result = await client.query(
-        `
-        UPDATE configuracion_viatico
-        SET
-            importe_diario = $2,
-            fecha_inicio = $3,
-            fecha_fin = $4,
-            observacion = $5
-        WHERE
-            id_configuracion_viatico = $1
-        RETURNING
-            *,
-            fecha_inicio::text AS fecha_inicio,
-            fecha_fin::text AS fecha_fin
-    `,
-        [id, data.importe_diario, data.fecha_inicio, data.fecha_fin, data.observacion]
-    );
-
-    return result.rows[0] ?? null;
+    const actual = await obtenerVigenciaEditable(client, "configuracion_viatico", "id_configuracion_viatico", id);
+    if (!actual) {
+        return null;
+    }
+    return create(client, data);
 };
 
 const remove = async (client, id) => {
+    const actual = await obtenerVigenciaEditable(client, "configuracion_viatico", "id_configuracion_viatico", id);
+    if (!actual) {
+        return null;
+    }
     const result = await client.query(
         `
-        DELETE FROM configuracion_viatico
+        UPDATE configuracion_viatico
+        SET vigente_hasta = timezone('America/Guayaquil', clock_timestamp())
         WHERE
             id_configuracion_viatico = $1
         RETURNING
             *,
+            vigente_desde::text AS vigente_desde,
+            vigente_hasta::text AS vigente_hasta,
             fecha_inicio::text AS fecha_inicio,
             fecha_fin::text AS fecha_fin
     `,
@@ -99,11 +89,7 @@ const findVigenteForShare = async (client, fecha) => {
         FROM
             configuracion_viatico
         WHERE
-            fecha_inicio <= $1::date
-            AND (
-                fecha_fin IS NULL
-                OR fecha_fin >= $1::date
-            )
+            tsrange(vigente_desde, vigente_hasta, '[)') @> $1::timestamp
         FOR SHARE
     `,
         [fecha]

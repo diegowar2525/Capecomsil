@@ -25,7 +25,7 @@ const translateGastoError = (error) => {
 };
 
 const translateGastoTableError = (error) => {
-    return translateTableError(error, ["gasto", "abastecimiento_combustible", "tipo_gasto"], "gasto o abastecimiento");
+    return translateTableError(error, ["gasto", "abastecimiento_combustible"], "gasto o abastecimiento");
 };
 
 const translateGastoSchemaError = (error) => {
@@ -34,7 +34,6 @@ const translateGastoSchemaError = (error) => {
         "fk_gasto_vehiculo": [409, "La referencia no existe o tiene registros asociados."],
         "fk_gasto_proveedor": [409, "La referencia no existe o tiene registros asociados."],
         "chk_gasto_monto": [400, "Los valores no cumplen la restricción de gasto."],
-        "gasto_tipo_gasto_fkey": [409, "La referencia no existe o tiene registros asociados."],
         "gasto_origen": [400, "Los valores no cumplen la restricción de gasto."],
         "gasto_tipo_operativo": [400, "Los valores no cumplen la restricción de gasto."],
         "gasto_viatico_origen": [400, "Los valores no cumplen la restricción de gasto."],

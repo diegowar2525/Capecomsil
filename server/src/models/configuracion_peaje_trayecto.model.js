@@ -1,16 +1,20 @@
 const pool = require("../config/database");
+const { obtenerVigenciaEditable } = require("../utils/vigencias");
+const { createHttpError } = require("../utils/errors/http.error");
 
 const findAll = async (client = pool) => {
     const result = await client.query(`
         SELECT
             *,
             (SELECT nombre FROM trayecto t WHERE t.id_trayecto=configuracion_peaje_trayecto.id_trayecto) AS nombre_trayecto,
+            vigente_desde::text AS vigente_desde,
+            vigente_hasta::text AS vigente_hasta,
             fecha_inicio::text AS fecha_inicio,
             fecha_fin::text AS fecha_fin
         FROM
             configuracion_peaje_trayecto
         ORDER BY
-            configuracion_peaje_trayecto.fecha_inicio DESC,
+            configuracion_peaje_trayecto.vigente_desde DESC,
             id_configuracion_peaje_trayecto DESC
     `);
 
@@ -23,6 +27,8 @@ const findById = async (id, client = pool) => {
         SELECT
             *,
             (SELECT nombre FROM trayecto t WHERE t.id_trayecto=configuracion_peaje_trayecto.id_trayecto) AS nombre_trayecto,
+            vigente_desde::text AS vigente_desde,
+            vigente_hasta::text AS vigente_hasta,
             fecha_inicio::text AS fecha_inicio,
             fecha_fin::text AS fecha_fin
         FROM
@@ -37,54 +43,41 @@ const findById = async (id, client = pool) => {
 };
 
 const create = async (client, data) => {
-    const result = await client.query(
-        `
-        INSERT INTO
-            configuracion_peaje_trayecto (id_trayecto, importe, fecha_inicio, fecha_fin, observacion)
-        VALUES
-            ($1, $2, $3, $4, $5)
-        RETURNING
-            *,
-            fecha_inicio::text AS fecha_inicio,
-            fecha_fin::text AS fecha_fin
-    `,
-        [data.id_trayecto, data.importe, data.fecha_inicio, data.fecha_fin, data.observacion]
-    );
-
+    const result = await client.query(`
+        INSERT INTO configuracion_peaje_trayecto (id_trayecto, importe, observacion)
+        VALUES ($1, $2, $3)
+        RETURNING *, vigente_desde::text AS vigente_desde, vigente_hasta::text AS vigente_hasta,
+            fecha_inicio::text AS fecha_inicio, fecha_fin::text AS fecha_fin
+    `, [data.id_trayecto, data.importe, data.observacion]);
     return result.rows[0] ?? null;
 };
 
 const update = async (client, id, data) => {
-    const result = await client.query(
-        `
-        UPDATE configuracion_peaje_trayecto
-        SET
-            id_trayecto = $2,
-            importe = $3,
-            fecha_inicio = $4,
-            fecha_fin = $5,
-            observacion = $6
-        WHERE
-            id_configuracion_peaje_trayecto = $1
-        RETURNING
-            *,
-            fecha_inicio::text AS fecha_inicio,
-            fecha_fin::text AS fecha_fin
-    `,
-        [id, data.id_trayecto, data.importe, data.fecha_inicio, data.fecha_fin, data.observacion]
-    );
-
-    return result.rows[0] ?? null;
+    const actual = await obtenerVigenciaEditable(client, "configuracion_peaje_trayecto", "id_configuracion_peaje_trayecto", id);
+    if (!actual) {
+        return null;
+    }
+    if (Number(actual.id_trayecto) !== Number(data.id_trayecto)) {
+        throw createHttpError("No se puede cambiar el trayecto de una vigencia", 409);
+    }
+    return create(client, data);
 };
 
 const remove = async (client, id) => {
+    const actual = await obtenerVigenciaEditable(client, "configuracion_peaje_trayecto", "id_configuracion_peaje_trayecto", id);
+    if (!actual) {
+        return null;
+    }
     const result = await client.query(
         `
-        DELETE FROM configuracion_peaje_trayecto
+        UPDATE configuracion_peaje_trayecto
+        SET vigente_hasta = timezone('America/Guayaquil', clock_timestamp())
         WHERE
             id_configuracion_peaje_trayecto = $1
         RETURNING
             *,
+            vigente_desde::text AS vigente_desde,
+            vigente_hasta::text AS vigente_hasta,
             fecha_inicio::text AS fecha_inicio,
             fecha_fin::text AS fecha_fin
     `,
@@ -103,11 +96,7 @@ const findVigenteForShare = async (client, id, fecha) => {
             configuracion_peaje_trayecto
         WHERE
             id_trayecto = $1
-            AND fecha_inicio <= $2::date
-            AND (
-                fecha_fin IS NULL
-                OR fecha_fin >= $2::date
-            )
+            AND tsrange(vigente_desde, vigente_hasta, '[)') @> $2::timestamp
         FOR SHARE
     `,
         [id, fecha]

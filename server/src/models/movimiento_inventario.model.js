@@ -61,6 +61,7 @@ const findAll = async (filtros, client = pool) => {
         `
         SELECT
             m.*,
+            NOT EXISTS (SELECT 1 FROM movimiento_inventario rev WHERE rev.id_movimiento_revertido = m.id_movimiento) AND m.id_movimiento_revertido IS NULL AND m.tipo_movimiento = 'AJUSTE' AS puede_revertir,
             p.nombre AS nombre_producto,
             p.unidad_medida,
             dm.id_mantenimiento,

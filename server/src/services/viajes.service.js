@@ -1,3 +1,4 @@
+const { instanteParaFecha } = require("../utils/vigencias");
 const preparacionService = require("./viajes_preparacion.service");
 const { lock } = require("../utils/transaction.lock");
 const viaticoService = require("./viaticos_chofer.service");
@@ -19,6 +20,7 @@ const createViaje = async (data) => {
     try {
         await client.query("BEGIN");
         await lock(client);
+        datosValidados.instante_configuracion = await instanteParaFecha(client, datosValidados.fecha_inicio);
         const { recorrido, tarifas } = await preparacionService.preparar(client, datosValidados);
         const viaje = await viajeModel.create(client, datosValidados);
         const tramos = [];
@@ -26,7 +28,7 @@ const createViaje = async (data) => {
             tramos.push(await tramoModel.create(client, viaje.id_viaje, tramo));
         }
         for (const detalle of datosValidados.detalles) {
-            const tarifa = tarifas.get(`${detalle.id_gasolinera}:${detalle.id_terminal}`);
+            const tarifa = tarifas.get(detalle);
             await detalleModel.create(client, viaje.id_viaje, detalle, tarifa);
         }
         await remuneracionModel.recalcular(

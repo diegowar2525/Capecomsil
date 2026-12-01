@@ -12,7 +12,8 @@ const recalcular = async (client, idChofer, fecha) => {
         return;
     }
     if (!diario) {
-        const config = await configuracionModel.findVigenteForShare(client, fecha);
+        const { rows } = await client.query("SELECT instante_costo_diario($1, $2::date)::text AS instante", [idChofer, fecha]);
+        const config = await configuracionModel.findVigenteForShare(client, rows[0].instante);
         if (!config) {
             throw createHttpError(
                 "No existe configuración de viático vigente para la fecha del viaje",

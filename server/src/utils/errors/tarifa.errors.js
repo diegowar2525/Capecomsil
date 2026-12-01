@@ -3,7 +3,7 @@ const { translateTableError } = require("./common.errors");
 const translateTarifaError = (error) => {
     if (
         error.code === "23P01" &&
-        error.constraint === "tarifa_sin_solapamientos"
+        ["tarifa_sin_solapamientos", "tarifa_vigencia_instante"].includes(error.constraint)
     ) {
         return {
             status: 409,

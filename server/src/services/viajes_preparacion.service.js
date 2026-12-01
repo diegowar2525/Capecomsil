@@ -9,7 +9,7 @@ const tarifaModel = require("../models/tarifa.model");
 const { validateRecorrido } = require("../utils/validators/tramo_viaje.validators");
 const { createHttpError } = require("../utils/errors/http.error");
 
-const preparar = async (client, datosValidados, anteriores = []) => {
+const preparar = async (client, datosValidados, anteriores = [], conservarPeajes = false, detallesAnteriores = [], conservarTarifas = false) => {
     const trayectos = new Map();
     for (const id of [
         ...new Set(
@@ -25,28 +25,32 @@ const preparar = async (client, datosValidados, anteriores = []) => {
             throw createHttpError("El trayecto indicado no existe", 400);
         }
         if (!trayecto.estado && !datosValidados.tramos.filter(t => t.id_trayecto === id).every(t =>
-                anteriores.some(a => a.id_tramo_viaje === t.id_tramo_viaje && a.id_trayecto === id))) {
+            anteriores.some(a => a.id_tramo_viaje === t.id_tramo_viaje && a.id_trayecto === id))) {
             throw createHttpError("El trayecto indicado está inactivo", 409);
         }
         const peaje = await peajeModel.findVigenteForShare(
             client,
             id,
-            datosValidados.fecha_inicio.slice(0, 10)
+            datosValidados.instante_configuracion ?? datosValidados.instante_consulta
         );
-        if (!peaje) {
+        const conservaTodos = conservarPeajes && datosValidados.tramos.filter(t => t.id_trayecto === id).every(t =>
+            anteriores.some(a => a.id_tramo_viaje === t.id_tramo_viaje && a.id_trayecto === id));
+        if (!peaje && !conservaTodos) {
             throw createHttpError(
                 `Falta configurar el peaje vigente del trayecto ${id}; indique cero si no tiene peaje`,
                 409
             );
         }
-        trayecto.id_configuracion_peaje_trayecto = peaje.id_configuracion_peaje_trayecto;
-        trayecto.peaje_aplicado = peaje.importe;
+        trayecto.id_configuracion_peaje_trayecto = peaje?.id_configuracion_peaje_trayecto;
+        trayecto.peaje_aplicado = peaje?.importe;
         trayectos.set(id, trayecto);
     }
     const recorrido = datosValidados.tramos.map((t) => {
+        const previo = conservarPeajes && anteriores.find(a => a.id_tramo_viaje === t.id_tramo_viaje && a.id_trayecto === t.id_trayecto);
         return {
             ...trayectos.get(t.id_trayecto),
             ...t,
+            ...(previo ? { id_configuracion_peaje_trayecto: previo.id_configuracion_peaje_trayecto, peaje_aplicado: previo.peaje_aplicado } : {}),
             kilometros: anteriores.find(a => a.id_tramo_viaje === t.id_tramo_viaje && a.id_trayecto === t.id_trayecto)?.kilometros ?? trayectos.get(t.id_trayecto).kilometros
         };
     });
@@ -86,28 +90,32 @@ const preparar = async (client, datosValidados, anteriores = []) => {
         }
     }
     const tarifas = new Map();
-    // Orden estable para viajes que comparten varias tarifas.
-    const ordenados = [...datosValidados.detalles].sort((a, b) => {
-        return a.id_gasolinera - b.id_gasolinera || a.id_terminal - b.id_terminal;
-    });
+    const porReferencia = new Map();
+    const instante = datosValidados.instante_configuracion ?? datosValidados.instante_consulta;
+    const ordenados = [...datosValidados.detalles].sort((a, b) => a.id_gasolinera - b.id_gasolinera || a.id_terminal - b.id_terminal);
     for (const detalle of ordenados) {
-        const clave = `${detalle.id_gasolinera}:${detalle.id_terminal}`;
-        if (!tarifas.has(clave)) {
-            const fecha = datosValidados.fecha_inicio.slice(0, 10);
-            const modalidad = await modalidadTarifaModel.findVigente(client, detalle.id_gasolinera, fecha);
-            if (!modalidad) {
-                throw createHttpError(`No existe modalidad vigente para gasolinera ${detalle.id_gasolinera} en ${fecha}`, 409);
-            }
-            const tarifa = modalidad.modalidad === 'POR_CAPACIDAD'
-                ? await tarifaCapacidadModel.findVigente(client, detalle.id_gasolinera, capacidad.capacidad_transporte, fecha)
-                : await tarifaModel.findVigenteForUpdate(client, detalle.id_gasolinera, detalle.id_terminal, fecha);
-            if (!tarifa) {
-                throw createHttpError(modalidad.modalidad === 'POR_CAPACIDAD'
-                    ? `Falta tarifa vigente para gasolinera ${detalle.id_gasolinera}, capacidad ${capacidad.capacidad_transporte} galones y fecha ${fecha}`
-                    : `No existe tarifa vigente para gasolinera ${detalle.id_gasolinera} y terminal ${detalle.id_terminal} en ${fecha}`, 409);
-            }
-            tarifas.set(clave, tarifa);
+        const previo = conservarTarifas && detallesAnteriores.find(d => d.id_detalle_viaje === detalle.id_detalle_viaje
+            && d.id_gasolinera === detalle.id_gasolinera && d.id_terminal === detalle.id_terminal);
+        if (previo) {
+            tarifas.set(detalle, { id_tarifa: previo.id_tarifa, id_tarifa_capacidad: previo.id_tarifa_capacidad,
+                valor_por_galon: previo.tarifa_aplicada });
+            continue;
         }
+        const clave = `${detalle.id_gasolinera}:${detalle.id_terminal}`;
+        if (!porReferencia.has(clave)) {
+            const modalidad = await modalidadTarifaModel.findVigente(client, detalle.id_gasolinera, instante);
+            if (!modalidad) {
+                throw createHttpError(`No existe modalidad vigente para gasolinera ${detalle.id_gasolinera}`, 409);
+            }
+            const tarifa = modalidad.modalidad === "POR_CAPACIDAD"
+                ? await tarifaCapacidadModel.findVigente(client, detalle.id_gasolinera, capacidad.capacidad_transporte, instante)
+                : await tarifaModel.findVigenteForUpdate(client, detalle.id_gasolinera, detalle.id_terminal, instante);
+            if (!tarifa) {
+                throw createHttpError(`No existe tarifa vigente para gasolinera ${detalle.id_gasolinera} y terminal ${detalle.id_terminal}`, 409);
+            }
+            porReferencia.set(clave, tarifa);
+        }
+        tarifas.set(detalle, porReferencia.get(clave));
     }
     return { recorrido, tarifas };
 };

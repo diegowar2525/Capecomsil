@@ -20,31 +20,12 @@ const create = async (data) => {
         if (!await gasolineraModel.findById(datosValidados.id_gasolinera, client)) {
             throw createHttpError("La gasolinera no existe", 400);
         }
-        const anterior = await modalidadTarifaModel.findVigente(
-            client, datosValidados.id_gasolinera, datosValidados.fecha_inicio
-        );
-        if (!anterior) {
-            throw createHttpError("No existe un período de modalidad para esa fecha", 409);
+        const { rows } = await client.query("SELECT timezone('America/Guayaquil', clock_timestamp())::text AS instante");
+        const anterior = await modalidadTarifaModel.findVigente(client, datosValidados.id_gasolinera, rows[0].instante);
+        if (anterior?.modalidad === datosValidados.modalidad) {
+            throw createHttpError("Esa modalidad ya está vigente", 409);
         }
-        if (anterior.modalidad === datosValidados.modalidad) {
-            throw createHttpError("Esa modalidad ya está vigente en la fecha indicada", 409);
-        }
-        if (await modalidadTarifaModel.puedeCorregir(client, anterior)) {
-            const resultado = await modalidadTarifaModel.corregir(
-                client, anterior.id_modalidad_tarifa, datosValidados.modalidad
-            );
-            await client.query("COMMIT");
-            return resultado;
-        }
-        if (anterior.fecha_inicio === datosValidados.fecha_inicio) {
-            throw createHttpError("No se puede reemplazar la modalidad: el período tiene entregas, recorridos o liquidaciones asociados", 409);
-        }
-
-        await modalidadTarifaModel.cerrar(client, anterior.id_modalidad_tarifa, datosValidados.fecha_inicio);
-        const resultado = await modalidadTarifaModel.create(client, {
-            ...datosValidados,
-            fecha_fin: anterior.fecha_fin
-        });
+        const resultado = await modalidadTarifaModel.create(client, datosValidados);
 
         await client.query("COMMIT");
         return resultado;

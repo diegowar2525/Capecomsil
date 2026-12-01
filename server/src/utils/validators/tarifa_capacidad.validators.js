@@ -1,4 +1,4 @@
-const { validateId, validateDate, validateDecimal } = require("./common.validators");
+const { validateId, validateDecimal } = require("./common.validators");
 const { createHttpError } = require("../errors/http.error");
 
 const validateData = (data) => {
@@ -11,11 +11,6 @@ const validateData = (data) => {
     if (![4000, 6000, 8000, 10000].includes(capacidad)) {
         throw createHttpError("Capacidad admitida: 4000, 6000, 8000 o 10000 galones", 400);
     }
-    const fecha_inicio = validateDate(data.fecha_inicio);
-    const fecha_fin = data.fecha_fin == null ? null : validateDate(data.fecha_fin);
-    if (fecha_fin && fecha_fin < fecha_inicio) {
-        throw createHttpError("Vigencia inválida", 400);
-    }
     if (data.estado !== undefined && typeof data.estado !== "boolean") {
         throw createHttpError("estado debe ser booleano", 400);
     }
@@ -23,8 +18,6 @@ const validateData = (data) => {
         id_gasolinera: validateId(data.id_gasolinera),
         capacidad_galones: capacidad,
         valor_por_galon: validateDecimal(data.valor_por_galon, "valor_por_galon", 8, 4),
-        fecha_inicio,
-        fecha_fin,
         estado: data.estado ?? true
     };
 };

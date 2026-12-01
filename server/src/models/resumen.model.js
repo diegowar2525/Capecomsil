@@ -21,8 +21,8 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             SELECT 1 orden, 'Viáticos desembolsados' concepto, COALESCE(SUM(monto),0) importe FROM gastos WHERE origen='VIATICO'
             UNION ALL SELECT 2, 'Remuneraciones calculadas', COALESCE(SUM(total),0) FROM remuneracion_chofer WHERE fecha BETWEEN $1::date AND $2::date
             UNION ALL SELECT 3, 'Combustible registrado', COALESCE(SUM(monto),0) FROM gastos WHERE origen='COMBUSTIBLE'
-            UNION ALL SELECT 4, 'Peajes registrados', COALESCE(SUM(monto),0) FROM gastos WHERE origen='OPERATIVO' AND tipo_gasto='PEAJE'
-            UNION ALL SELECT 5, nombre_tipo_gasto, SUM(monto) FROM gastos WHERE origen='OPERATIVO' AND tipo_gasto<>'PEAJE' GROUP BY nombre_tipo_gasto
+            UNION ALL SELECT 4, 'Peajes registrados', COALESCE(SUM(monto),0) FROM gastos WHERE origen='PEAJE'
+            UNION ALL SELECT 5, 'Gastos adicionales', COALESCE(SUM(monto),0) FROM gastos WHERE origen='OPERATIVO'
             UNION ALL SELECT 6, 'Mantenimientos y reparaciones', COALESCE(SUM(monto),0) FROM mantenimiento
                 WHERE estado='REGISTRADO' AND fecha_inicio >= $1::date AND fecha_inicio < $2::date+1
         ), ingresos AS (

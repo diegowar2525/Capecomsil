@@ -12,8 +12,8 @@ const listar = async (client = pool) => (await client.query(`SELECT v.id_vehicul
  LEFT JOIN LATERAL(SELECT sum(galones) saldo FROM combustible_movimiento WHERE id_vehiculo=v.id_vehiculo AND fecha<=${hoySQL}) m ON true
  LEFT JOIN LATERAL(SELECT max(a.fecha_hora) ultima_carga FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto)
  WHERE a.id_vehiculo=v.id_vehiculo AND g.estado='REGISTRADO' AND a.fecha_hora<=${hoySQL}) a ON true
- LEFT JOIN LATERAL(SELECT consumo_galones_km FROM configuracion_combustible WHERE fecha_inicio<=${hoySQL}
- ORDER BY fecha_inicio DESC LIMIT 1) cf ON true ORDER BY v.placa`)).rows;
+ LEFT JOIN LATERAL(SELECT consumo_galones_km FROM configuracion_combustible WHERE tsrange(vigente_desde, vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())
+ ORDER BY vigente_desde DESC LIMIT 1) cf ON true ORDER BY v.placa`)).rows;
 const movimientos = async id => {
     id = validateId(id);
     return (await pool.query(`SELECT m.*,m.fecha::text,a.saldo_anterior,a.nivel_real,a.registrado_en,u.nombre usuario,

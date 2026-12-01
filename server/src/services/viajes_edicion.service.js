@@ -1,3 +1,4 @@
+const { instanteParaFecha } = require("../utils/vigencias");
 const pool = require("../config/database");
 const viajeModel = require("../models/viaje.model");
 const detalleModel = require("../models/detalle_viaje.model");
@@ -65,7 +66,14 @@ const updateViaje = async (id, data, idActor) => {
         if (viaje.id_vehiculo !== datosValidados.id_vehiculo && await viajeModel.hasGastos(client, idViaje)) {
             throw createHttpError("No se puede cambiar el vehículo de un viaje con gastos vinculados", 409);
         }
-        const { recorrido, tarifas } = await preparacionService.preparar(client, datosValidados, anterior.tramos);
+        const mismaFecha = viaje.fecha_inicio === datosValidados.fecha_inicio;
+        datosValidados.instante_configuracion = mismaFecha ? viaje.instante_configuracion
+            : await instanteParaFecha(client, datosValidados.fecha_inicio);
+        // Los viajes anteriores a 055 conservan NULL. Solo las referencias nuevas usan el corte de consulta.
+        datosValidados.instante_consulta = datosValidados.instante_configuracion
+            ?? await instanteParaFecha(client, datosValidados.fecha_inicio);
+        const { recorrido, tarifas } = await preparacionService.preparar(client, datosValidados, anterior.tramos,
+            mismaFecha, anterior.detalles, mismaFecha && viaje.id_vehiculo === datosValidados.id_vehiculo);
         // Se comprueba el estado final: fecha y tarifa pueden cambiar juntas de vigencia.
         await client.query("SET CONSTRAINTS viaje_validar_fecha, detalle_viaje_validar_tarifa DEFERRED");
         await viajeModel.update(client, idViaje, datosValidados);
@@ -73,7 +81,7 @@ const updateViaje = async (id, data, idActor) => {
             await detalleModel.remove(client, detalle.id_detalle_viaje);
         }
         for (const detalle of datosValidados.detalles) {
-            const tarifa = tarifas.get(`${detalle.id_gasolinera}:${detalle.id_terminal}`);
+            const tarifa = tarifas.get(detalle);
             if (detalle.id_detalle_viaje === null) {
                 await detalleModel.create(client, idViaje, detalle, tarifa);
             } else {
@@ -103,7 +111,8 @@ const updateViaje = async (id, data, idActor) => {
             await remuneracionModel.recalcular(client, dia.id_chofer, dia.fecha);
             await viaticoService.recalcular(client, dia.id_chofer, dia.fecha);
         }
-        await costoService.crearAutomaticos(client, idViaje, datosValidados.fecha_inicio.slice(0, 10));
+        await costoService.crearAutomaticos(client, idViaje, datosValidados.fecha_inicio.slice(0, 10),
+            mismaFecha ? anterior.costos.find(c => c.tipo_costo === "COMBUSTIBLE") : null);
         // Fuerza todas las validaciones diferidas antes de capturar el resultado.
         await client.query("SET CONSTRAINTS ALL IMMEDIATE");
         const resultado = await consultar(client, idViaje);

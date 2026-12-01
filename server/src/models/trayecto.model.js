@@ -3,10 +3,18 @@ const pool = require("../config/database");
 const consulta = `
         SELECT
             t.*,
+            p.importe AS peaje,
+            p.fecha_inicio::text AS peaje_desde,
+            p.fecha_fin::text AS peaje_hasta,
+            p.vigente_desde::text AS peaje_vigente_desde,
+            p.vigente_hasta::text AS peaje_vigente_hasta,
             COALESCE(tor.nombre, gor.nombre) AS nombre_origen,
             COALESCE(tde.nombre, gde.nombre) AS nombre_destino
         FROM
             trayecto t
+            LEFT JOIN configuracion_peaje_trayecto p ON p.id_trayecto=t.id_trayecto
+                AND p.vigente_desde <= timezone('America/Guayaquil', statement_timestamp())
+                AND (p.vigente_hasta IS NULL OR p.vigente_hasta > timezone('America/Guayaquil', statement_timestamp()))
             LEFT JOIN terminal tor ON tor.id_terminal = t.id_terminal_origen
             LEFT JOIN gasolinera gor ON gor.id_gasolinera = t.id_gasolinera_origen
             LEFT JOIN terminal tde ON tde.id_terminal = t.id_terminal_destino
