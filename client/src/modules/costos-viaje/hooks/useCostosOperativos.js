@@ -1,3 +1,4 @@
+import { periodoDesdeHash } from '../../../domain/atajosResumen.js';
 import { useEffect, useState } from 'react';
 import { cambiarVehiculoChofer } from '../../../domain/choferHabitual.js';
 import { hoy, resumirCostos } from '../domain/costos-operativos.js';
@@ -6,18 +7,19 @@ import {
     cargarCatalogosCostos
 } from '../services/costos-operativos.api.js';
 export function useCostosOperativos() {
-    const [f, setF] = useState({
-        desde: hoy(),
-        hasta: hoy(),
-        situacion: '',
+    const periodo = periodoDesdeHash();
+    const [f, actualizarFiltros] = useState({
+        desde: periodo?.fecha_desde ?? hoy(),
+        hasta: periodo?.fecha_hasta ?? hoy(),
+        situacion: periodo?.pendientes ? 'PENDIENTE_RESOLVER' : '',
         id_vehiculo: '',
         id_chofer: '',
         concepto: ''
     });
-    const [consulta, actualizarConsulta] = useState(f);
     const [data, setData] = useState(null),
         [error, setError] = useState(''),
         [loading, setLoading] = useState(true);
+    const [seleccionando, setSeleccionando] = useState(false);
     const [version, setVersion] = useState(0),
         [seleccion, setSeleccion] = useState([]),
         [dialog, setDialog] = useState(null);
@@ -39,7 +41,7 @@ export function useCostosOperativos() {
     }, []);
     useEffect(() => {
         const abort = new AbortController();
-        consultarCostos(consulta, abort.signal)
+        consultarCostos(f, abort.signal)
             .then((value) => {
                 if (!abort.signal.aborted) setData(value);
             })
@@ -53,15 +55,16 @@ export function useCostosOperativos() {
                 if (!abort.signal.aborted) setLoading(false);
             });
         return () => abort.abort();
-    }, [consulta, version]);
+    }, [f, version]);
     const iniciarConsulta = () => {
         setLoading(true);
         setError('');
         setSeleccion([]);
+        setSeleccionando(false);
     };
-    const setConsulta = (values) => {
+    const setF = (values) => {
         iniciarConsulta();
-        actualizarConsulta({ ...values });
+        actualizarFiltros(values);
     };
     const recargar = () => {
         iniciarConsulta();
@@ -83,11 +86,12 @@ export function useCostosOperativos() {
     return {
         f,
         setF,
-        consulta,
-        setConsulta,
+        consulta: f,
         data,
         error,
         loading,
+        seleccionando,
+        setSeleccionando,
         seleccion,
         setSeleccion,
         dialog,

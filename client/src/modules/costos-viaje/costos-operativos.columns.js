@@ -1,5 +1,14 @@
+import { createElement } from 'react';
 import { dinero } from '../resumen/domain/resumen.js';
 import { estadosCosto } from './domain/costos-operativos.js';
+const diferencia = (value) => {
+    if (value == null || !Number.isFinite(Number(value))) return '—';
+    const rounded = Math.round(Number(value) * 100) / 100;
+    const tone = rounded > 0 ? 'exceso' : rounded < 0 ? 'menor' : 'neutra';
+    const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
+    return createElement('span', { className: `costo-diferencia costo-diferencia--${tone}` }, `${sign}${dinero(Math.abs(rounded))}`);
+};
+
 const importe = (key) => ({
     key,
     label: key === 'estimado' ? 'Estimado' : 'Real',
@@ -31,16 +40,16 @@ export const columns = [
     importe('importe_real'),
     {
         key: 'diferencia',
-        label: 'Real − estimado',
+        label: 'Diferencia',
         table: true,
         numeric: true,
-        render: (r) => (r.diferencia == null ? '—' : dinero(r.diferencia)),
-        format: (v) => (v == null ? '—' : dinero(v))
+        render: (r) => diferencia(r.diferencia),
+        format: diferencia
     },
     {
         key: 'situacion',
         label: 'Situación',
-        table: true,
+        table: false,
         render: (r) => estadosCosto[r.situacion] ?? r.situacion,
         format: (v) => estadosCosto[v] ?? v
     }
@@ -55,6 +64,6 @@ export const combustibleColumns = [
             diferencia: 'Adquirido − estimado'
         }[key],
         numeric: true,
-        format: dinero
+        format: key === 'diferencia' ? diferencia : dinero
     }))
 ];

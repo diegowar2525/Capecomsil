@@ -1,4 +1,5 @@
 
+import { periodoDesdeHash } from '../../domain/atajosResumen.js';
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
@@ -11,7 +12,7 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta }) {
     const { data, error, loading, refresh } = useResumen(view, desde, hasta);
     const monthly = view === 'mensual';
     const title = monthly ? 'Resumen por período' : 'Cuentas por cobrar';
-    const subtitle = (monthly ? '' : 'Facturas emitidas: ') + [desde, hasta].filter(Boolean).map(nombreMes).join(' — ') + (monthly ? '' : ' · saldo actual');
+    const subtitle = (monthly ? '' : 'Facturas emitidas: ') + [...new Set([desde, hasta].filter(Boolean))].map(nombreMes).join(' — ') + (monthly ? '' : ' · saldo actual');
     return <div>
         <div className="resumen-toolbar">
             <label className="resumen-mes">
@@ -27,7 +28,7 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta }) {
                 <button type="button" className="btn btn-outline" onClick={refresh} disabled={loading}>
                     <RefreshCw size={16} aria-hidden="true" />Actualizar
                 </button>
-                <InformeImpresion title={title} subtitle={subtitle} generatedAt={data?.generado_en}
+                <InformeImpresion inlineHeading orientation="landscape" title={title} subtitle={subtitle} generatedAt={data?.generado_en}
                     disabled={loading || !data || Boolean(error)}>
                     {data && (monthly ? <PeriodoContenido data={data} print /> : <CuentasContenido data={data} print desde={desde} hasta={hasta} />)}
                 </InformeImpresion>
@@ -43,9 +44,10 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta }) {
     </div>;
 }
 export function ResumenPage() {
-    const [view, setView] = useState('mensual');
-    const [desde, setDesde] = useState(mesActual);
-    const [hasta, setHasta] = useState(mesActual);
+    const periodo = periodoDesdeHash();
+    const [view, setView] = useState(periodo?.cuentas ? 'cuentas' : 'mensual');
+    const [desde, setDesde] = useState(() => periodo?.mes ?? mesActual());
+    const [hasta, setHasta] = useState(() => periodo?.mes ?? mesActual());
     return <section className="resumen-page">
         <PageHeader title="Resumen" subtitle="Ingresos por viajes, costos y cuentas pendientes de Capecomsil" />
         <div className="resumen-tabs" aria-label="Vistas del resumen">

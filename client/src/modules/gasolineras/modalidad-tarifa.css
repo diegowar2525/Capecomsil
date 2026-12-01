@@ -1,0 +1,12 @@
+.modalidad-tarifa-resumen {
+    display: grid;
+    gap: 5px;
+    grid-column: 1 / -1;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--accent-border);
+    border-radius: 10px;
+    background: var(--accent-light);
+}
+.modalidad-tarifa-resumen span { color: var(--text-secondary); font-size: .85rem; }
+.modalidad-tarifa-resumen strong { color: var(--text-primary); }

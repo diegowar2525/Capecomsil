@@ -6,8 +6,8 @@ export const columns = [
         table: true
     },
     {
-        "key": "nombre_tipo_gasto",
-        "label": "Tipo de gasto",
+        "key": "descripcion",
+        "label": "Descripción",
         table: true
     },
     {
@@ -28,11 +28,6 @@ export const columns = [
         table: true
     },
     {
-        "key": "id_viaje",
-        "label": "Viaje",
-        table: true
-    },
-    {
         "key": "estado",
         "label": "Estado",
         table: true
@@ -40,11 +35,6 @@ export const columns = [
     {
         "key": "id_gasto",
         "label": "ID",
-        table: false
-    },
-    {
-        "key": "descripcion",
-        "label": "Descripción",
         table: false
     },
     {

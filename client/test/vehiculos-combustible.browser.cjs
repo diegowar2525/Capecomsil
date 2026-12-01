@@ -42,7 +42,7 @@ const os = require('node:os');
   assert.equal(await page.getByRole('dialog').count(),1);
   await page.getByRole('dialog').waitFor();
   assert.equal(await page.getByRole('dialog').locator('[name="id_vehiculo"]').inputValue(),'1');
-  await page.getByRole('button',{name:'← Volver al combustible',exact:true}).click();
+  await page.getByRole('button',{name:'Volver al combustible',exact:true}).click();
   await page.getByRole('heading',{name:'Movimientos de combustible',exact:true}).waitFor();
   await page.getByRole('button',{name:'Registrar nivel real',exact:true}).click();
   await page.getByLabel('Galones reales comprobados').fill('20');

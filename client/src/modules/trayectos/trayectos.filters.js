@@ -1,11 +1,13 @@
-import { filtroEstado } from '../../domain/catalogoFiltros.js';
-
 export const filters = [
-    filtroEstado,
-    {"type":"select","name":"nombre_origen","label":"Origen"},
-    {"type":"select","name":"nombre_destino","label":"Destino"},
-    {"name":"nombre","label":"Nombre","type":"select"},
-    {"name":"observacion","label":"Observación","type":"text"},
-    {"name":"kilometros_min","label":"Distancia (km) desde","type":"number","field":"kilometros","operator":"min"},
-    {"name":"kilometros_max","label":"Distancia (km) hasta","type":"number","field":"kilometros","operator":"max"}
+    {
+        name: 'estado', field: 'estado_grupo', label: 'Estado', type: 'select', options: [
+            { value: 'Activos', label: 'Activos' }, { value: 'Inactivos', label: 'Inactivos' }, { value: 'Mixto', label: 'Mixto' }
+        ]
+    },
+    { name: 'nombre_origen', label: 'Origen de ida', type: 'select' },
+    { name: 'nombre_destino', label: 'Destino de ida', type: 'select' },
+    { name: 'modalidad', label: 'Sentidos', type: 'select' },
+    { name: 'observaciones', label: 'Observación de ida o vuelta', type: 'text' },
+    { name: 'kilometros_min', label: 'Km totales desde', type: 'number', field: 'kilometros_totales', operator: 'min' },
+    { name: 'kilometros_max', label: 'Km totales hasta', type: 'number', field: 'kilometros_totales', operator: 'max' }
 ];

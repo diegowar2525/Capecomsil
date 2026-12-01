@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import {
     InformeImpresion,
     TablaInforme
@@ -22,10 +23,10 @@ export function CostosImpresion({
     const criterios = [
         consulta.desde + ' — ' + consulta.hasta,
         consulta.situacion &&
-            (estadosCosto[consulta.situacion] ?? consulta.situacion),
+        (estadosCosto[consulta.situacion] ?? consulta.situacion),
         consulta.concepto,
         consulta.id_vehiculo &&
-            `Vehículo: ${vehiculo?.placa ?? consulta.id_vehiculo}`,
+        `Vehículo: ${vehiculo?.placa ?? consulta.id_vehiculo}`,
         consulta.id_chofer && `Chofer: ${chofer?.nombre ?? consulta.id_chofer}`
     ]
         .filter(Boolean)
@@ -40,24 +41,10 @@ export function CostosImpresion({
             })}
         >
             <TablaInforme columns={columns} rows={rows} totals={totals} />
-            <p>
-                El total real suma únicamente importes conocidos. Sin costo =
-                real $0. Pendiente de resolver = importe real todavía
-                desconocido. La diferencia total solo se muestra cuando todos
-                los registros tienen estimado y real.
-            </p>
-            <p>
-                Las remuneraciones son automáticas y el combustible se calcula
-                con el estimado del viaje; no requieren resolución. El resumen
-                económico utiliza los abastecimientos. Los viáticos son diarios
-                por chofer y se distribuyen entre sus viajes.
-            </p>
+            <NotasDetalle texto="El total real suma únicamente importes conocidos. Sin costo = real $0. Pendiente de resolver = importe real todavía desconocido. La diferencia total solo se muestra cuando todos los registros tienen estimado y real. Los peajes y viáticos calculados en $0 quedan automáticamente sin costo cuando no tienen un importe real registrado." />
+            <NotasDetalle texto="Las remuneraciones son automáticas y el combustible se calcula con el estimado del viaje; no requieren resolución. El resumen económico utiliza los abastecimientos. Los viáticos son diarios por chofer y se distribuyen entre sus viajes." />
             <h2>Estimado de viajes vs. combustible adquirido</h2>
-            <p>
-                La diferencia incluye combustible que queda en el tanque o fue
-                comprado en otro período; no mide por sí sola un exceso de
-                consumo.
-            </p>
+            <NotasDetalle texto="La diferencia incluye combustible que queda en el tanque o fue comprado en otro período; no mide por sí sola un exceso de consumo." />
             <TablaInforme
                 columns={combustibleColumns}
                 rows={combustible}

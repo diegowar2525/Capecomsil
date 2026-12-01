@@ -23,6 +23,6 @@ export const columns = [
     {
         "key": "nombre",
         "label": "Nombre",
-        table: false
+        table: true
     }
 ];

@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { ajustarCombustible } from '../services/combustible.api.js';
@@ -8,14 +9,8 @@ import { Modal } from '../../../components/Modal/Modal.jsx';
 import { CatalogoModal } from '../../../components/CatalogoConectado/CatalogoModal.jsx';
 import { definition as cargaDefinition } from '../../abastecimientos-combustible/abastecimientos-combustible.definition.js';
 
-const n = (value) =>
-    Number(value).toLocaleString('es-EC', { maximumFractionDigits: 2 });
+import { crearAjuste, columnasCombustible, numeroCombustible as n, fechaCombustible, hoy } from './combustible-panel.config.js';
 
-const ajusteApi = {};
-const hoy = () =>
-    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(
-        new Date()
-    );
 export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
     const id = row.id_vehiculo;
     const {
@@ -38,55 +33,15 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
         onSaved();
     };
     const inicial = row.saldo == null;
-    const ajusteDefinition = {
-        api: ajusteApi,
-        initial: () => ({ fecha_inicio: hoy() }),
-        prepareAction: (_action, values) => values
-    };
-    const ajusteAction = {
-        id: inicial ? 'CONFIGURAR' : 'AJUSTAR',
-        label: inicial ? 'Guardar saldo inicial' : 'Guardar nivel real',
-        fields: inicial
-            ? [
-                  {
-                      name: 'saldo_inicial',
-                      label: 'Saldo inicial (gal)',
-                      type: 'number',
-                      min: 0,
-                      max: row.capacidad_galones,
-                      step: 0.0001,
-                      required: true
-                  },
-                  {
-                      name: 'fecha_inicio',
-                      label: 'Fecha de apertura',
-                      type: 'date',
-                      max: hoy(),
-                      required: true
-                  }
-              ]
-            : [
-                  {
-                      name: 'nivel_real',
-                      label: 'Galones reales comprobados',
-                      type: 'number',
-                      min: 0,
-                      max: row.capacidad_galones,
-                      step: 0.0001,
-                      required: true
-                  },
-                  {
-                      name: 'motivo',
-                      label: 'Motivo del ajuste',
-                      maxLength: 300,
-                      required: true
-                  }
-              ]
-    };
+    const { definition: ajusteDefinition, action: ajusteAction } = crearAjuste(row);
     return (
         <Modal
             isOpen
-            title={`Combustible · ${row.placa}`}
+            className={`fuel-modal fuel-modal--${vista}`}
+            title={`${vista === 'abastecer' ? 'Registrar abastecimiento' : vista === 'ajustar' ? (inicial ? 'Registrar saldo inicial' : 'Registrar nivel real') : 'Combustible'} · ${row.placa}`}
+            onBack={vista !== 'resumen' ? () => { if (!busy) setVista('resumen'); } : undefined}
+            backLabel="Volver al combustible"
+            backDisabled={busy}
             onClose={() => {
                 if (!busy) onClose();
             }}
@@ -101,21 +56,8 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                 </button>
             }
         >
-            {vista !== 'resumen' && (
-                <div className="fuel-panel-toolbar">
-                    <button
-                        type="button"
-                        className="btn btn-outline"
-                        disabled={busy}
-                        onClick={() => setVista('resumen')}
-                    >
-                        ← Volver al combustible
-                    </button>
-                </div>
-            )}
             {vista === 'abastecer' ? (
-                <>
-                    <h3>Registrar abastecimiento</h3>
+                <div className="fuel-form">
                     <CatalogoModal
                         embedded
                         definition={{
@@ -134,14 +76,13 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                         onBusy={setBusy}
                         onSaved={saved}
                     />
-                </>
+                </div>
             ) : vista === 'ajustar' ? (
-                <>
-                    <h3>
-                        {inicial
-                            ? 'Registrar saldo inicial'
-                            : 'Registrar nivel real'}
-                    </h3>
+                <div className="fuel-form">
+                    <NotasDetalle items={[<>
+                        {inicial ? 'Define el saldo inicial del tanque.' : 'Registra los galones comprobados en el tanque.'}
+                        {row.capacidad_galones != null && ` Capacidad: ${n(row.capacidad_galones)} gal.`}
+                    </>]} />
                     <CatalogoModal
                         embedded
                         definition={ajusteDefinition}
@@ -152,15 +93,15 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                         onBusy={setBusy}
                         onSaved={saved}
                     />
-                </>
+                </div>
             ) : (
                 <section className="fuel-detail">
                     <div className="fuel-detail__summary">
                         <NivelCombustible row={row} />
-                        <div>
+                        <div className="fuel-detail__metadata">
                             <p>
                                 Última carga:{' '}
-                                {row.ultima_carga ?? 'Sin registrar'}
+                                {fechaCombustible(row.ultima_carga)}
                             </p>
                             {medicion && (
                                 <p>
@@ -169,7 +110,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                                     <strong>
                                         {n(medicion.nivel_real)} gal
                                     </strong>{' '}
-                                    · {medicion.fecha}
+                                    · {fechaCombustible(medicion.fecha)}
                                 </p>
                             )}
                         </div>
@@ -198,36 +139,16 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                         )}
                     </div>
                     {row.capacidad_galones == null && (
-                        <p>
-                            Define la capacidad de combustible en la edición del
-                            vehículo para registrar su nivel inicial.
-                        </p>
+                        <NotasDetalle texto="Define la capacidad de combustible en la edición del vehículo para registrar su nivel inicial." />
                     )}
-                    {error && <p role="alert">{error}</p>}
+
                     <h3>Movimientos de combustible</h3>
                     <DataTable
                         data={movimientos}
                         loading={loading}
-                        columns={[
-                            { key: 'fecha', label: 'Fecha' },
-                            { key: 'tipo', label: 'Movimiento' },
-                            {
-                                key: 'descripcion',
-                                label: 'Referencia / motivo'
-                            },
-                            {
-                                key: 'galones',
-                                label: 'Variación (gal)',
-                                render: (r) => n(r.galones)
-                            },
-                            {
-                                key: 'nivel_real',
-                                label: 'Nivel comprobado',
-                                render: (r) =>
-                                    r.nivel_real == null ? '—' : n(r.nivel_real)
-                            },
-                            { key: 'usuario', label: 'Registrado por' }
-                        ]}
+                        error={error}
+                        emptyMessage="No hay movimientos de combustible registrados."
+                        columns={columnasCombustible}
                     />
                 </section>
             )}

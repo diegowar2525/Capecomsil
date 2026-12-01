@@ -2,7 +2,6 @@ const groups = {
     facturas_cliente: ['facturacion'],
     cobros_cliente: ['pagos'],
     catalogos: [
-        'tipos-gasto',
         'vehiculos',
         'choferes',
         'gasolineras',
@@ -13,7 +12,7 @@ const groups = {
         'categorias-producto',
         'productos-inventario'
     ],
-    tarifas: ['tarifas', 'tarifas-capacidad', 'modalidades-tarifa'],
+    tarifas: ['tarifas', 'tarifas-capacidad'],
     configuraciones: [
         'configuraciones-viatico',
         'configuraciones-remuneracion',
@@ -32,7 +31,6 @@ const groups = {
         'consulta-viaticos',
         'consulta-combustible'
     ],
-    recepciones: ['recepciones-compra'],
     liquidaciones: ['liquidaciones'],
     mantenimientos: ['mantenimiento'],
     compras: ['facturas-proveedores'],

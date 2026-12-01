@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../auth/hooks/useAuth.js';
+import { useRecorridoCatalogos } from '../hooks/useRecorridoCatalogos.js';
+import { RecorridoRegistro } from './RecorridoRegistro.jsx';
 
 import { Plus } from 'lucide-react';
 
@@ -15,17 +19,23 @@ export function ViajeForm({
     id,
     saving,
     children,
+    onConfiguring,
     externalSubmit = false
 }) {
-    const form = useViajeForm(catalogos, onPrepare, initialViaje);
+    const { permisos = [] } = useAuth();
+    const recursos = useRecorridoCatalogos(catalogos, permisos.includes('configuraciones.consultar'));
+    const form = useViajeForm(recursos.catalogos, onPrepare, initialViaje);
+    const [dialog, setDialog] = useState(null);
+    useEffect(() => { onConfiguring?.(Boolean(dialog)); }, [dialog, onConfiguring]);
 
     const submit = (event) => {
         event.preventDefault();
-        form.preparar();
+        if (!dialog) form.preparar();
     };
 
     return (
-        <form
+        <>
+        <form hidden={Boolean(dialog)}
             id={id}
             className="viaje-form"
             onSubmit={submit}
@@ -107,8 +117,16 @@ export function ViajeForm({
                     recorrido={form.recorrido}
                     nombre={form.nombre}
                     onSeleccionar={form.seleccionarTrayecto}
+                    fecha={form.cabecera.fecha_inicio}
+                    peajes={recursos.peajes}
+                    peajesLoaded={recursos.loaded}
+                    peajesError={recursos.error}
+                    puedeConsultarPeajes={permisos.includes('configuraciones.consultar')}
+                    onCrearTrayecto={permisos.includes('catalogos.crear') ? tramo => setDialog({ tipo: 'trayecto', tramo }) : undefined}
+                    onCrearPeaje={permisos.includes('configuraciones.crear') ? tramo => setDialog({ tipo: 'peaje', tramo, fecha: form.cabecera.fecha_inicio }) : undefined}
                 />
 
+                {recursos.error && <FormNotice variant="error">No se pudieron consultar los peajes: {recursos.error} <button type="button" className="btn btn-outline" onClick={recursos.reintentar}>Reintentar</button></FormNotice>}
                 {form.error && (
                     <FormNotice variant="error">{form.error}</FormNotice>
                 )}
@@ -125,5 +143,9 @@ export function ViajeForm({
                 )}
             </fieldset>
         </form>
+        {dialog && <RecorridoRegistro dialog={dialog} onClose={() => setDialog(null)}
+            onTrayecto={(row, clave) => { recursos.agregarTrayecto(row); form.seleccionarTrayecto(clave, String(row.id_trayecto)); }}
+            onPeaje={recursos.agregarPeaje} />}
+        </>
     );
 }

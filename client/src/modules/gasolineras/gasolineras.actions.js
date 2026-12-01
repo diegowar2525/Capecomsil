@@ -18,6 +18,6 @@ export const actions = [
         parent: 'edit',
         label: 'Cambiar modalidad',
         fields: fields.filter((field) => field.name !== 'id_gasolinera'),
-        message: 'Puedes corregir la modalidad del período de la fecha indicada, incluso volver a la anterior el mismo día, si no tiene entregas, recorridos ni liquidaciones asociados. Las tarifas configuradas y las operaciones de otros períodos no bloquean la corrección. Se conservan las fechas y los demás períodos sin añadir historial.'
+
     }
 ];

@@ -1,6 +1,6 @@
 export const fields = [
     { name: 'ruc', label: 'RUC de la gasolinera', placeholder: 'Ej.: 0991234567001', required: false, maxLength: 13 },
-    { name: 'id_empresa', label: 'Empresa / Cliente', type: 'select', source: 'id_empresa', required: true },
+    { name: 'id_empresa', label: 'Empresa dueña', type: 'select', source: 'id_empresa', required: true },
     { name: 'id_provincia', label: 'Provincia', type: 'select', source: 'id_provincia' },
     { name: 'id_ciudad', label: 'Ciudad', type: 'select', source: 'id_ciudad' },
     {

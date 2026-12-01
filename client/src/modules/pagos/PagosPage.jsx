@@ -1,3 +1,4 @@
+import { filtrosMes } from '../../domain/atajosResumen.js';
 import { CatalogosInlineForm } from '../../components/CatalogoConectado/CatalogosInlineForm.jsx';
 import { crearCatalogoApi } from '../../services/catalogo.api.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
@@ -29,5 +30,5 @@ const definition = {
     permissionResource: 'cobros_cliente'
 };
 export function PagosPage() {
-    return <CatalogoConectado definition={definition} controller={usePagos()} />;
+    return <CatalogoConectado definition={{ ...definition, initialFilters: filtrosMes() }} controller={usePagos()} />;
 }

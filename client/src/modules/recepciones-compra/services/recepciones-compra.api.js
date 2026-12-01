@@ -2,7 +2,9 @@ import { requestJson } from '../../../services/http.js';
 import { cargarOpciones } from '../../../services/consultas.api.js';
 export const api = {
  buscar: (values, signal) => requestJson(`/api/facturas-proveedor/${values.id_factura_proveedor}/recepciones`, { signal }),
- consultar: async () => null,
+ listar: signal => requestJson('/api/recepciones-compra', { signal }),
+ consultar: (id, signal) => requestJson(`/api/recepciones-compra/${id}`, { signal }),
+ listarPendientes: signal => requestJson('/api/recepciones-compra/pendientes', { signal }),
  crear: data => requestJson('/api/recepciones-compra', { method: 'POST', data }),
  opciones: signal => cargarOpciones({ id_factura_proveedor: ['/api/facturas-proveedor','id_factura_proveedor','numero_factura'] }, signal),
  pendientes: (id, signal) => requestJson(`/api/facturas-proveedor/${id}/pendientes-recepcion`, { signal }),

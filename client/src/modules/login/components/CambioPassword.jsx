@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useCambioPassword } from '../hooks/useCambioPassword.js';
 
 import { LimiteIntentos } from './LimiteIntentos.jsx';
@@ -9,7 +10,7 @@ export function CambioPassword({ onSuccess }) {
     return <div className="lock-screen"><div className="lock-card">
         <div className="lock-password-intro">
             <h1>Actualizar contraseña</h1>
-            <p>Debes cambiar tu contraseña temporal para ingresar. Después inicia sesión con la nueva.</p>
+            <NotasDetalle texto="Debes cambiar tu contraseña temporal para ingresar. Después inicia sesión con la nueva." />
         </div>
         <form className="lock-form" onSubmit={form.submit} aria-busy={form.saving} noValidate>
             {[

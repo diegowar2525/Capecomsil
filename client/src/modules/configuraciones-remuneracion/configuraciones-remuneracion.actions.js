@@ -11,7 +11,6 @@ export const actions = [
     },
     {
         "id": "delete",
-        "label": "Eliminar",
-        "message": "El servidor comprobará las dependencias antes de eliminar."
+        "label": "Eliminar"
     }
 ];

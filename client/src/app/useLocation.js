@@ -5,6 +5,10 @@ const subscribe = (listener) => {
     return () => window.removeEventListener('hashchange', listener);
 };
 
+export function useRouteHash() {
+    return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
+}
+
 const getLocation = () => {
     const path = window.location.hash.slice(1).split('?')[0].replace(/\/+$/, '');
     return path || '/resumen';

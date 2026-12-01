@@ -1,3 +1,5 @@
+import { RecorridoDetalle } from './components/RecorridoDetalle.jsx';
+import { filtrosMes } from '../../domain/atajosResumen.js';
 import { useAsignacionChofer } from '../../hooks/useAsignacionChofer.js';
 import { cambiarVehiculoChofer } from '../../domain/choferHabitual.js';
 import { filters } from './viajes.filters.js';
@@ -10,6 +12,7 @@ import { useViajes } from './hooks/useViajes.js';
 
 const actions = declaredActions.map((action) => ({
     ...action,
+    tables: action.tables?.map(table => table.name === 'tramos' ? { ...table, Component: RecorridoDetalle } : table),
     permission: `viajes.${{ edit: 'editar', annul: 'anular' }[action.id] ?? 'consultar'}`
 }));
 
@@ -40,6 +43,7 @@ export function Viajes() {
     const controller = useViajes();
     const localDefinition = {
         ...definition,
+        initialFilters: filtrosMes(),
         transformFilterChange: (actual, campo, value) =>
             cambiarVehiculoChofer(
                 actual,

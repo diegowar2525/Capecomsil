@@ -51,7 +51,6 @@
 }
 
 .fuel-detail {
-    margin-top: 1.5rem;
     display: grid;
     gap: 1rem;
 }
@@ -78,4 +77,32 @@
 
 button.fuel-level { cursor: pointer; width: 100%; }
 
-.fuel-panel-toolbar { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+
+.fuel-modal--resumen { max-width: 960px; }
+.fuel-modal--abastecer { max-width: 800px; }
+.fuel-modal--ajustar { max-width: 600px; }
+.fuel-detail { gap: 16px; }
+.fuel-detail > * { min-width: 0; }
+.fuel-detail__summary { gap: 20px; }
+.fuel-detail__metadata { flex: 1; min-width: 200px; }
+.fuel-detail__metadata p { margin: 4px 0; font-size: .875rem; color: var(--text-secondary); }
+.fuel-detail__metadata strong { color: var(--text-primary); }
+.fuel-detail__metadata svg { vertical-align: middle; }
+.fuel-panel-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+.fuel-detail h3 { margin: 0; font-size: 1rem; }
+.fuel-detail .table-wrapper { margin: 0; }
+.fuel-detail .data-table { min-width: 0; table-layout: fixed; }
+.fuel-detail .data-table th,
+.fuel-detail .data-table td { padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; }
+.fuel-detail .data-table th:nth-child(3) { width: 27%; }
+.fuel-form { display: grid; gap: 16px; }
+.fuel-form .catalogo-form-background { padding: 0; }
+.fuel-form > .record-actions { justify-content: flex-end; }
+.fuel-modal--ajustar .form-grid { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 600px) {
+    .fuel-detail__summary { align-items: stretch; gap: 12px; }
+    .fuel-detail__summary > .fuel-level { flex-basis: 100%; min-width: 0; }
+    .fuel-detail__metadata { min-width: 0; }
+    .fuel-panel-toolbar .btn { width: 100%; }
+    .fuel-detail .data-table { min-width: 650px; }
+}

@@ -1,12 +1,18 @@
+import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
+import { Fuel, Route, Wallet, Utensils, Calculator } from 'lucide-react';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
 import { CatalogoPanel } from '../../components/CatalogoConectado/CatalogoPanel.jsx';
-import {
-    presentarCosto,
-    prepararResolucion
-} from './domain/costos-operativos.js';
+import { presentarCosto, prepararResolucion } from './domain/costos-operativos.js';
 import { consultarCosto } from './services/costos-operativos.api.js';
 import { dinero } from '../resumen/domain/resumen.js';
-import { detailAction, reopenAction } from './costos.actions.js';
+import { accionesCosto, detailAction, reopenAction } from './costos.actions.js';
+
+const conceptosCosto = {
+    COMBUSTIBLE: { label: 'Combustible', icon: Fuel },
+    PEAJE: { label: 'Peaje', icon: Route },
+    REMUNERACION: { label: 'Remuneración', icon: Wallet },
+    VIATICO: { label: 'Viático', icon: Utensils }
+};
 
 const detailColumns = [
     ['fecha', 'Fecha'],
@@ -28,6 +34,7 @@ const fechaCampo = {
     type: 'date',
     required: true
 };
+
 export function catalogoCosto(dialog, proveedores, permisos) {
     const rows = dialog.rows ?? [],
         puedePagar = permisos.includes('pagos_proveedor.crear');
@@ -45,7 +52,9 @@ export function catalogoCosto(dialog, proveedores, permisos) {
         },
         ...rows.map((r, i) => ({
             name: 'importe_' + i,
-            label: `${r.fecha} · ${r.concepto} · ${r.chofer || r.placa} · Importe real (IVA incluido)`,
+            label: rows.length === 1
+                ? 'Importe real (IVA incluido)'
+                : `Costo ${i + 1} · Importe real (IVA incluido)`,
             type: 'number',
             required: true,
             min: 0.01,
@@ -107,12 +116,7 @@ export function catalogoCosto(dialog, proveedores, permisos) {
             if (values.resolucion === 'SIN_COSTO') return f.name === 'motivo';
             if (f.name === 'motivo') return false;
             if (
-                [
-                    'fecha_pago',
-                    'forma_pago',
-                    'comprobante_pago',
-                    'numero_cheque'
-                ].includes(f.name) &&
+                ['fecha_pago', 'forma_pago', 'comprobante_pago', 'numero_cheque'].includes(f.name) &&
                 !values.pagado
             )
                 return false;
@@ -126,8 +130,8 @@ export function catalogoCosto(dialog, proveedores, permisos) {
         dialog.type === 'resolver'
             ? { id: 'resolver', label: 'Resolver costos', fields }
             : dialog.type === 'reabrir'
-              ? reopenAction
-              : {
+                ? reopenAction
+                : {
                     ...detailAction,
                     tables: [
                         {
@@ -141,30 +145,25 @@ export function catalogoCosto(dialog, proveedores, permisos) {
                                     render: (r) => dinero(r.importe_real)
                                 },
                                 { key: 'motivo', label: 'Motivo' },
-                                {
-                                    key: 'estado',
-                                    label: 'Estado de resolución'
-                                },
-                                {
-                                    key: 'motivo_reapertura',
-                                    label: 'Motivo de reapertura'
-                                },
-                                {
-                                    key: 'usuario_reapertura',
-                                    label: 'Reabierto por'
-                                }
+                                { key: 'estado', label: 'Estado de resolución' },
+                                { key: 'motivo_reapertura', label: 'Motivo de reapertura' },
+                                { key: 'usuario_reapertura', label: 'Reabierto por' }
                             ]
                         }
                     ]
                 };
     const definition = {
+        rowKey: 'clave',
+        detailActions: (r, permissions) => accionesCosto({ ...r, situacion: r.situacion_original }, permissions),
         fields: [],
         columns: detailColumns,
         api: {
-            consultar: async (id, signal) =>
-                presentarCosto(await consultarCosto(id, signal))
+            consultar: async (id, signal) => {
+                const costo = await consultarCosto(id, signal);
+                return { ...presentarCosto(costo), situacion_original: costo.situacion, costoOriginal: costo };
+            }
         },
-        initial: (r) => ({ ...r, fecha: rows[0]?.fecha ?? '' }),
+        initial: (r) => ({ ...r, fecha: rows[0]?.fecha ?? r.fecha ?? '' }),
         prepareAction: (a, values) =>
             prepararResolucion(
                 a,
@@ -174,18 +173,58 @@ export function catalogoCosto(dialog, proveedores, permisos) {
                 puedePagar
             ),
         renderActionForm: ({ form, action, saving }) => (
-            <CatalogoPanel enabled>
-                <CatalogoForm
-                    fields={
-                        action.id === 'resolver'
-                            ? visibles(form.values)
-                            : action.fields
-                    }
-                    values={form.values}
-                    change={form.change}
-                    saving={saving}
-                />
-            </CatalogoPanel>
+            <>
+                {action.id === 'resolver' && (
+                    <div className="costo-resumen-list">
+                        {rows.map((r, i) => {
+                            const concepto = conceptosCosto[r.concepto];
+                            const Icon = concepto?.icon ?? Calculator;
+
+                            return (
+                                <div className="costo-resumen" key={r.clave ?? i}>
+                                    <div className="costo-resumen-header">
+                                        <Icon size={22} aria-hidden="true" />
+                                        <span>
+                                            {rows.length > 1 && `Costo ${i + 1} · `}
+                                            {concepto?.label ?? r.concepto}
+                                        </span>
+                                    </div>
+                                    <div className="costo-resumen-grid">
+                                        <div>
+                                            <span>Fecha</span>
+                                            <strong>{r.fecha}</strong>
+                                        </div>
+                                        {r.placa && r.placa !== '—' && (
+                                            <div>
+                                                <span>Vehículo</span>
+                                                <strong>{r.placa}</strong>
+                                            </div>
+                                        )}
+                                        {r.chofer && r.chofer !== '—' && (
+                                            <div>
+                                                <span>Chofer</span>
+                                                <strong>{r.chofer}</strong>
+                                            </div>
+                                        )}
+                                        <div>
+                                            <span>Importe estimado</span>
+                                            <strong>{dinero(r.estimado)}</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+                <CatalogoPanel enabled>
+                    <CatalogoForm
+                        fields={action.id === 'resolver' ? visibles(form.values) : action.fields}
+                        values={form.values}
+                        change={form.change}
+                        saving={saving}
+                    />
+                </CatalogoPanel>
+            </>
         ),
         renderReadOnly: ({ registro: r }) => (
             <>
@@ -193,31 +232,24 @@ export function catalogoCosto(dialog, proveedores, permisos) {
                     <button
                         className="btn btn-outline"
                         onClick={() => {
-                            window.location.hash =
-                                '/facturas-proveedores?detalle=' + r.factura;
+                            window.location.hash = '/facturas-proveedores?detalle=' + r.factura;
                         }}
                     >
                         Ver factura y pagos
                     </button>
                 )}
-                {r.id_mantenimiento &&
-                    permisos.includes('mantenimientos.consultar') && (
-                        <button
-                            className="btn btn-outline"
-                            onClick={() => {
-                                window.location.hash =
-                                    '/mantenimiento?detalle=' +
-                                    r.id_mantenimiento;
-                            }}
-                        >
-                            Ver mantenimiento
-                        </button>
-                    )}
+                {r.id_mantenimiento && permisos.includes('mantenimientos.consultar') && (
+                    <button
+                        className="btn btn-outline"
+                        onClick={() => {
+                            window.location.hash = '/mantenimiento?detalle=' + r.id_mantenimiento;
+                        }}
+                    >
+                        Ver mantenimiento
+                    </button>
+                )}
                 {r.concepto === 'COMBUSTIBLE' && (
-                    <p>
-                        Real aplica el costo estimado automáticamente. El
-                        resumen económico utiliza los abastecimientos.
-                    </p>
+                    <NotasDetalle texto="Real aplica el costo estimado automáticamente. El resumen económico utiliza los abastecimientos." />
                 )}
             </>
         )

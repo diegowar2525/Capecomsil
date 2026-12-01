@@ -34,3 +34,45 @@
     padding:14px;
   }
 }
+
+.viaje-recorrido ol { list-style: none; padding: 0; display: grid; gap: 16px; }
+.viaje-recorrido .recorrido-tramo { padding: 18px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-secondary, #fff); }
+.recorrido-conexion { display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); align-items: center; gap: 12px; }
+.recorrido-lugar { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; min-width: 0; }
+.recorrido-lugar strong { overflow-wrap: anywhere; }
+.recorrido-lugar small, .recorrido-enlace { color: var(--text-secondary); }
+.recorrido-lugar-icono { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 16px; background: var(--bg-primary); color: var(--accent-primary); border: 1px solid var(--border-color); }
+.recorrido-enlace { display: flex; align-items: center; flex-direction: column; gap: 6px; font-size: .85rem; }
+.recorrido-enlace svg { color: var(--accent-primary); }
+.recorrido-peaje { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 12px; }
+.recorrido-peaje > svg { flex-shrink: 0; }
+.recorrido-ruta { margin: 14px 0 10px; }
+.viaje-registro-conexion > h3 { margin-top: 20px; }
+@media (max-width: 640px) {
+    .viaje-recorrido .recorrido-tramo { padding: 12px; }
+    .recorrido-conexion { grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr); gap: 6px; }
+    .recorrido-lugar strong { font-size: .9rem; }
+    .recorrido-enlace { font-size: .75rem; }
+    .recorrido-peaje .btn { width: 100%; }
+}
+
+.trayecto-sentidos { display: grid; gap: .4rem; }
+.trayecto-sentidos > div { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+.trayecto-sentidos > div > span { min-width: 3rem; font-size: .8rem; color: var(--text-secondary); }
+
+.trayecto-sentido-panel {
+    border: 1px solid var(--border-color); border-radius: var(--radius-md);
+    padding: 1rem; margin-bottom: 1rem; background: var(--bg-surface);
+}
+.trayecto-sentido-panel > h3 { margin: 0 0 1rem; color: var(--accent-primary); }
+.trayecto-sentidos-detalle { display: grid; gap: 1rem; }
+.trayecto-sentidos-detalle .viaje-recorrido { margin: 0; }
+.trayecto-sentido-datos { border-top: 1px solid var(--border-color); margin: 1rem 0 0; padding-top: .75rem; }
+.trayecto-sentido-datos > div + div { margin-top: .75rem; }
+.trayecto-sentido-datos dt { font-size: .8rem; color: var(--text-secondary); margin-bottom: .3rem; }
+.trayecto-sentido-datos dd { margin: 0; overflow-wrap: anywhere; }
+.trayecto-sentido-datos + .catalogo-detalle { margin-top: 1rem; }
+
+.trayecto-sentido-panel > .form-grid + .viaje-recorrido {
+    margin-top: 1rem;
+}

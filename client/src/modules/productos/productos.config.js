@@ -1,5 +1,5 @@
 export const page = {
-    "title": "Productos (Combustibles)",
+    "title": "Combustibles transportados",
     "subtitle": "Tipos de derivados transportados (Extra, Ecopaís, Súper, Diésel)",
-    "actionLabel": "Nuevo Producto"
+    "actionLabel": "Nuevo Combustible"
 };

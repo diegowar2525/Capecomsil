@@ -275,11 +275,6 @@ button.liquidacion-estado:focus-visible {
     font-size: .85rem;
 }
 
-.liquidacion-estado-descripcion {
-    margin: .4rem 0 1rem;
-    color: #64748b;
-    line-height: 1.5;
-}
 
 .liquidacion-motivo {
     margin-top: 1rem;

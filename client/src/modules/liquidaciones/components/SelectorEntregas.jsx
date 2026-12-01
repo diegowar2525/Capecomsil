@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useId } from 'react';
 import '../../../styles/modules/liquidaciones.css';
 
@@ -11,10 +12,10 @@ export function SelectorEntregas({ entregas, seleccion, onChange, disabled, load
     const cambiar = (id, checked) => onChange(checked ? [...ids, String(id)] : [...ids].filter(value => value !== String(id)));
     return <section className="selector-entregas" aria-labelledby={titleId} aria-busy={loading}>
         <header className="selector-entregas__header">
-            <div><h3 id={titleId}>Entregas disponibles</h3><p>Marca las entregas que quieres incluir en la liquidación.</p></div>
+            <div><h3 id={titleId}>Entregas disponibles</h3><NotasDetalle texto="Marca las entregas que quieres incluir en la liquidación." /></div>
             <span className="selector-entregas__contador" role="status">{elegidas.length} de {entregas.length} seleccionadas</span>
         </header>
-        {loading ? <p role="status">Consultando entregas…</p> : error ? <p role="alert">{error}</p> : !ready ? <p>Selecciona una gasolinera y el período para ver sus entregas.</p> : !entregas.length ? <p>No hay entregas disponibles para este período.</p> : <>
+        {loading ? <p role="status">Consultando entregas…</p> : error ? <p role="alert">{error}</p> : !ready ? <NotasDetalle texto="Selecciona una gasolinera y el período para ver sus entregas." /> : !entregas.length ? <NotasDetalle texto="No hay entregas disponibles para este período." /> : <>
             <div className="selector-entregas__acciones">
                 <button type="button" className="btn btn-outline" disabled={disabled || elegidas.length === entregas.length} onClick={() => onChange(entregas.map(row => String(row.id_detalle_viaje)))}>Seleccionar todas</button>
                 <button type="button" className="btn btn-outline" disabled={disabled || !ids.size} onClick={() => onChange([])}>Limpiar selección</button>

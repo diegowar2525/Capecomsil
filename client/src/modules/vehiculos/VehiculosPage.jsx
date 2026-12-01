@@ -67,7 +67,7 @@ export function VehiculosPage() {
                       render: (r) =>
                           [r.marca, r.modelo].filter(Boolean).join(' / ') || '—'
                   }
-                : ['modelo', 'anio', 'imagen_url'].includes(col.key)
+                : ['modelo', 'anio'].includes(col.key)
                   ? { ...col, table: false }
                   : col.key === 'capacidad_transporte'
                     ? { ...col, label: 'Capacidad de transporte (gal)' }

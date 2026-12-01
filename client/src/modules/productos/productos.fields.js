@@ -2,7 +2,7 @@ export const fields = [
     {
         "name": "nombre",
         "placeholder": "Ej.: Diésel",
-        "label": "Producto transportado",
+        "label": "Combustible transportado",
         "required": true
     },
     {

@@ -1,8 +1,10 @@
+import { useRouteHash } from './useLocation.js';
 import { routes } from './routes.jsx';
 import { useAuth } from '../modules/auth/hooks/useAuth.js';
 import { puedeVerRuta } from './routePermissions.js';
 
 export function AppRoutes({ path }) {
+    const hash = useRouteHash();
     const { permisos } = useAuth();
     const route = routes.find((item) => item.path === path);
     if (!route) {
@@ -15,5 +17,5 @@ export function AppRoutes({ path }) {
     }
     const { Component } = route;
     if (!puedeVerRuta(route, permisos)) return <section><h1>Acceso restringido</h1><p>No tienes permiso para consultar esta página.</p></section>;
-    return <Component key={path} />;
+    return <Component key={path + hash} />;
 }

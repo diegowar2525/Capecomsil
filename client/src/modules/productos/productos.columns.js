@@ -1,7 +1,7 @@
 export const columns = [
     {
         "key": "nombre",
-        "label": "Producto transportado",
+        "label": "Combustible transportado",
         table: true
     },
     {

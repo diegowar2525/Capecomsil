@@ -1,14 +1,15 @@
 export const columns = [
-    {key:'chofer_habitual',label:'Chofer habitual',table:true},
-    {key:'capacidad_combustible',label:'Capacidad de combustible del motor (gal)',table:false},
     {
         "key": "placa",
         "label": "Placa",
         table: true
     },
-    { "key": "imagen_url", "label": "Foto", "type": "image", "labelKey": "placa",
+    {
+        "key": "imagen_url", "label": "Foto", "type": "image", "labelKey": "placa",
         table: true
     },
+    { key: 'chofer_habitual', label: 'Chofer habitual', table: true },
+    { key: 'capacidad_combustible', label: 'Capacidad de combustible del motor (gal)', table: false },
     {
         "key": "marca",
         "label": "Marca",

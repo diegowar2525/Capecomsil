@@ -1,3 +1,4 @@
+import { RecepcionesFactura } from './RecepcionesFactura.jsx';
 import { camposDocumentoHistorico } from '../../components/CatalogoConectado/documento-historico.fields.js';
 import { filters } from './facturas-proveedores.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
@@ -19,6 +20,7 @@ const permissions = {
 };
 const actions = declaredActions.map((action) => ({
     ...action,
+    ...(action.id === 'receipts' ? { tables: [{ name: 'recepciones', Component: RecepcionesFactura }] } : {}),
     permission: permissions[action.id] ?? action.permission
 }));
 const definition = {

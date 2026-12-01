@@ -15,6 +15,8 @@ const assert = require('node:assert/strict');
         for (const print of [false,true]) {
             const html = renderToStaticMarkup(React.createElement(CuentasContenido,{data,print}));
             for (const text of ['MAXFUEL','Jipijapa','ABC','Empresas con deuda','Liquidaciones por gasolinera','Total']) assert.ok(html.includes(text),text);
+            assert.match(html, /importe-visual--rojo[^>]*>\+/);
+            assert.match(html, /importe-visual--verde[^>]*>\+/);
             if (print) assert.ok(!html.includes('<details'));
         }
         data.clientes[0].facturas[0] = {...data.clientes[0].facturas[0],historico:true,archivo_origen:'ENERO.xlsm',hoja_origen:'FACTURAS',fila_origen:12,importe_pagado_previo:10,liquidaciones:[]};

@@ -1,3 +1,4 @@
+import { formatearColumnaInforme } from './domain/consulta-formatos.js';
 import { filters } from './informes.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { fields } from './informes.fields.js';
@@ -10,6 +11,7 @@ import { useInformes } from './hooks/useInformes.js';
 
 const actions = declaredActions.map((action) => ({
     ...action,
+    tables: action.tables?.map(table => ({ ...table, columns: table.columns.map(formatearColumnaInforme) })),
     query: Boolean(action.readOnly && action.global),
     permission:
         action.id === 'reverse'

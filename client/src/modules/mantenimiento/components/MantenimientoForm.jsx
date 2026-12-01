@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { FacturaMantenimientoForm } from './FacturaMantenimientoForm.jsx';
 import { servicioInicial } from '../domain/formulario.js';
@@ -32,13 +33,13 @@ export function MantenimientoForm({ form, registro, catalogos, saving, fields, a
         <CatalogoForm fields={formFields} values={form.values} change={change} saving={saving} catalogos={catalogos} />
         {creando && form.values.modalidad_pago === 'NUEVA' && <FacturaMantenimientoForm field={fields.find(field=>field.name==='factura')}
             factura={form.values.factura} trabajo={form.values.tipo} change={change} saving={saving} catalogos={catalogos} />}
-        {creando && form.values.modalidad_pago === 'DIRECTO' && <p>El total se registra como gasto pagado en el día del mantenimiento.</p>}
-        {creando && form.values.modalidad_pago === 'EXISTENTE' && <p>El importe del trabajo será el total de la factura seleccionada. Los abonos se registran en Pagos a proveedores.</p>}
+        {creando && form.values.modalidad_pago === 'DIRECTO' && <NotasDetalle texto="El total se registra como gasto pagado en el día del mantenimiento." />}
+        {creando && form.values.modalidad_pago === 'EXISTENTE' && <NotasDetalle texto="El importe del trabajo será el total de la factura seleccionada. Los abonos se registran en Pagos a proveedores." />}
         {permitePlanes && fields.some(field => field.name === 'planes_cumplidos') && <fieldset className="planes-cumplidos" disabled={saving}>
             <legend>Vincular planes realizados{action.id === 'fulfill' ? '' : ' (opcional)'}</legend>
-            <p>Marca únicamente las tareas realizadas en este trabajo. Al guardar se actualizará el próximo vencimiento del plan.</p>
-            {!trabajo.id_vehiculo ? <p>Selecciona primero el vehículo.</p> : <>
-                {!opciones.length && <p role="status">No hay planes activos pendientes de vincular para este vehículo.</p>}
+            <NotasDetalle texto="Marca únicamente las tareas realizadas en este trabajo. Al guardar se actualizará el próximo vencimiento del plan." />
+            {!trabajo.id_vehiculo ? <NotasDetalle texto="Selecciona primero el vehículo." /> : <>
+                {!opciones.length && <NotasDetalle role="status" texto="No hay planes activos pendientes de vincular para este vehículo." />}
                 <div className="planes-cumplidos__lista">{opciones.map(({ value, registro: plan }) => <label key={value} className="planes-cumplidos__opcion">
                     <input type="checkbox" checked={seleccion.includes(String(value))} onChange={event => form.change({
                         target: {

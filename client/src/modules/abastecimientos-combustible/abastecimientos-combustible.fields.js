@@ -21,6 +21,7 @@ export const fields = [
     },
     {
         "name": "kilometraje_odometro",
+        numeric: { unit: 'km', decimals: 2 },
         "label": "Odómetro",
         "type": "number",
         "required": true,
@@ -29,6 +30,7 @@ export const fields = [
     },
     {
         "name": "galones",
+        numeric: { unit: 'gal', decimals: 4 },
         "label": "Galones",
         "type": "number",
         "required": true,
@@ -37,6 +39,7 @@ export const fields = [
     },
     {
         "name": "monto",
+        numeric: { money: true, decimals: 2 },
         "label": "Total del abastecimiento (IVA incluido)",
         "type": "number",
         "required": true,

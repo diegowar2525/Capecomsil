@@ -1,6 +1,6 @@
-const money = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
+import { importeVisual, salidaVisual, excesoVisual } from '../../../domain/importeVisual.js';
 const decimal = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 6 });
-const montos = new Set(['ingreso_transporte', 'costo_estimado_total', 'margen_estimado', 'estimado', 'gasto_real_registrado', 'diferencia']);
+const montos = new Set(['ingreso_transporte', 'costo_estimado_total', 'margen_estimado', 'estimado', 'gasto_real_registrado', 'diferencia', 'costo_estimado_viajes', 'margen_estimado_viajes', 'gastos_registrados_periodo']);
 const estados = {
     PENDIENTE_RESOLVER: 'Pendiente de resolver', SIN_COSTO: 'Sin costo',
     SIN_GASTOS_REGISTRADOS: 'Sin desembolso', REGISTRADO: 'Registrado', COMPARABLE: 'Comparable',
@@ -10,7 +10,7 @@ const estados = {
 export const formatearColumnaInforme = column => {
     const format = value => {
         if (value === null || value === undefined) return '—';
-        if (montos.has(column.key)) return money.format(Number(value));
+        if (montos.has(column.key)) return column.key === 'diferencia' ? excesoVisual(value) : /^(costo|gasto|estimado)/.test(column.key) ? salidaVisual(value) : importeVisual(value);
         if (column.key.startsWith('fecha')) {
             const [date, time] = String(value).split('T');
             return `${date.slice(0,10).split('-').reverse().join('/')}${time ? ` ${time.slice(0,5)}` : ''}`;

@@ -15,12 +15,14 @@ export const columns = [
     {
         "key": "fecha_inicio",
         "label": "Desde",
-        table: true
+        table: true,
+        render: row => row.vigente_desde?.slice(0, 19) || row.fecha_inicio
     },
     {
         "key": "fecha_fin",
         "label": "Hasta",
-        table: true
+        table: true,
+        render: row => row.vigente_hasta?.slice(0, 19) || row.fecha_fin || 'Indefinida'
     },
     {
         "key": "id_configuracion_peaje_trayecto",

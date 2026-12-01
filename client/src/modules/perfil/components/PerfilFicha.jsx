@@ -1,3 +1,5 @@
+import { CatalogoDetalle } from '../../../components/CatalogoConectado/CatalogoDetalle.jsx';
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { Avatar } from './Avatar.jsx';
 import { CerrarSesion } from '../../login/components/CerrarSesion.jsx';
 import { Pencil, ShieldCheck } from 'lucide-react';
@@ -10,13 +12,13 @@ export function PerfilFicha({ registro: usuario, onEdit }) {
             <h2>{usuario.nombre}</h2>
             <span className="profile-role"><ShieldCheck size={15} aria-hidden="true" />{{ JEFE: 'Jefe', OPERADOR: 'Operador' }[usuario.rol] ?? usuario.rol}</span>
         </div>
-        <dl className="record-detail">
-            <div><dt>Nombre</dt><dd>{usuario.nombre}</dd></div>
-            <div><dt>Nombre de usuario</dt><dd>{usuario.nombre_usuario}</dd></div>
-            <div><dt>Correo electrónico</dt><dd>{usuario.correo || 'Sin correo registrado'}</dd></div>
-            <div><dt>Rol</dt><dd>{{ JEFE: 'Jefe', OPERADOR: 'Operador' }[usuario.rol] ?? usuario.rol}</dd></div>
-        </dl>
-        {usuario.requiere_cambio_password && <p role="status">Debes cambiar tu contraseña temporal antes de editar el perfil.</p>}
+        <CatalogoDetalle registro={usuario} columns={[
+            { key: 'nombre', label: 'Nombre' },
+            { key: 'nombre_usuario', label: 'Nombre de usuario' },
+            { key: 'correo', label: 'Correo electrónico' },
+            { key: 'rol', label: 'Rol', options: [{ value: 'JEFE', label: 'Jefe' }, { value: 'OPERADOR', label: 'Operador' }] }
+        ]} />
+        {usuario.requiere_cambio_password && <NotasDetalle role="status" texto="Debes cambiar tu contraseña temporal antes de editar el perfil." />}
         <div className="profile-actions">{onEdit && <button type="button" className="btn btn-primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Editar perfil</button>}<CerrarSesion /></div>
     </div>;
 }

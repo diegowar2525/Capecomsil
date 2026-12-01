@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { servicioInicial } from '../domain/formulario.js';
 
@@ -16,7 +17,7 @@ export function FacturaMantenimientoForm({ field, factura, trabajo, change, savi
         <CatalogoForm fields={field.fields.filter(item=>item.name !== 'detalles')} values={values} change={changeHeader} saving={saving} catalogos={catalogos} />
         <fieldset className="form-section">
             <legend>Servicio del trabajo</legend>
-            <p>La descripción se completa desde «Trabajo realizado». Introduce el precio y el impuesto según la factura.</p>
+            <NotasDetalle texto="La descripción se completa desde «Trabajo realizado». Introduce el precio y el impuesto según la factura." />
             <CatalogoForm fields={serviceFields} values={servicio} change={changeServicio} saving={saving} catalogos={catalogos} />
         </fieldset>
         <CatalogoForm fields={[{...conceptos,name:'adicionales',label:'Conceptos adicionales (opcional)',minRows:0,fields:conceptos.fields}]}

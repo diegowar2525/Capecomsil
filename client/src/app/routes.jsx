@@ -1,14 +1,11 @@
 import { AbastecimientosPage } from '../modules/abastecimientos-combustible/AbastecimientosPage.jsx';
 import { EmpresasPage } from '../modules/empresas/EmpresasPage.jsx';
 import { ProduccionPage } from '../modules/produccion/ProduccionPage.jsx';
-import { TiposGastoPage } from '../modules/tipos-gasto/TiposGastoPage.jsx';
 import { PerfilPage } from '../modules/perfil/PerfilPage.jsx';
 import { TarifasCapacidadPage } from '../modules/tarifas-capacidad/TarifasCapacidadPage.jsx';
-import { ModalidadesTarifaPage } from '../modules/modalidades-tarifa/ModalidadesTarifaPage.jsx';
 import { ConsultaViajesPage, ConsultaViaticosPage, ConsultaCombustiblePage } from '../modules/informes/ConsultasInformesPage.jsx';
 import { ResumenPage } from '../modules/resumen/ResumenPage.jsx';
 import { InventarioPage } from '../modules/inventario/InventarioPage.jsx';
-import { RecepcionesCompraPage } from '../modules/recepciones-compra/RecepcionesCompraPage.jsx';
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
 import { PlanesMantenimientoPage } from '../modules/planes-mantenimiento/PlanesMantenimientoPage.jsx';
 import { FeriadosPage } from '../modules/feriados/FeriadosPage.jsx';
@@ -41,10 +38,9 @@ import { ProvinciasPage } from '../modules/provincias/ProvinciasPage.jsx';
 import { CiudadesPage } from '../modules/ciudades/CiudadesPage.jsx';
 
 export const routes = [
-    { path: '/ciudades', label: 'Ciudades', section: 'Catálogos', Component: CiudadesPage },
     { path: '/empresas', label: 'Empresas / Clientes', section: 'Catálogos', Component: EmpresasPage },
-    { path: '/provincias', label: 'Provincias', section: 'Catálogos', Component: ProvinciasPage },
-    {path:'/tipos-gasto',label:'Tipos de gasto operativo',section:'Catálogos',Component:TiposGastoPage},
+    { path: '/gasolineras', label: "Gasolineras", section: "Catálogos", Component: GasolinerasPage },
+    { path: '/terminales', label: "Terminales de Carga", section: "Catálogos", Component: TerminalesPage },
     { path: '/perfil', label: 'Mi perfil', Component: PerfilPage },
     { path: '/resumen', label: 'Resumen', Component: ResumenPage },
     { path: '/dashboard', label: 'Resumen', Component: ResumenPage },
@@ -60,26 +56,24 @@ export const routes = [
     { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
     { path: '/vehiculos', label: "Vehículos / Tanqueros", section: "Catálogos", Component: VehiculosPage },
     { path: '/choferes', label: "Choferes", section: "Catálogos", Component: ChoferesPage },
-    { path: '/gasolineras', label: "Gasolineras", section: "Catálogos", Component: GasolinerasPage },
-    { path: '/terminales', label: "Terminales de Carga", section: "Catálogos", Component: TerminalesPage },
-    { path: '/productos', label: "Productos transportados", section: "Catálogos", Component: ProductosPage },
+    { path: '/productos', label: "Combustibles transportados", section: "Catálogos", Component: ProductosPage },
     { path: '/proveedores', label: "Proveedores", section: "Catálogos", Component: ProveedoresPage },
     { path: '/tarifas', label: 'Tarifas por gasolinera y terminal de carga', section: 'Configuración', Component: TarifasPage },
     { path: '/tarifas-capacidad', label: 'Tarifas por capacidad', section: 'Configuración', Component: TarifasCapacidadPage },
-    { path: '/modalidades-tarifa', label: 'Modalidades de tarifa', section: 'Configuración', Component: ModalidadesTarifaPage },
-    { path: '/trayectos', label: 'Trayectos', section: 'Catálogos', Component: TrayectosPage },
-    { path: '/categorias-producto', label: 'Categorías de productos', section: 'Catálogos', Component: CategoriasProductoPage },
-    { path: '/productos-inventario', label: 'Productos de inventario', section: 'Catálogos', Component: ProductosInventarioPage },
+    { path: '/trayectos', label: 'Peajes y trayectos', section: 'Configuración', Component: TrayectosPage },
+    { path: '/provincias', label: 'Provincias', section: 'Catálogos', Component: ProvinciasPage },
+    { path: '/ciudades', label: 'Ciudades', section: 'Catálogos', Component: CiudadesPage },
+    { path: '/inventario', label: 'Inventario', section: 'Inventario', Component: InventarioPage },
+    { path: '/productos-inventario', label: 'Productos de inventario', section: 'Inventario', Component: ProductosInventarioPage },
+    { path: '/categorias-producto', label: 'Categorías de productos', section: 'Inventario', Component: CategoriasProductoPage },
     { path: '/configuraciones-viatico', label: 'Viáticos', section: 'Configuración', Component: ConfiguracionesViaticoPage },
     { path: '/configuraciones-remuneracion', label: 'Configuración de remuneración', section: 'Configuración', Component: ConfiguracionesRemuneracionPage },
     { path: '/configuraciones-combustible', label: 'Configuración de combustible', section: 'Configuración', Component: ConfiguracionesCombustiblePage },
-    { path: '/configuraciones-peaje-trayecto', label: 'Peajes por trayecto', section: 'Configuración', Component: ConfiguracionesPeajePage },
+    { path: '/configuraciones-peaje-trayecto', label: 'Historial de peajes', section: 'Consultas e informes', Component: ConfiguracionesPeajePage },
     { path: '/feriados', label: 'Feriados', section: 'Configuración', Component: FeriadosPage },
     { path: '/planes-mantenimiento', label: 'Planes de mantenimiento', section: 'Operaciones', Component: PlanesMantenimientoPage },
     { path: '/abastecimientos-combustible', label: 'Abastecimientos de combustible', section: 'Operaciones', Component: AbastecimientosPage },
     { path: '/remuneraciones-chofer', label: 'Remuneraciones de choferes', section: 'Consultas e informes', Component: RemuneracionesPage },
-    { path: '/recepciones-compra', label: 'Recepciones de compra', section: 'Inventario', Component: RecepcionesCompraPage },
-    { path: '/inventario', label: 'Inventario', section: 'Inventario', Component: InventarioPage },
     { path: '/informes', label: 'Resumen', Component: ResumenPage },
     { path: '/produccion', label: 'Producción por vehículos y terminales', section: 'Consultas e informes', Component: ProduccionPage },
     { path: '/consulta-viajes', label: 'Consulta de viajes', section: 'Consultas e informes', Component: ConsultaViajesPage },

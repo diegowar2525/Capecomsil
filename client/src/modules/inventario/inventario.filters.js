@@ -1,3 +1,3 @@
 import { seleccion, rangoImporte } from '../../domain/filtrosOperativos.js';
 
-export const filters = [seleccion('nombre','Producto'), seleccion('unidad_medida','Unidad'), ...rangoImporte('stock_actual','Existencias'), ...rangoImporte('stock_minimo','Stock mínimo')];
+export const filters = [{ name: 'situacion_stock', label: 'Stock', type: 'select', matches: (row, selected) => selected === 'CON_EXISTENCIAS' ? Number(row.stock_actual) > 0 : row.situacion_stock === selected, options: [{value:'CON_EXISTENCIAS',label:'Con existencias'},{value:'SIN_STOCK',label:'Sin stock'},{value:'BAJO',label:'Stock bajo'},{value:'SUFICIENTE',label:'Stock suficiente'}] }, seleccion('nombre','Producto'), seleccion('unidad_medida','Unidad'), ...rangoImporte('stock_actual','Existencias'), ...rangoImporte('stock_minimo','Stock mínimo')];

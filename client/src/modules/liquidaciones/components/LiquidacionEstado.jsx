@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { FileText, ClipboardCheck, CircleCheck, CircleSlash } from 'lucide-react';
 const nombres = { BORRADOR: 'Borrador', PREPARADA: 'Preparada', CONFIRMADA: 'Confirmada', ANULADA: 'Anulada' };
 const descripciones = {
@@ -36,7 +37,7 @@ export function LiquidacionEstadoDetalle({ registro }) {
     const fecha = value => value ? new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
     return <>
         <h3>{nombres[registro.estado]}</h3>
-        <p className="liquidacion-estado-descripcion">{descripciones[registro.estado]}</p>
+        <NotasDetalle items={[<>{descripciones[registro.estado]}</>]} />
         <LiquidacionProgreso registro={registro} />
         <dl className="liquidacion-confirmacion">
             {[['Creación', registro.fecha_generacion], ['Preparación', registro.fecha_envio], ['Confirmación', registro.fecha_confirmacion], ['Anulación', registro.fecha_anulacion]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{fecha(value)}</dd></div>)}
@@ -45,7 +46,7 @@ export function LiquidacionEstadoDetalle({ registro }) {
             {registro.historial?.length ? <ol>{registro.historial.map(item => <li key={item.id_historial}>
                 <strong>{nombres[item.estado_anterior]} → {nombres[item.estado_nuevo]}</strong>
                 <span>{fecha(item.fecha)}{item.usuario ? ` · ${item.usuario}` : ''}</span>
-            </li>)}</ol> : <p>No hay transiciones registradas en el historial.</p>}
+            </li>)}</ol> : <NotasDetalle texto="No hay transiciones registradas en el historial." />}
         </details>
     </>;
 }

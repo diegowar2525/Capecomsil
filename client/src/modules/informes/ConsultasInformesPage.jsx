@@ -1,9 +1,6 @@
 import { totalesConsulta } from './domain/consulta-totales.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
-import {
-    InformeImpresion,
-    TablaInforme
-} from '../../components/InformeImpresion/InformeImpresion.jsx';
+import { ConsultaImpresion } from '../../components/InformeImpresion/ConsultaImpresion.jsx';
 import { actions } from './informes.actions.js';
 import { crearConsultaInforme } from './services/informes.api.js';
 import { formatearColumnaInforme } from './domain/consulta-formatos.js';
@@ -34,7 +31,6 @@ function buildDefinition(id) {
     const spec = specifications[id];
     const columns = action.tables[0].columns.map(formatearColumnaInforme);
     function ImpresionConsulta({ params, options, data, loading, error }) {
-        const generatedAt = new Date().toLocaleString('sv-SE', { timeZone: 'America/Guayaquil' });
         const criteria = `Del ${params.fecha_desde} al ${params.fecha_hasta}`;
         const placa =
             options?.id_vehiculo?.find((item) => String(item.value) === String(params.id_vehiculo))
@@ -48,23 +44,16 @@ function buildDefinition(id) {
               ? `Chofer ${chofer ?? 'no disponible'}`
               : 'General';
         return (
-            <InformeImpresion
-                title={`${spec.title} - ${alcance}`}
+            <ConsultaImpresion
+                title={spec.title}
                 subtitle={criteria}
-                generatedAt={generatedAt}
+                criteria={alcance}
+                note={spec.subtitle}
+                columns={columns}
+                rows={data}
+                totals={totalesConsulta(id, data)}
                 disabled={loading || Boolean(error)}
-            >
-                <p className="resumen-nota">
-                    {spec.subtitle} · {data.length} registros.{' '}
-                    {params.id_vehiculo
-                        ? `Vehículo: ${data[0]?.placa ?? 'Sin resultados para el vehículo seleccionado'}.`
-                        : ''}
-                    {params.id_chofer
-                        ? `Chofer: ${data[0]?.nombre ?? 'Sin resultados para el chofer seleccionado'}.`
-                        : ''}
-                </p>
-                <TablaInforme columns={columns} rows={data} totals={totalesConsulta(id, data)} />
-            </InformeImpresion>
+            />
         );
     }
     return {

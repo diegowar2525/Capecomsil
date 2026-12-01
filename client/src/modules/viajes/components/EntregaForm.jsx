@@ -109,6 +109,7 @@ export function EntregaForm({
                                     name={`galones-${producto.key}`}
                                     label="Galones"
                                     type="number"
+                                    numeric={{ unit: 'gal', decimals: 2 }}
                                     min="0.01"
                                     step="0.01"
                                     required

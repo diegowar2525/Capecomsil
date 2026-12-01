@@ -29,6 +29,7 @@ export const relatedAction = {
         },
         {
             "key": "fecha_corte",
+            "type": "datetime-local",
             "label": "Corte"
         },
         {

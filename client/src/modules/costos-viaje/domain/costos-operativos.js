@@ -66,3 +66,10 @@ export function prepararResolucion(action, values, fields, rows, puedePagar) {
         }))
     };
 }
+
+export function seleccionCostos(rows, seleccion) {
+    const disponibles = rows.filter(row => row.situacion === 'PENDIENTE_RESOLVER');
+    const claves = new Set(seleccion);
+    const seleccionados = disponibles.filter(row => claves.has(row.clave));
+    return { disponibles, seleccionados, totalEstimado: sumar(seleccionados, 'estimado') };
+}

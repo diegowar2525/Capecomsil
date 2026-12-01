@@ -1,29 +1,30 @@
+import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 export const dinero = value => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(value ?? 0));
 export const fecha = value => value ? value.slice(0, 10).split('-').reverse().join('/') : 'Sin vencimiento';
 export const mesActual = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
 export const nombreMes = mes => new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T12:00:00Z`));
-export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: dinero }];
+export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
 export const columnasClientes = [
     { key: 'empresa', label: 'Empresa' }, { key: 'cantidad_facturas', label: 'Facturas', numeric: true },
-    { key: 'cobrado', label: 'Abonado a estas facturas', numeric: true, format: dinero },
-    { key: 'saldo', label: 'Saldo pendiente', numeric: true, format: dinero },
-    { key: 'vencido', label: 'Vencido', numeric: true, format: dinero }
+    { key: 'cobrado', label: 'Abonado a estas facturas', numeric: true, format: ingresoVisual },
+    { key: 'saldo', label: 'Saldo pendiente', numeric: true, format: pendienteVisual },
+    { key: 'vencido', label: 'Vencido', numeric: true, format: pendienteVisual }
 ];
 export const columnasFacturas = [
     { key: 'numero_factura', label: 'Factura' }, { key: 'fecha_emision', label: 'Emisión', format: fecha },
     { key: 'fecha_vencimiento', label: 'Vencimiento', format: fecha },
-    { key: 'valor_neto', label: 'Neto cobrable', numeric: true, format: dinero },
-    { key: 'cobrado', label: 'Abonado', numeric: true, format: dinero },
-    { key: 'saldo', label: 'Pendiente', numeric: true, format: dinero }
+    { key: 'valor_neto', label: 'Neto cobrable', numeric: true, format: ingresoVisual },
+    { key: 'cobrado', label: 'Abonado', numeric: true, format: ingresoVisual },
+    { key: 'saldo', label: 'Pendiente', numeric: true, format: pendienteVisual }
 ];
 export const movimientos = data => [
-    { concepto: 'Cobros de clientes', importe: data.cobros },
-    { concepto: 'Gastos pagados (incluye mantenimiento sin factura)', importe: data.gastos_pagados },
+    { concepto: 'Dinero cobrado a clientes', importe: data.cobros },
+    { concepto: 'Gastos pagados', importe: data.gastos_pagados },
     { concepto: 'Pagos a proveedores', importe: data.pagos_proveedores },
-    { concepto: 'Total desembolsado', importe: data.desembolsos },
-    { concepto: 'Cobros menos desembolsos registrados', importe: data.flujo_registrado }
+    { concepto: 'Total de salidas de dinero', importe: data.desembolsos },
+    { concepto: 'Diferencia entre cobros y pagos', importe: data.flujo_registrado }
 ];
-export const criterioMensual = 'Ingresos por transporte de viajes no anulados, según su fecha de inicio. Costos regularizados por fecha de factura y gastos adicionales por fecha del desembolso; remuneraciones por día calculado; mantenimientos por fecha de inicio. Los estimados de viáticos, combustible y peajes no se descuentan: si no cuentan con un registro real, se registran como $0. El resultado no representa el saldo bancario.';
+export const criterioMensual = 'Ingresos por transporte de viajes no anulados, según su fecha de inicio. Costos regularizados por fecha de factura y gastos adicionales por fecha del desembolso; Remuneraciones por día calculado; Mantenimientos por fecha de inicio. Los estimados de viáticos, combustible y peajes no se descuentan: si no cuentan con un registro real, se registran como $0. El resultado no representa el saldo bancario.';
 
 export function mesesPeriodo(desde, hasta) {
     const patron = /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/;
@@ -43,4 +44,13 @@ export const camposTotales = ['ingresos_viajes', 'total_costos', 'resultado', 'c
 export function totalesPeriodo(meses) {
     return Object.fromEntries(camposTotales.map(key => [key, meses.reduce((sum, mes) =>
         sum + Math.round(Number(mes[key] ?? 0) * 100), 0) / 100]));
+}
+
+export function explicacionMovimientos(data) {
+    const diferencia = Math.round(Number(data.flujo_registrado ?? 0) * 100) / 100;
+    const periodo = data.mes ? nombreMes(data.mes).split(' de ')[0] : 'este período';
+    if (diferencia < 0) return `Se pagaron ${dinero(Math.abs(diferencia))} más de lo que se cobró en ${periodo}.`;
+    if (diferencia > 0) return `Se cobraron ${dinero(diferencia)} más de lo que se pagó en ${periodo}.`;
+    if (Number(data.cobros) === 0 && Number(data.desembolsos) === 0) return `En ${periodo} no hay cobros ni pagos registrados.`;
+    return `En ${periodo} se cobró lo mismo que se pagó.`;
 }

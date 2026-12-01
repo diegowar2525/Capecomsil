@@ -155,6 +155,10 @@ export const actions = [
     },
     {
         "id": "receive",
+        icon: 'plus',
+        placement: 'row',
+        panel: true,
+        initial: registro => ({ numero_factura: registro.numero_factura }),
         "label": "Registrar recepción",
         "fields": [
             {

@@ -6,14 +6,6 @@ export const fields = [
         "required": true
     },
     {
-        "name": "id_tipo_gasto",
-        "label": "Tipo de gasto adicional",
-        "type": "select",
-        "source": "id_tipo_gasto",
-        "required": true,
-        "maxLength": 100
-    },
-    {
         "name": "monto",
         "label": "Monto desembolsado",
         "type": "number",
@@ -46,7 +38,7 @@ export const fields = [
         "name": "descripcion",
         "label": "Descripción",
         "type": "textarea",
-        "required": false
+        "required": true
     },
     {
         "name": "observacion",

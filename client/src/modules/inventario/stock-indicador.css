@@ -1,0 +1,4 @@
+.inventario-stock { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.inventario-stock__alerta { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.inventario-stock__alerta--agotado { color: #b91c1c; background: #fee2e2; }
+.inventario-stock__alerta--bajo { color: #9a3412; background: #ffedd5; }

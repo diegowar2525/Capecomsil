@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resumirCostos, presentarCosto } from '../src/modules/costos-viaje/domain/costos-operativos.js';
-import { columns } from '../src/modules/costos-viaje/costos-operativos.columns.js';
+import { resumirCostos, presentarCosto, seleccionCostos } from '../src/modules/costos-viaje/domain/costos-operativos.js';
+import { columns, combustibleColumns } from '../src/modules/costos-viaje/costos-operativos.columns.js';
 
 test('Costos: el total real conserva cero y no convierte pendientes en diferencias conocidas', () => {
     const data = { rows: [
@@ -28,4 +28,32 @@ test('Costos: pantalla e impresión comparten estados automáticos y los totales
     }
     const { totals } = resumirCostos({ rows: [{ estimado: '10.10', importe_real: '12.20' }, { estimado: '5.20', importe_real: '4.10' }] });
     assert.deepEqual(totals, { estimado: 15.3, importe_real: 16.3, diferencia: 1 });
+});
+
+test('Selección conjunta solo incluye pendientes visibles y suma sin errores de centavos', () => {
+    const rows = [
+        { clave: 'a', situacion: 'PENDIENTE_RESOLVER', estimado: '12.10' },
+        { clave: 'b', situacion: 'PENDIENTE_RESOLVER', estimado: '2.20' },
+        { clave: 'c', situacion: 'PAGADO', estimado: '80' },
+        { clave: 'd', situacion: 'AUTOMATICO', estimado: '30' }
+    ];
+    const selection = seleccionCostos(rows, ['a', 'b', 'b', 'c', 'd', 'oculto']);
+    assert.deepEqual(selection.seleccionados.map(r => r.clave), ['a', 'b']);
+    assert.equal(selection.totalEstimado, 14.3);
+    assert.equal(seleccionCostos(rows, []).totalEstimado, 0);
+    assert.deepEqual(seleccionCostos([], ['a']).seleccionados, []);
+});
+
+test('Diferencias de costos y combustible comparten signos y tonos en filas y totales', () => {
+    for (const collection of [columns, combustibleColumns]) {
+        const column = collection.find(c => c.key === 'diferencia');
+        for (const [value, tone, sign] of [[12, 'exceso', '+'], [-12, 'menor', '−'], [0, 'neutra', ''], [-0.00001, 'neutra', '']]) {
+            const result = column.format(value);
+            assert.ok(result.props.className.endsWith('--' + tone));
+            if (sign) assert.ok(result.props.children.startsWith(sign));
+            else assert.doesNotMatch(result.props.children, /^[+−-]/);
+            if (column.render) assert.deepEqual(column.render({ diferencia: value }), result);
+        }
+        assert.equal(column.format(null), '—');
+    }
 });

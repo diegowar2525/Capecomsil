@@ -6,7 +6,7 @@ export const columns = [
     },
     { 
         key: 'nombre_empresa', 
-        label: 'Empresa',
+        label: 'Empresa dueña',
         table: true
     },
     {

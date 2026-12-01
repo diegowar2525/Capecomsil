@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { fields } from '../facturacion.fields.js';
 import '../../../styles/modules/liquidaciones.css';
@@ -19,8 +20,8 @@ export function FacturaClienteForm({ form, catalogos, saving }) {
         <section className="selector-entregas" aria-label="Liquidaciones confirmadas">
             <header className="selector-entregas__header"><h3>Liquidaciones confirmadas</h3>
                 <span>{elegidas.length} seleccionadas</span></header>
-            {!form.values.id_empresa ? <p>Selecciona la empresa para ver sus liquidaciones disponibles.</p>
-                : !disponibles.length ? <p>No hay liquidaciones confirmadas disponibles para esta empresa.</p>
+            {!form.values.id_empresa ? <NotasDetalle texto="Selecciona la empresa para ver sus liquidaciones disponibles." />
+                : !disponibles.length ? <NotasDetalle texto="No hay liquidaciones confirmadas disponibles para esta empresa." />
                 : <>
                     <div className="selector-entregas__acciones">
                         <button type="button" className="btn btn-outline" disabled={saving} onClick={() => set(disponibles.map(o => o.value))}>Seleccionar todas</button>

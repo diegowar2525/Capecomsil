@@ -1,3 +1,4 @@
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { useOpcionesDependientes } from '../../../hooks/useOpcionesDependientes.js';
 import { fields, recargosField } from '../liquidaciones.fields.js';
@@ -23,7 +24,7 @@ export function LiquidacionForm({ form, registro, catalogos, action, saving }) {
         {manual && <SelectorEntregas entregas={state.data} seleccion={form.values.id_detalles_viaje ?? []}
             onChange={value => form.change({ target: { name: 'id_detalles_viaje', value } })}
             disabled={saving} loading={state.loading} error={state.error} ready={Boolean(key)} />}
-        <p className="resumen-nota">La retención es del 1% del transporte si la gasolinera es agente de retención. Los recargos no llevan retención.</p>
+        <NotasDetalle texto="La retención es del 1% del transporte si la gasolinera es agente de retención. Los recargos no llevan retención." />
         <CatalogoForm fields={[recargosField]} values={form.values} change={change} saving={saving} catalogos={catalogos} />
     </>;
 }
