@@ -1,3 +1,5 @@
+import { NumericInput } from '../NumericInput/NumericInput.jsx';
+import { numericOptions } from '../NumericInput/numeric.js';
 import { useId } from 'react';
 import { opcionesFiltro } from '../../domain/catalogoFiltros.js';
 
@@ -5,7 +7,13 @@ function FilterField({ filter, data, state, id }) {
     return (
         <label className="form-group" htmlFor={id}>
             <span className="form-label">{filter.label}</span>
-            {['text', 'number', 'date'].includes(filter.type) ? (
+            {filter.type === 'number' ? (
+                <NumericInput id={id} name={filter.name}
+                    {...numericOptions({ ...filter, step: filter.step ?? 'any' })}
+                    min={filter.min} max={filter.max} step={filter.step ?? 'any'}
+                    value={state.values[filter.name] ?? ''}
+                    onChange={event => state.change(filter.name, event.target.value)} />
+            ) : ['text', 'date'].includes(filter.type) ? (
                 <input
                     id={id}
                     type={filter.type}

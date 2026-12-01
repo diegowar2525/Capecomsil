@@ -1,4 +1,4 @@
-.record-actions {
+.data-table .record-actions {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -96,10 +96,19 @@
     }
 }
 /* Resolver y resolución completada. */
-.record-action-resolver {
+.record-action-resolver, .record-action-reverse {
     --action-color: var(--icon-resolve);
     --action-hover-color: var(--icon-resolve-hover);
     --action-hover-bg: var(--icon-resolve-hover-bg);
+}
+.record-action-adjust, .record-action-receive {
+    --action-color: var(--status-success-text);
+    --action-hover-color: #166534;
+    --action-hover-bg: var(--status-success-bg);
+}
+.record-actions-menu-item.record-action-adjust:not(:disabled) svg,
+.record-actions-menu-item.record-action-receive:not(:disabled) svg {
+    color: var(--status-success-text);
 }
 .record-action-resuelto {
     --action-color: var(--icon-resolved);

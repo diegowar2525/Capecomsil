@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseNumeric, numericError, formatNumeric, numericOptions } from '../src/components/NumericInput/numeric.js';
+
+test('accepts decimal separators and validates pasted grouping', () => {
+    for (const [input, expected] of [['', ''], ['0', '0'], ['12,50', '12.50'], ['12.50', '12.50'], ['$ 1.250,50', '1250.50'], ['1,250.50', '1250.50'], ['1.234', '1.234']]) assert.equal(parseNumeric(input), expected);
+    for (const input of ['1.25,50', '1,2,3', 'abc', '1e3', '12 gal']) assert.equal(parseNumeric(input), null);
+});
+test('preserves precision and distinguishes blank from zero', () => {
+    assert.equal(formatNumeric('', 2, true), '');
+    assert.equal(formatNumeric('0', 2, true), '0,00');
+    assert.equal(formatNumeric('1250.50', 2, true), '1.250,50');
+    assert.equal(formatNumeric('10.1234', 4, false), '10,1234');
+    assert.equal(numericError('10.1234', { decimals: 4 }), '');
+    assert.ok(numericError('10.1234', { decimals: 2 }));
+    assert.ok(numericError('', { required: true }));
+    assert.equal(numericError('0', { required: true, min: 0 }), '');
+    assert.ok(numericError('101', { max: 100 }));
+    assert.ok(numericError('-1', { min: 0 }));
+    assert.ok(numericError('1.25', { step: 0.5 }));
+});
+
+test('shared settings preserve module precision, units and integer identifiers', () => {
+    for (const name of ['monto', 'importe', 'importe_0', 'precio_unitario', 'valor_por_galon', 'descuento', 'adicional_dia_especial']) assert.equal(numericOptions({ name }).money, true);
+    for (const [name, step, decimals, unit] of [
+        ['consumo_galones_km', 1e-6, 6, 'gal/km'],
+        ['valor_por_galon', .0001, 4, undefined],
+        ['porcentaje_impuesto', .0001, 4, '%'],
+        ['intervalo_km', .01, 2, 'km'],
+        ['capacidad_transporte', .01, 2, 'gal'],
+        ['cantidad', .01, 2, undefined],
+        ['anio', 1, 0, undefined]
+    ]) {
+        const options = numericOptions({ name, step });
+        assert.equal(options.decimals, decimals);
+        assert.equal(options.unit, unit);
+    }
+    assert.equal(numericOptions({ name: 'anio_min', step: 'any' }).decimals, 0);
+    assert.equal(formatNumeric('2026', 0, false, false), '2026');
+    assert.equal(formatNumeric('12.123456', 20, true), '12,123456');
+    assert.equal(numericOptions({name: 'cantidad', numeric: {unit: 'kg', decimals: 3}}).unit, 'kg');
+    assert.equal(numericError('-3', {step: .01, decimals: 2}), '');
+});

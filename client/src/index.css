@@ -22,6 +22,9 @@
 @import './styles/components/foto-miniatura.css';
 @import './styles/components/catalogo-detalle.css';
 @import './styles/components/informe-impresion.css';
+@import './styles/components/back-button.css';
+@import './styles/components/confirmacion-eliminar.css';
+@import './styles/components/numeric-input.css';
 
 /* Modules */
 @import './styles/modules/dashboard.css';

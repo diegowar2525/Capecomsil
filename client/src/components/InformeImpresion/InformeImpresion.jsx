@@ -4,12 +4,14 @@ import { Printer } from 'lucide-react';
 import logo from '../../assets/brand/capecomsil.png';
 import icono from '../../assets/brand/icono.jpeg';
 
-export function TablaInforme({ columns, rows, totals, empty = 'No hay registros para este período.' }) {
-    return <div className="informe-tabla-scroll"><table className="informe-tabla">
+export function TablaInforme({ columns, rows, totals, fillHeight = false, empty = 'No hay registros para este período.' }) {
+    return <div className={`informe-tabla-scroll${fillHeight ? ' informe-tabla-rellena' : ''}`}><table className="informe-tabla">
         <thead><tr>{columns.map(column => <th key={column.key} scope="col" className={column.numeric ? 'importe' : ''}>{column.label}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((row, index) => <tr key={row.id_factura ?? row.id_gasolinera ?? index}>
             {columns.map(column => <td key={column.key} className={column.numeric ? 'importe' : ''}>{column.format ? column.format(row[column.key], row) : row[column.key] ?? '—'}</td>)}
-        </tr>) : <tr><td colSpan={columns.length}>{empty}</td></tr>}</tbody>
+        </tr>) : <tr><td colSpan={columns.length}>{empty}</td></tr>}
+            {fillHeight && <tr className="informe-tabla-espacio" aria-hidden="true"><td colSpan={columns.length} /></tr>}
+        </tbody>
         {totals && <tfoot className="reporte-totales"><tr>{columns.map((column, index) => <td key={column.key} className={column.numeric ? 'importe' : ''}>
             {index === 0 ? 'Total' : totals[column.key] != null ? (column.format ? column.format(totals[column.key], totals) : totals[column.key]) : '—'}
         </td>)}</tr></tfoot>}
@@ -18,7 +20,7 @@ export function TablaInforme({ columns, rows, totals, empty = 'No hay registros 
 
 // El portal evita imprimir el menú, modales o solo la página visible de una tabla.
 // Se imprime el conjunto completo cargado para el informe seleccionado.
-export function InformeImpresion({ title, subtitle, generatedAt, children, disabled = false, autoPrint = false, onPrinted, heading = 'INFORME DE GESTIÓN', footer = 'Documento de consulta interna · Fin del informe' }) {
+export function InformeImpresion({ title, subtitle, generatedAt, children, disabled = false, orientation = 'portrait', inlineHeading = false, autoPrint = false, onPrinted, heading = 'INFORME DE GESTIÓN', footer = 'Documento de consulta interna · Fin del informe' }) {
     const [printing, setPrinting] = useState(false);
     const [error, setError] = useState('');
     const automaticStarted = useRef(false);
@@ -53,10 +55,10 @@ export function InformeImpresion({ title, subtitle, generatedAt, children, disab
             <Printer size={18} aria-hidden="true" />{printing ? 'Preparando…' : 'Imprimir / PDF'}
         </button>}
         {error && <p role="alert">{error}</p>}
-        {!disabled && createPortal(<article className="informe-impresion" aria-hidden="true">
+        {!disabled && createPortal(<article className={`informe-impresion${orientation === 'landscape' ? ' informe-impresion-horizontal' : ''}`} aria-hidden="true">
             <header className="informe-membrete"><img src={logo} alt="Capecomsil S.A. — Transporte de combustible" />
                 <div><span>{heading}</span><p>Valores expresados en USD</p></div></header>
-            <div className="informe-titulo"><h1>{title}</h1><p>{subtitle}</p>
+            <div className={`informe-titulo${inlineHeading ? ' informe-titulo-linea' : ''}`}><h1>{title}</h1><p>{subtitle}</p>
                 <small>Emitido: {(generatedAt ?? '').replace('T', ' · ')} · Ecuador</small></div>
             {children}
             <footer className="informe-pie"><img src={icono} alt="" /><span>Capecomsil S.A. · {footer}</span></footer>

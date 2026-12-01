@@ -44,6 +44,7 @@ export function accionesDeFila(actions, row, permisos = []) {
         acciones.find(action => action.id === 'detail'),
         acciones.find(action => action.id === 'edit'),
         acciones.find(action => action.id === 'print'),
+        ...acciones.filter(action => action.placement === 'row'),
         accionDestructiva
     ].filter(Boolean);
 }

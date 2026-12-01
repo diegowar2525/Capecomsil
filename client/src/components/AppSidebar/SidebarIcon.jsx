@@ -1,26 +1,26 @@
 import {
-    MapPin, Map, Tags, Truck, ContactRound, Fuel, Warehouse, Droplets,
+    MapPin, Truck, ContactRound, Fuel, Warehouse, Droplets, Building2, MapPinned,
     Handshake, Route, Shapes, Package, Calculator, ClipboardCheck, Wrench,
     CalendarCheck, Receipt, Wallet, FileText, CreditCard, Banknote, Settings2,
-    SlidersHorizontal, Gauge, Utensils, CircleDollarSign, CalendarDays,
-    PackageCheck, Boxes, ChartNoAxesCombined, ChevronRight
+    Gauge, Utensils, CircleDollarSign, CalendarDays, Coins,
+    Boxes, ChartNoAxesCombined, ChevronRight
 } from 'lucide-react';
 
 const icons = {
     '/produccion': ChartNoAxesCombined, '/resumen': ChartNoAxesCombined, '/consulta-viajes': Route, '/consulta-viaticos': Utensils, '/consulta-combustible': Gauge,
-    '/empresas': Map, '/ciudades': MapPin, '/provincias': Map, '/tipos-gasto': Tags,
+    '/empresas': Building2, '/ciudades': MapPin, '/provincias': MapPinned,
     '/vehiculos': Truck, '/choferes': ContactRound, '/gasolineras': Fuel,
     '/terminales': Warehouse, '/productos': Droplets, '/proveedores': Handshake,
-    '/trayectos': Route, '/categorias-producto': Shapes, '/productos-inventario': Package,
+    '/trayectos': Coins, '/categorias-producto': Shapes, '/productos-inventario': Package,
     '/viajes': Route, '/costos-viaje': Calculator, '/liquidaciones': ClipboardCheck,
     '/mantenimiento': Wrench, '/planes-mantenimiento': CalendarCheck,
     '/abastecimientos-combustible': Fuel, '/facturacion': Receipt, '/pagos': Wallet,
     '/facturas-proveedores': FileText, '/pagos-proveedores': CreditCard,
     '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
-    '/tarifas': Calculator, '/tarifas-capacidad': Gauge, '/modalidades-tarifa': SlidersHorizontal,
+    '/tarifas': Calculator, '/tarifas-capacidad': Gauge,
     '/configuraciones-viatico': Utensils, '/configuraciones-remuneracion': CircleDollarSign,
     '/configuraciones-combustible': Settings2, '/configuraciones-peaje-trayecto': Receipt,
-    '/feriados': CalendarDays, '/recepciones-compra': PackageCheck,
+    '/feriados': CalendarDays,
     '/inventario': Boxes, '/informes': ChartNoAxesCombined
 };
 

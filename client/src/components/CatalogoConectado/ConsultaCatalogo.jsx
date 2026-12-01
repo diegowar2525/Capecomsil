@@ -1,3 +1,4 @@
+import { periodoDesdeHash } from '../../domain/atajosResumen.js';
 import { useEffect, useMemo, useState } from 'react';
 import { CatalogoConectado } from './CatalogoConectado.jsx';
 import { CatalogoForm } from './CatalogoForm.jsx';
@@ -48,7 +49,11 @@ function Resultado({ definition, params, toolbar, options }) {
     );
 }
 export function ConsultaCatalogo({ definition, fields }) {
-    const [params, setParams] = useState(null);
+    const [initialValues] = useState(() => {
+        const periodo = periodoDesdeHash();
+        return { ...valoresIniciales(fields), ...(periodo ? { fecha_desde: periodo.fecha_desde, fecha_hasta: periodo.fecha_hasta } : {}) };
+    });
+    const [params, setParams] = useState(() => periodoDesdeHash() ? prepararCampos(fields, initialValues) : null);
     const [options, setOptions] = useState({});
     const [error, setError] = useState('');
     useEffect(() => {
@@ -62,7 +67,7 @@ export function ConsultaCatalogo({ definition, fields }) {
         return () => abort.abort();
     }, [definition.api]);
     const form = useForm({
-        initialValues: valoresIniciales(fields),
+        initialValues,
         prepare: (values) => prepararCampos(fields, values),
         onSubmit: async (values) => setParams(values)
     });

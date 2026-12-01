@@ -14,8 +14,6 @@ export const crudActions = [
     {
         id: 'delete',
         label: 'Eliminar',
-        icon: 'trash',
-        message:
-            'Se solicitará eliminar este registro. El servidor comprobará si tiene dependencias.'
+        icon: 'trash'
     }
 ];

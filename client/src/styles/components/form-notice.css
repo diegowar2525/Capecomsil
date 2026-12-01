@@ -1,21 +1,26 @@
-.form-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+.form-notice,
+.notas-detalle,
+p[role="alert"] {
   padding: 12px 14px;
   border: 1px solid var(--status-info-border);
   border-radius: var(--radius-md);
   background: var(--status-info-bg);
   color: var(--status-info-text);
-  font-size: 0.875rem;
+  font-size: .875rem;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
+
+.form-notice { display: flex; align-items: flex-start; gap: 10px; }
+p[role="alert"] { margin-block: 12px; }
 
 .form-notice svg {
   flex-shrink: 0;
 }
 
-.form-notice-error {
+.form-notice-error,
+.notas-detalle[role="alert"],
+p[role="alert"] {
   border-color: var(--status-danger-border);
   background: var(--status-danger-bg);
   color: var(--status-danger-text);

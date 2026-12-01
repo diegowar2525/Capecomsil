@@ -41,29 +41,30 @@
   padding: 16px;
   border-radius: var(--radius-lg);
 }
-.catalogo-form-panel {
+.catalogo-form-panel, .viaje-card {
   min-width: 0;
   border: 1px solid #ddddea;
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
 }
-.catalogo-form-panel-header {
+.catalogo-form-panel-header, .viaje-card-header {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
   padding: 14px 18px;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   border-bottom: 1px solid #e3daf5;
   background: #f0ebfc;
   color: #55318a;
 }
-.catalogo-form-panel-header h3 {
+.catalogo-form-panel-header h3, .viaje-card-header h3 {
   margin: 0;
   font-size: 1rem;
   font-weight: 650;
 }
-.catalogo-form-panel-header svg { flex-shrink: 0; }
-.catalogo-form-panel-body { min-width: 0; padding: 18px; }
+.catalogo-form-panel-header svg, .viaje-card-header > svg { flex-shrink: 0; }
+.catalogo-form-panel-body, .viaje-card-body { min-width: 0; padding: 18px; }
 .catalogo-form-panel-body .form-section,
 .catalogo-form-panel-body .form-item-card {
   background: var(--bg-subpanel);
@@ -71,7 +72,7 @@
 @media (max-width: 640px) {
   .catalogo-form-background { padding: 8px; }
   .catalogo-form-panel-header,
-  .catalogo-form-panel-body { padding: 12px; }
+  .catalogo-form-panel-body, .viaje-card-header, .viaje-card-body { padding: 12px; }
 }
 
 .form-group {
@@ -114,9 +115,21 @@
 
 .record-actions {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
 }
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.form-actions + .catalogo-detalle { margin-top: 24px; }
+.form-grid > :only-child { grid-column: 1 / -1; }
 
 .template-preview {
   margin: 16px 0;
@@ -148,21 +161,7 @@
   margin-top: 12px;
 }
 
-.record-detail {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
 
-.record-detail dt {
-  color: var(--text-secondary);
-  font-size: .8rem;
-}
-
-.record-detail dd {
-  margin: 4px 0 0;
-  overflow-wrap: anywhere;
-}
 
 
 /* Contenedor del checkbox: una columna normal */
@@ -200,8 +199,7 @@
 
 @media (max-width: 767px) {
 
-  .form-grid,
-  .record-detail {
+  .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -217,4 +215,14 @@
   .record-actions .btn {
     min-height: 44px;
   }
+}
+
+/* Los textos largos ocupan una fila completa en los formularios de catálogo. */
+.form-grid > .form-field-wrapper--wide {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+textarea.form-control {
+    min-height: 6rem;
+    resize: vertical;
 }

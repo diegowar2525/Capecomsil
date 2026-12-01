@@ -1,6 +1,7 @@
+import { BackButton } from '../BackButton/BackButton.jsx';
 import { useEffect, useId, useRef } from 'react';
 
-export function Modal({ isOpen, title, onClose, children, footer, className = '' }) {
+export function Modal({ isOpen, title, onClose, children, footer, onBack, backLabel, backDisabled = false, className = '' }) {
     const titleId = useId();
     const ref = useRef(null);
     const closeRef = useRef(onClose);
@@ -36,7 +37,10 @@ export function Modal({ isOpen, title, onClose, children, footer, className = ''
     return <div className="modal-overlay" onClick={onClose}>
         <div ref={ref} className={`modal-container ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
             tabIndex={-1} onClick={(event) => event.stopPropagation()}>
-            <div className="modal-header"><h2 id={titleId} className="modal-title">{title}</h2>
+            <div className="modal-header"><div className="modal-heading">
+                {onBack && <BackButton onClick={onBack} label={backLabel} disabled={backDisabled} />}
+                <h2 id={titleId} className="modal-title">{title}</h2>
+            </div>
                 <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Cerrar modal">✕</button>
             </div>
             <div className="modal-body">{children}</div>

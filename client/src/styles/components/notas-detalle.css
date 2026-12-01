@@ -1,0 +1,8 @@
+.notas-detalle { margin: .75rem 0; padding-left: 1.9rem; list-style: disc; }
+.notas-detalle li + li { margin-top: .25rem; }
+.notas-detalle li::marker { color: currentColor; }
+@media print {
+    .notas-detalle { background: none; border: 0; padding: 0 0 0 4mm; margin: 2mm 0; font-size: 8pt; }
+    .notas-detalle li { break-inside: avoid; }
+    .notas-detalle li + li { margin-top: .5mm; }
+}

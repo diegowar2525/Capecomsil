@@ -1,7 +1,9 @@
 import { useId, useState } from 'react';
+import { numericOptions } from '../NumericInput/numeric.js';
+import { NumericInput } from '../NumericInput/NumericInput.jsx';
 import { ejemploCampo } from '../../domain/ejemplosCampos.js';
 
-export function FormField({ name, label, type = 'text', options = [], searchable = false, ...props }) {
+export function FormField({ name, label, type = 'text', options = [], searchable = false, numeric, ...props }) {
     const id = useId();
     const [search, setSearch] = useState('');
     const normalizar = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -17,6 +19,8 @@ export function FormField({ name, label, type = 'text', options = [], searchable
                 </select>
                 {searchable && !visibles.length && <small role="status">No hay trayectos que coincidan.</small>}
             </>
+            ) : type === 'number' ? (
+                <NumericInput id={id} name={name} {...numericOptions({ name, step: props.step, numeric })} {...props} />
             ) : type === 'textarea' ? (
                 <textarea id={id} name={name} className="form-control" placeholder={ejemploCampo(name, type)} {...props} />
             ) : (

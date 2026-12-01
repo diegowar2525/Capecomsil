@@ -6,7 +6,10 @@ export function AccionDetalle({
     source,
     registro,
     catalogos,
-    extra
+    extra,
+    headerActions,
+    onSaved,
+    onBusy
 }) {
     return (
         <>
@@ -23,13 +26,16 @@ export function AccionDetalle({
                     }
                     registro={source}
                     rowKey={definition.rowKey}
+                    headerActions={headerActions}
+                    showHeader
                     catalogos={catalogos}
                 />
             )}
             {action.id === 'detail' &&
-                definition.renderDetailFooter?.({ registro: source })}
+                definition.renderDetailFooter?.({ registro: source, onSaved, onBusy })}
             {action.tables?.map((table) => (
                 <section key={table.name} className="catalogo-detalle-tabla">
+                    {table.Component ? <table.Component onSaved={onSaved} onBusy={onBusy} rows={extra?.[table.name] ?? registro?.[table.name] ?? []} /> : <>
                     <h3>{table.label}</h3>
                     <DataTable
                         columns={table.columns}
@@ -46,6 +52,7 @@ export function AccionDetalle({
                         }
                         rowKey={table.rowKey}
                     />
+                    </>}
                 </section>
             ))}
         </>

@@ -1,0 +1,45 @@
+.numeric-input {
+    position: relative;
+    min-width: 0;
+}
+
+.numeric-input .form-control {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.numeric-input--money .form-control {
+    padding-left: 32px;
+}
+
+.numeric-input--unit .form-control {
+    padding-right: 70px;
+}
+
+.numeric-input__prefix,
+.numeric-input__suffix {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    font-size: .875rem;
+    pointer-events: none;
+}
+
+.numeric-input__prefix {
+    left: 12px;
+}
+
+.numeric-input__suffix {
+    right: 12px;
+}
+
+.numeric-input .form-control[aria-invalid="true"] {
+    border-color: var(--status-danger-text);
+}
+
+.numeric-input__error {
+    color: var(--status-danger-text);
+}

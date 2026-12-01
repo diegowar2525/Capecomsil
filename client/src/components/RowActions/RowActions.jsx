@@ -1,17 +1,9 @@
 
 import { useState, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer, Eye, Pencil, Trash2, Ban, EllipsisVertical, ClipboardPenLine, CircleCheck } from 'lucide-react';
+import { EllipsisVertical } from 'lucide-react';
+import { actionIcons } from './actionIcons.js';
 
-const actionIcons = {
-    resolve: ClipboardPenLine,
-    resolved: CircleCheck,
-    printer: Printer,
-    eye: Eye,
-    pencil: Pencil,
-    trash: Trash2,
-    ban: Ban
-};
 
 export function RowActions({ actions, onAction }) {
     const [open, setOpen] = useState(false);

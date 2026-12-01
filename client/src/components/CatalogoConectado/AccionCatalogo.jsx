@@ -1,4 +1,9 @@
+import { NotasDetalle } from '../NotasDetalle/NotasDetalle.jsx';
+import { Trash2 } from 'lucide-react';
+import { ConfirmacionEliminar } from './ConfirmacionEliminar.jsx';
+import { actionIcons } from '../RowActions/actionIcons.js';
 import { useEffect, useId, useRef, useState } from 'react';
+import { accionesDeFila } from '../../domain/acciones.js';
 import { AccionDetalle } from './AccionDetalle.jsx';
 import { AccionesRelacionadas } from './AccionesRelacionadas.jsx';
 import { FotoSelector } from '../FotoSelector/FotoSelector.jsx';
@@ -26,7 +31,10 @@ export function AccionCatalogo({
     onClose,
     onSaved,
     embedded = false,
-    onBusy
+    onBusy,
+    onAction,
+    onBack,
+    backLabel
 }) {
     const { permisos } = useAuth();
     const formId = useId();
@@ -35,7 +43,9 @@ export function AccionCatalogo({
     const [foto, setFoto] = useState({ archivo: null, quitar: false });
     const savedId = useRef(id);
     const editable = action.id === 'create' || action.id === 'edit';
-    const source = definition.initial
+    const source = action.initial
+        ? action.initial(registro ?? {})
+        : definition.initial
         ? definition.initial(registro ?? {})
         : (registro ?? {});
     const fields = action.fields ?? (editable ? definition.fields : []);
@@ -108,6 +118,30 @@ export function AccionCatalogo({
                 variant={definition.fotoVariant}
             />
         ) : null;
+    const detailActions = action.id === 'detail' && onAction
+        ? (definition.detailActions?.(registro, permisos) ?? accionesDeFila(definition.actions ?? [], registro, permisos))
+            .filter(item => item.id !== 'detail')
+        : [];
+    const headerActions = detailActions.length > 0 ? (
+        <div className="catalogo-detalle__acciones" role="group" aria-label="Acciones del registro">
+            {detailActions.map(item => {
+                const Icon = actionIcons[item.icon];
+                return (
+                    <button
+                        key={item.id}
+                        type="button"
+                        className={`record-action-btn record-action-${item.id}`}
+                        disabled={busy || item.disabled}
+                        onClick={() => onAction(item, id, registro)}
+                        title={item.label}
+                        aria-label={item.label}
+                    >
+                        {Icon ? <Icon size={20} strokeWidth={1.8} aria-hidden="true" /> : item.label}
+                    </button>
+                );
+            })}
+        </div>
+    ) : null;
     const footer = (
         <>
             {!embedded && (
@@ -117,22 +151,23 @@ export function AccionCatalogo({
                     disabled={busy}
                     onClick={close}
                 >
-                    Cerrar
+                    {action.id === 'delete' ? 'Cancelar' : 'Cerrar'}
                 </button>
             )}
             {(!action.readOnly || action.query) && (
                 <button
                     type="submit"
                     form={formId}
-                    className="btn btn-primary"
+                    className={action.id === 'delete' ? 'btn btn-danger' : 'btn btn-primary'}
                     disabled={busy}
                 >
+                    {action.id === 'delete' && <Trash2 size={18} aria-hidden="true" />}
                     {form.saving
                         ? 'Procesando…'
                         : action.query
                           ? 'Consultar'
                           : action.id === 'delete'
-                            ? 'Eliminar registro'
+                            ? 'Eliminar'
                             : action.id === 'annul'
                               ? 'Anular registro'
                               : !editable
@@ -146,10 +181,10 @@ export function AccionCatalogo({
         <>
             {form.error && <p role="alert">{form.error}</p>}
             {directForm.error && <p role="alert">{directForm.error}</p>}
-            {action.message && <p>{action.message}</p>}
+            {action.readOnly && !action.query && action.message && <NotasDetalle texto={action.message} />}
             {definition.renderActionSummary?.({ action, registro: source })}
             {editable && definition.formMessage && (
-                <p>{definition.formMessage}</p>
+                <NotasDetalle texto={definition.formMessage} />
             )}
             {action.readOnly && !action.query ? (
                 <AccionDetalle
@@ -159,6 +194,9 @@ export function AccionCatalogo({
                     registro={registro}
                     catalogos={catalogos}
                     extra={extra}
+                    onBusy={setChildBusy}
+                    headerActions={headerActions}
+                    onSaved={onSaved}
                 />
             ) : editable && definition.Form ? (
                 <definition.Form
@@ -176,16 +214,11 @@ export function AccionCatalogo({
                     onSubmit={form.submit}
                     aria-busy={form.saving}
                 >
-                    <CatalogoPanel enabled={editable}>
+                    <CatalogoPanel enabled={editable || action.panel || (action.id !== 'delete' && !definition.renderActionForm)} title={editable ? 'Datos del registro' : action.label}>
+                        {action.id !== 'delete' && action.message && <NotasDetalle texto={action.message} />}
                         {!definition.renderForm && fotoSelector}
                         {action.id === 'delete' ? (
-                            <p>
-                                ¿Eliminar{' '}
-                                <strong>
-                                    {registro?.nombre ?? registro?.placa ?? id}
-                                </strong>
-                                ? Esta operación no se puede deshacer.
-                            </p>
+                            <ConfirmacionEliminar registro={registro} id={id} />
                         ) : !editable && definition.renderActionForm ? (
                             definition.renderActionForm({
                                 form,
@@ -221,26 +254,27 @@ export function AccionCatalogo({
                                 catalogos={catalogos}
                             />
                         )}
+                        {embedded && <div className="form-actions">{footer}</div>}
+                        {action.query && resultado && (
+                            <>
+                                <CatalogoDetalle
+                                    columns={action.columns ?? []}
+                                    fields={[]}
+                                    registro={resultado}
+                                />
+                                {action.tables?.map((table) => (
+                                    <section key={table.name} className="catalogo-detalle-tabla">
+                                        <h3>{table.label}</h3>
+                                        <DataTable
+                                            columns={table.columns}
+                                            data={resultado[table.name] ?? []}
+                                            rowKey={table.rowKey}
+                                        />
+                                    </section>
+                                ))}
+                            </>
+                        )}
                     </CatalogoPanel>
-                    {action.query && resultado && (
-                        <>
-                            <CatalogoDetalle
-                                columns={action.columns ?? []}
-                                fields={[]}
-                                registro={resultado}
-                            />
-                            {action.tables?.map((table) => (
-                                <section key={table.name}>
-                                    <h3>{table.label}</h3>
-                                    <DataTable
-                                        columns={table.columns}
-                                        data={resultado[table.name] ?? []}
-                                        rowKey={table.rowKey}
-                                    />
-                                </section>
-                            ))}
-                        </>
-                    )}
                 </form>
             )}
             <AccionesRelacionadas
@@ -267,15 +301,19 @@ export function AccionCatalogo({
     return embedded ? (
         <>
             {content}
-            <div className="record-actions">{footer}</div>
         </>
     ) : (
         <Modal
             isOpen
-            title={action.label}
+            title={action.id === 'delete' ? '¿Eliminar este registro?' : action.label}
             onClose={close}
+            onBack={onBack ? () => {
+                if (!busy) directForm.closeWhenIdle(() => form.closeWhenIdle(onBack));
+            } : undefined}
+            backLabel={backLabel}
+            backDisabled={busy}
             footer={footer}
-            className={definition.modalClassName}
+            className={action.id === 'delete' ? 'modal-eliminar' : definition.modalClassName}
         >
             {content}
         </Modal>

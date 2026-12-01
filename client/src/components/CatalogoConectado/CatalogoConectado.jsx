@@ -80,14 +80,14 @@ export function CatalogoConectado({ definition, controller }) {
                 }
                 : column
         ),
-        ...(actions.some((action) => !action.global && !action.parent && action.id !== 'detail')
+        ...(actions.some((action) => !action.global && !action.parent && (action.placement === 'row' || ['edit', 'resolve', 'resolver', 'delete', 'annul'].includes(action.id)))
             ? [
                 {
                     key: 'actions',
                     label: 'Acciones',
                     render: (row) => (
                         <RowActions
-                            actions={accionesDeFila(actions, row, permisos).filter(action => action.id !== 'detail')}
+                            actions={accionesDeFila(actions, row, permisos).filter(action => (action.placement === 'row' || ['edit', 'resolve', 'resolver', 'delete', 'annul'].includes(action.id)))}
                             onAction={(action) => open(action, row[rowKey])}
                         />
                     )
@@ -224,6 +224,12 @@ export function CatalogoConectado({ definition, controller }) {
                     actualizarRegistro={controller.actualizarRegistro}
                     onClose={() => setDialog(null)}
                     onSaved={saved}
+                    onBack={dialog.previous ? () => setDialog(dialog.previous) : undefined}
+                    backLabel="Volver al detalle"
+                    onAction={(action, id) => {
+                        setMessage('');
+                        setDialog({ action, id, previous: dialog });
+                    }}
                 />
             )}
         </section>

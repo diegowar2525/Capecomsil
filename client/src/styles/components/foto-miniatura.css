@@ -1,7 +1,7 @@
 .foto-miniatura {
     display: inline-flex;
-    width: 48px;
-    height: 48px;
+    width: 96px;
+    height: 96px;
     flex-shrink: 0;
     overflow: hidden;
     vertical-align: middle;
@@ -13,3 +13,10 @@
 .foto-miniatura img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .foto-miniatura--rostro img { object-fit: cover; }
 .foto-miniatura__vacia { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--text-muted); }
+
+@media (max-width: 767px) {
+    .foto-miniatura {
+        width: 48px;
+        height: 48px;
+    }
+}

@@ -17,6 +17,12 @@
   color: var(--text-inverse);
 }
 
+a.btn {
+  text-decoration: none;
+  white-space: normal;
+  text-align: center;
+}
+
 .btn-primary:hover {
   background-color: var(--accent-hover);
 }

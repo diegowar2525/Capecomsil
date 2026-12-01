@@ -24,7 +24,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                 .filter((field) => campoVisible(field, values))
                 .map((field) => {
                     const custom = renderField?.(field);
-                    if (custom) return <div key={field.name} className="form-field-wrapper">{custom}</div>;
+                    if (custom) return <div key={field.name} className={`form-field-wrapper${field.type === 'textarea' ? ' form-field-wrapper--wide' : ''}`}>{custom}</div>;
                     if (field.type === 'rows' || field.type === 'group')
                         return (
                             <fieldset key={field.name} className="form-section" disabled={saving}>
@@ -118,7 +118,9 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                             className={
                                 field.type === 'checkbox'
                                     ? 'form-checkbox-wrapper'
-                                    : 'form-field-wrapper'
+                                    : field.type === 'textarea'
+                                        ? 'form-field-wrapper form-field-wrapper--wide'
+                                        : 'form-field-wrapper'
                             }
                         >
                             <FormField

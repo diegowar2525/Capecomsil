@@ -45,3 +45,17 @@
 @media (prefers-reduced-motion: reduce) {
     .catalogo-related-action > .btn svg { transition: none; }
 }
+
+.catalogo-detalle__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+}
+.catalogo-detalle__acciones .record-action-btn { min-width: 44px; min-height: 44px; }
+@media (max-width: 540px) {
+    .catalogo-detalle__cabecera { flex-wrap: wrap; }
+    .catalogo-detalle__acciones { flex-basis: 100%; }
+}

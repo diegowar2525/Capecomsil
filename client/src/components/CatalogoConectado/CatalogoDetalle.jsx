@@ -11,9 +11,10 @@ const contacto = new Set([
     'representante_legal',
     'contacto'
 ]);
-const notas = new Set(['descripcion', 'observacion', 'observaciones', 'notas', 'motivo']);
+const notas = new Set(['descripcion', 'observacion', 'observaciones', 'notas', 'motivo', 'motivo_anulacion']);
 
 function mostrarValor(campo, registro, catalogos) {
+    if (campo.renderDetail) return campo.renderDetail(registro);
     const value = registro[campo.key];
     if (value === null || value === undefined || value === '')
         return <span className="detalle-sin-dato">Sin registrar</span>;
@@ -31,12 +32,17 @@ function mostrarValor(campo, registro, catalogos) {
         );
     }
     const options = campo.source ? catalogos[campo.source] : campo.options;
+    if (['date', 'datetime-local'].includes(campo.type)) {
+        // Preserve the calendar date and local time supplied by the API.
+        const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2}))?)?/);
+        if (match) return `${match[3]}/${match[2]}/${match[1]}${campo.type === 'datetime-local' && match[4] ? ` ${match[4]}${match[5] ? `:${match[5]}` : ''}` : ''}`;
+    }
     return (
         options?.find((option) => String(option.value) === String(value))?.label ?? String(value)
     );
 }
 
-export function CatalogoDetalle({ columns = [], fields = [], registro, rowKey, catalogos = {} }) {
+export function CatalogoDetalle({ columns = [], fields = [], registro, rowKey, showHeader = Boolean(rowKey), headerActions, catalogos = {} }) {
     const id = useId();
     const campos = [
         ...columns
@@ -52,18 +58,18 @@ export function CatalogoDetalle({ columns = [], fields = [], registro, rowKey, c
             .map((field) => ({ ...field, key: field.name }))
     ];
     const titulo =
-        rowKey &&
-        campos.find(
+        showHeader &&
+        (campos.find(
             (campo) =>
                 ['nombre', 'placa', 'numero_factura', 'codigo'].includes(campo.key) &&
                 registro[campo.key]
-        );
-    const identificador = rowKey && campos.find((campo) => campo.key === rowKey);
-    const estado = rowKey && campos.find((campo) => ['estado', 'activo'].includes(campo.key));
+        ) ?? campos.find(campo => !['estado', 'activo', 'situacion', 'imagen_url', rowKey].includes(campo.key) && registro[campo.key]));
+    const identificador = rowKey && (campos.find((campo) => campo.key === rowKey) ?? { key: rowKey, label: 'ID' });
+    const estado = showHeader && campos.find((campo) => ['estado', 'activo', 'situacion'].includes(campo.key));
     const foto = campos.find((campo) => campo.key === 'imagen_url');
     const datos = campos.filter(
         (campo) =>
-            !rowKey ||
+            !showHeader ||
             ![titulo?.key, identificador?.key, estado?.key, foto?.key].includes(campo.key)
     );
     const grupos = [
@@ -85,7 +91,7 @@ export function CatalogoDetalle({ columns = [], fields = [], registro, rowKey, c
     ].filter((grupo) => grupo.campos.length);
     return (
         <div className="catalogo-detalle">
-            {rowKey && (
+            {showHeader && (
                 <header className="catalogo-detalle__cabecera">
                     <div className="catalogo-detalle__imagen">
                         {foto ? (
@@ -100,7 +106,7 @@ export function CatalogoDetalle({ columns = [], fields = [], registro, rowKey, c
                     </div>
                     <div className="catalogo-detalle__identidad">
                         <p className="catalogo-detalle__etiqueta">{titulo?.label ?? 'Registro'}</p>
-                        <h3>{titulo ? registro[titulo.key] : 'Información del registro'}</h3>
+                        <h3>{titulo ? mostrarValor(titulo, registro, catalogos) : 'Información del registro'}</h3>
                         <div className="catalogo-detalle__meta">
                             {identificador && (
                                 <span className="catalogo-detalle__codigo">
@@ -110,6 +116,7 @@ export function CatalogoDetalle({ columns = [], fields = [], registro, rowKey, c
                             {estado && mostrarValor(estado, registro, catalogos)}
                         </div>
                     </div>
+                    {headerActions}
                 </header>
             )}
             {grupos.map(({ nombre, Icon, campos: items }, index) => (

@@ -92,3 +92,42 @@
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
   --sidebar-width: 260px;
 }
+
+:root {
+  /* Resumen e informes: colores compartidos por pantalla e impresión. */
+  --report-accent-border: #aa8ae8;
+  --report-border: #e0e5ef;
+  --report-cost-bg: #fff7ed;
+  --report-cost-border: #eab18a;
+  --report-cost-text: #9a3412;
+  --report-danger-bg: #fff1f2;
+  --report-danger-border: #e48a94;
+  --report-danger-text: #a61b29;
+  --report-document-bg: #f5f3ff;
+  --report-document-border: #b5a0e8;
+  --report-fuel-bg: #fffbeb;
+  --report-fuel-border: #e4bc58;
+  --report-fuel-text: #854d0e;
+  --report-input-border: #dbe0ea;
+  --report-money-bg: #ecfdf3;
+  --report-money-border: #79ba92;
+  --report-money-text: #166534;
+  --report-month-bg: #f3effb;
+  --report-neutral-bg: #f1f5f9;
+  --report-neutral-border: #cbd5e1;
+  --report-note: #617087;
+  --report-notice-bg: #fff7e8;
+  --report-notice-border: #d49a28;
+  --report-print-text: #111827;
+  --report-shadow: #17203314;
+  --report-table-bg: #f5f6fa;
+  --report-table-border: #e3e7ef;
+  --report-text: #172033;
+  --report-text-secondary: #526078;
+  --report-total-border: #7c3aed;
+  --report-total-text: #33204f;
+  --report-travel-bg: #eff6ff;
+  --report-travel-border: #93b4ef;
+  --report-travel-text: #1d4ed8;
+  --report-value: #25183f;
+}

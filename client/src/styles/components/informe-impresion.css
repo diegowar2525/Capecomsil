@@ -2,6 +2,23 @@
     display: none;
 }
 
+@media print {
+    .informe-impresion:has(.consulta-impresion) .informe-membrete { padding-bottom: 2mm; }
+    .informe-impresion:has(.consulta-impresion) .informe-membrete > img { width: 60mm; }
+    .informe-impresion:has(.consulta-impresion) .informe-titulo.informe-titulo-linea { flex-wrap: wrap; white-space: normal; }
+    .informe-impresion .consulta-impresion .consulta-criterios { margin: 2mm 0; font-size: 9pt; }
+    .informe-impresion .consulta-impresion .resumen-kpis { grid-template-columns: repeat(auto-fit, minmax(30mm, 1fr)); gap: 2mm; margin: 3mm 0; }
+    .informe-impresion .consulta-impresion .resumen-kpi { padding: 2mm; }
+    .informe-impresion .consulta-impresion .resumen-kpi span { font-size: 8pt; }
+    .informe-impresion .consulta-impresion .resumen-kpi strong { font-size: 11pt; margin-top: 1mm; }
+    .informe-impresion .consulta-impresion .informe-tabla { table-layout: auto; font-size: 8pt; }
+    .informe-impresion .consulta-impresion .informe-tabla th,
+    .informe-impresion .consulta-impresion .informe-tabla td { padding: 1.5mm; overflow-wrap: break-word; }
+    .informe-impresion .consulta-impresion .informe-tabla .importe { white-space: nowrap; }
+    .informe-impresion .consulta-impresion h2 { font-size: 10pt; margin: 3mm 0 2mm; }
+    .informe-impresion:has(.consulta-impresion) .informe-pie { margin-top: 3mm; padding-top: 2mm; }
+}
+
 .informe-print-button {
     display: inline-flex;
     align-items: center;
@@ -21,15 +38,15 @@
 
 .informe-tabla th {
     text-align: left;
-    color: #526078;
-    background: #f5f6fa;
+    color: var(--report-text-secondary);
+    background: var(--report-table-bg);
     font-weight: 600;
 }
 
 .informe-tabla th,
 .informe-tabla td {
     padding: .9rem 1rem;
-    border-bottom: 1px solid #e3e7ef;
+    border-bottom: 1px solid var(--report-table-border);
 }
 
 .informe-tabla .importe {
@@ -50,13 +67,13 @@
         @top-left {
             content: 'CAPECOMSIL S.A. · INFORMES';
             font: 7pt Arial, sans-serif;
-            color: #64748b;
+            color: var(--text-secondary);
         }
 
         @bottom-right {
             content: 'Página ' counter(page) ' de ' counter(pages);
             font: 8pt Arial, sans-serif;
-            color: #64748b;
+            color: var(--text-secondary);
         }
     }
 
@@ -66,14 +83,14 @@
 
     html,
     body {
-        background: white !important;
+        background: var(--bg-surface) !important;
         height: auto !important;
         overflow: visible !important;
     }
 
     .informe-impresion {
         display: block;
-        color: #172033;
+        color: var(--report-text);
         font: 10pt/1.45 Arial, sans-serif;
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;
@@ -85,7 +102,7 @@
         justify-content: space-between;
         gap: 12mm;
         padding-bottom: 5mm;
-        border-bottom: 2px solid #6924df;
+        border-bottom: 2px solid var(--accent-primary);
     }
 
     .informe-membrete>img {
@@ -96,7 +113,7 @@
     .informe-membrete>div {
         text-align: right;
         font-size: 8pt;
-        color: #526078;
+        color: var(--report-text-secondary);
     }
 
     .informe-membrete span {
@@ -119,7 +136,7 @@
     }
 
     .informe-titulo small {
-        color: #526078;
+        color: var(--report-text-secondary);
     }
 
     .informe-impresion h2 {
@@ -170,7 +187,7 @@
 
     .informe-impresion .resumen-kpi {
         padding: 3mm;
-        border: 1px solid #dbe0ea;
+        border: 1px solid var(--report-input-border);
         border-radius: 2mm;
         break-inside: avoid;
     }
@@ -183,14 +200,9 @@
 
     .informe-impresion .resumen-kpi span {
         font-size: 9pt;
-        color: #526078;
+        color: var(--report-text-secondary);
     }
 
-    .informe-impresion .resumen-nota {
-        font-size: 8.5pt;
-        color: #526078;
-        margin: 4mm 0;
-    }
 
     .informe-impresion .resumen-desgloses {
         display: grid;
@@ -227,11 +239,11 @@
         display: flex;
         align-items: center;
         gap: 3mm;
-        border-top: 1px solid #dbe0ea;
+        border-top: 1px solid var(--report-input-border);
         margin-top: 7mm;
         padding-top: 3mm;
         font-size: 8pt;
-        color: #526078;
+        color: var(--report-text-secondary);
         break-inside: avoid;
     }
 
@@ -244,19 +256,90 @@
 
 .reporte-totales {
     font-weight: 700;
-    background: #ede9fe;
-    color: #33204f;
+    background: var(--accent-light);
+    color: var(--report-total-text);
 }
 
 .reporte-totales td {
-    border-top: 2px solid #7c3aed;
+    border-top: 2px solid var(--report-total-border);
 }
 
 @media print {
     .reporte-totales {
         display: table-row-group;
         break-inside: avoid;
-        background: #f1f5f9;
-        color: #111827;
+        background: var(--report-neutral-bg);
+        color: var(--report-print-text);
+    }
+}
+@media print {
+    @page informe-horizontal { size: A4 landscape; }
+    .informe-impresion-horizontal { page: informe-horizontal; }
+}
+
+/* Distribución del resumen mensual; no altera los otros informes. */
+@media print {
+    .informe-impresion:has(.resumen-periodo-print) .informe-membrete { padding-bottom: 2mm; }
+    .informe-impresion:has(.resumen-periodo-print) .informe-membrete > img { width: 60mm; }
+    .informe-impresion:has(.resumen-periodo-print) .informe-titulo { margin: 3mm 0; }
+    .informe-impresion:has(.resumen-periodo-print) .informe-titulo h1 { font-size: 16pt; }
+    .informe-impresion:has(.resumen-periodo-print) .informe-titulo p { font-size: 10pt; }
+    .informe-impresion .resumen-periodo-print { font-size: 9pt; }
+    .informe-impresion .resumen-mes-impreso + .resumen-mes-impreso { break-before: page; }
+    .informe-impresion .resumen-periodo-print .resumen-kpis { margin: 2mm 0; gap: 2mm; break-inside: avoid; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi { padding: 2mm; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi strong { font-size: 11pt; margin-top: 1mm; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi span { font-size: 8pt; }
+    .informe-impresion .resumen-periodo-print .informe-tabla { font-size: 8pt; }
+    .informe-impresion .resumen-periodo-print .informe-tabla th,
+    .informe-impresion .resumen-periodo-print .informe-tabla td { padding: 1.5mm; }
+    .informe-impresion .resumen-periodo-print .resumen-panel h2 { font-size: 10pt; margin: 2mm 0; break-after: avoid; }
+    .informe-impresion .resumen-periodo-print .resumen-desgloses { margin-top: 2mm; gap: 4mm; }
+    .informe-impresion .resumen-periodo-print .resumen-desgloses .resumen-panel { break-inside: auto; }
+    .informe-impresion .resumen-detalle-titulo { margin: 0 0 3mm; font-size: 11pt; }
+    .informe-impresion .resumen-periodo-totales { break-inside: avoid; }
+}
+
+@media print {
+    .informe-impresion .informe-titulo.informe-titulo-linea {
+        display: flex; align-items: baseline; justify-content: space-between;
+        gap: 4mm; margin: 3mm 0; white-space: nowrap;
+    }
+    .informe-impresion .informe-titulo.informe-titulo-linea h1 { font-size: 13pt; margin: 0; }
+    .informe-impresion .informe-titulo.informe-titulo-linea p { font-size: 9pt; margin: 0; }
+    .informe-impresion .informe-titulo.informe-titulo-linea small { font-size: 7pt; }
+}
+
+@media print {
+    .informe-impresion .resumen-periodo-print .resumen-kpis { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1.5mm; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi { padding: 1.5mm; border-radius: 1mm; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi span { font-size: 7pt; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi strong { font-size: 10pt; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi-cabecera { gap: 1mm; align-items: start; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi-icono { padding: .5mm; border: 0; }
+    .informe-impresion .resumen-periodo-print .resumen-kpi-icono svg { width: 3mm; height: 3mm; }
+    .informe-impresion .resumen-tablas-mes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; align-items: stretch; }
+    .informe-impresion .resumen-tablas-mes .informe-tabla { table-layout: auto; font-size: 8pt; }
+    .informe-impresion .resumen-tablas-mes .informe-tabla td,
+    .informe-impresion .resumen-tablas-mes .informe-tabla th { padding: 1.2mm .8mm; }
+    .informe-impresion .resumen-dinero-horizontal { margin-top: 3mm; break-inside: avoid; }
+    .informe-impresion .resumen-periodo-print .resumen-aviso { padding: 1.5mm; font-size: 8pt; margin: 2mm 0; }
+    .informe-impresion:has(.resumen-periodo-print) .informe-pie { margin-top: 3mm; padding-top: 2mm; }
+}
+
+@media print {
+    /* El cuerpo absorbe el espacio libre; los totales conservan su altura natural. */
+    .informe-impresion .resumen-tablas-mes .informe-tabla thead,
+    .informe-impresion .resumen-tablas-mes .informe-tabla .reporte-totales {
+        height: 1px;
+    }
+    .informe-impresion .resumen-tablas-mes .informe-tabla tbody { height: 100%; }
+    .informe-impresion .resumen-tablas-mes .informe-tabla .reporte-totales tr,
+    .informe-impresion .resumen-tablas-mes .informe-tabla .reporte-totales td {
+        height: 1px;
+        vertical-align: middle;
+    }
+    .informe-impresion .resumen-tablas-mes .informe-tabla .informe-tabla-espacio td {
+        height: 100%; padding: 0; border: 0; line-height: 0;
     }
 }
