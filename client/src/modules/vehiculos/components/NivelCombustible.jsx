@@ -1,21 +1,30 @@
 import { Gauge, Fuel } from 'lucide-react';
+import { Badge } from '../../../components/Badge/Badge.jsx';
+
+
 const n = (value) =>
     Number(value).toLocaleString('es-EC', { maximumFractionDigits: 2 });
 export function NivelCombustible({ row, onOpen }) {
     const Tag = onOpen ? 'button' : 'div';
     const interaction = onOpen
         ? {
-              type: 'button',
-              onClick: onOpen,
-              'aria-label': `Ver combustible de ${row?.placa ?? 'vehículo'}`
-          }
+            type: 'button',
+            onClick: onOpen,
+            'aria-label': `Ver combustible de ${row?.placa ?? 'vehículo'}`
+        }
         : {};
-    if (!row || row.saldo == null)
+    if (!row || row.saldo == null) {
+        const sinCapacidad = row?.capacidad_galones == null;
+
         return (
             <Tag {...interaction} className="fuel-empty">
-                Sin configurar
+                <Badge variant={sinCapacidad ? 'info' : 'warning'}>
+                    <Fuel size={15} aria-hidden="true" />
+                    {sinCapacidad ? 'Sin configurar' : 'Sin saldo inicial'}
+                </Badge>
             </Tag>
         );
+    }
     const pct = Number(row.porcentaje);
     const invalid = pct < 0 || pct > 100;
     const tone = pct <= 20 ? 'low' : pct <= 50 ? 'medium' : 'high';

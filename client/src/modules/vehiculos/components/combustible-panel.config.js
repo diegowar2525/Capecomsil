@@ -1,9 +1,6 @@
+import { mostrarFecha } from '../../../domain/fechas.js';
 export const numeroCombustible = (value) => Number(value).toLocaleString('es-EC', { maximumFractionDigits: 2 });
-export const fechaCombustible = (value) => {
-    if (!value) return 'Sin registrar';
-    const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
-};
+export const fechaCombustible = value => mostrarFecha(value, 'Sin registrar');
 export const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
 const ajusteApi = {};
 
