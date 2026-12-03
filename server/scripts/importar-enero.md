@@ -1,50 +1,91 @@
-# Ensayo de importación de enero de 2026
+# Capecomsil — Adaptación de importación histórica, enero 2026
 
-El comando solo admite bases `capecomsil_ensayo_enero_*` y rechaza DB_NAME. No borra bases, tablas ni registros. Usa credenciales de server/.env sin imprimirlas. Un fallo revierte esquema y carga mediante transacción; puede quedar una base vacía creada por el ensayo.
+## Actualización 057: instrucciones vigentes
 
-Preparar desde la raíz:
+El paquete y ensayo de 327 realizados quedan invalidados. Santa Martha conserva 9 anulados con costos y combustible pendiente (sin 62 km asignados). El importador y promotor exigen `arquitectura_anulacion_costos=57`.
 
-```powershell
-python server/scripts/preparar-importacion-enero.py "ruta/ENERO -2026-new.xlsm" --salida .local-migracion/enero-2026-sin-descuento
-```
-
-Ejecutar desde server, dos veces para comprobar repetición:
+Desde `server/`, importar dos veces exactamente el mismo paquete:
 
 ```powershell
-node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261117 --datos ../.local-migracion/enero-2026-sin-descuento/importacion.json --crear
+node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261202_anulados_costos --datos ../.local-migracion/enero-2026-anulados-costos/importacion.json --crear
 ```
 
-La primera ejecución instala database/schema.sql en una base vacía, sin seed ni desactivar validaciones. Carga catálogos, tarifas, recorridos, viajes, costos históricos, remuneraciones diarias, gastos, documentos históricos y movimientos financieros de enero. Cada inserción explícita tiene correspondencia en importacion_origen. Las asignaciones salariales se generan con recalcular_remuneracion; no se insertan de nuevo como gastos.
+Resultado esperado: 318 realizados, 9 anulados, $7.085,71 conciliados, cero incidencias de desembolsos y nueve combustibles de anulados pendientes. `promover-enero.js` apunta exclusivamente a ese ensayo y carpeta; no se ejecuta automáticamente y no se ha ejecutado en esta implementación. Las advertencias de reemplazo, respaldo y usuarios del apartado siguiente siguen aplicando, pero sus nombres de base/carpeta y conteos quedan sustituidos por este apartado.
 
-El lote guarda el hash del paquete y del libro. Una segunda ejecución del mismo lote verifica sin insertar; un paquete diferente o una base ajena al importador se rechaza. RESULTADO_IMPORTACION.json contiene totales, saldos y conteos reales comparables entre ejecuciones. No se admiten cambios silenciosos del libro aprobado.
+## Procedimiento vigente: paquete final y promoción manual
 
-## Alcance y límites
+Este apartado sustituye las rutas, cifras y restricciones obsoletas de la entrega v2 descrita más abajo. `promover-enero.js` se ejecuta manualmente después de importar y verificar el ensayo persistente, nunca al iniciar el servidor ni antes de importar.
 
-- Liquidaciones de enero: se reconstruyen por gasolinera desde las entregas realizadas de TRANS. Por confirmación del usuario, las 11 que no tienen una factura de enero identificada quedan en BORRADOR para revisión. Cadme conserva su liquidación CONFIRMADA vinculada a la factura 135. Son 12 liquidaciones, 318 entregas, 1.085.000 galones y $25.592 de transporte; se excluyen los nueve viajes anulados. No se inventan recargos ni fechas de aprobación.
-- `liquidaciones-enero.js` completa también ensayos anteriores del mismo paquete, dentro de la transacción y tras comprobar su hash. Usa correspondencias en `importacion_origen`; si una entrega ya está reservada por otra liquidación, revierte la operación. Las repeticiones comprueban los IDs de todas las entregas, estados y totales sin volver a insertar. No se conectan estos borradores a facturas históricas de meses anteriores.
-- La hoja LIQUID es una plantilla por estación, no un archivo de estados de liquidaciones. Su selección guardada de MECHITA coincide con las entregas importadas: 68.000 galones y $1.088. No se utiliza su fecha dinámica de elaboración como fecha histórica. Los acumulados guardados de RESUMEN ES no se usan como fuente de enero porque no coinciden con TRANS del período.
-
-### Ensayo de liquidaciones del 23/11/2026
-
-Se ejecutó y repitió sobre `capecomsil_ensayo_enero_20261123_liquidaciones`, con el paquete copiado a `.local-migracion/enero-2026-liquidaciones/importacion.json`. La primera ejecución añadió los 11 borradores; la segunda añadió cero registros y verificó los conteos. Los importes de gastos, remuneraciones, facturas y pagos pasaron las conciliaciones existentes. `capecomsildb`, que actualmente contiene el seed, no se modificó.
+Desde `server/`:
 
 ```powershell
-node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261123_liquidaciones --datos ../.local-migracion/enero-2026-liquidaciones/importacion.json --crear
+node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261202_final --datos ../.local-migracion/enero-2026-decisiones/importacion.json --crear
+# Repetir exactamente para verificar idempotencia:
+node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261202_final --datos ../.local-migracion/enero-2026-decisiones/importacion.json --crear
+# Solo comprobación, sin reemplazar:
+node scripts/promover-enero.js
 ```
 
-El resultado detallado por gasolinera está en `RESULTADO_IMPORTACION.json` del directorio del paquete. Este ensayo no reemplaza la base de la aplicación.
+El informe debe pertenecer a esa base persistente, con cero incidencias y repetición sin inserciones. El informe generado por el ensayo temporal eliminado no sirve para promover. Se comprueban 327 viajes realizados, cero anulados, 1.109.000 galones, $25.592 de transporte, $7.085,71 de desembolsos, las sustituciones por PCO0466 y las tres exclusiones por $198.
 
-- La factura 133 pertenece a MAXFUEL y permanece histórica sin entregas ficticias. La 135 se reconstruye mediante el circuito normal con la entrega comprobada TRANS!111: única entrega Cadme de enero, 10.000 galones y $350. La liquidación confirmada retiene $3,50 y se vincula a la factura de $346,50. Se conservan fecha de emisión y cobro originales. La observación distingue las fechas de reconstrucción de eventos históricos desconocidos. Las referencias al libro quedan en importacion_origen y en el lote.
-- La verificación consulta las entregas disponibles y exige que Cadme no aparezca. También intenta reutilizar la entrega dentro de un savepoint y exige el rechazo liquidacion_entrega_ocupada; el intento se revierte. Los conteos reales incluyen liquidacion, detalle_liquidacion y factura_liquidacion para comprobar idempotencia.
-- Proveedores: documentos con pagos en enero, cuotas anteriores conocidas como saldo inicial, pagos posteriores excluidos. Los saldos son los de este conjunto documental al terminar enero, no una afirmación de deuda completa de toda la empresa.
-- IESS conserva sus documentos CP como referencias históricas, sin inventar detalles de compra. Por decisión posterior, AREVALO queda sin descuento salarial: se conserva el pago de $120,71, la remuneración completa y se exige que importacion_descuento_chofer esté vacía.
-- Se usa configuración histórica de combustible del libro. Si el prorrateo fuente es cero no se inventa consumo. Los desembolsos de combustible son gastos históricos y no crean abastecimientos.
-- Remuneración base aprobada $34,51. No se añaden extras no documentados ni feriados inferidos. Configuraciones limitadas a enero para no extrapolar automáticamente importes históricos.
-- No se crean usuarios, contraseñas ni permisos adicionales. No se cambia la conexión del servidor de la aplicación.
-- Este comando no está habilitado para sustituir la base de producción. La promoción exige revisar los resultados y preparar respaldo/restauración por separado.
+Solo después de completar los controles pendientes, respaldar la base actual y detener la aplicación, el operador puede ejecutar explícitamente:
 
-## Reemplazo autorizado de la base ficticia
+```powershell
+node scripts/promover-enero.js --aplicar-reemplazo-autorizado
+```
 
-El 17/11/2026 el usuario autorizó omitir el respaldo y descartar usuarios/configuraciones anteriores. `promover-enero.js` revisa exclusivamente el ensayo capecomsil_ensayo_enero_20261117 y el destino local capecomsildb. Sin argumento solo verifica; `--aplicar-reemplazo-autorizado` clona primero el ensayo, compara todas las tablas y secuencias, elimina el destino y renombra la copia. No se utiliza para incorporar datos a una base con información real ni para mezclar usuarios.
+Este comando **elimina y reemplaza `capecomsildb`**; no fusiona datos, no crea respaldo ni conserva los usuarios actuales. La base importada tiene cero usuarios: después del reemplazo debe configurarse el acceso mediante el procedimiento existente de creación del primer jefe (`npm run crear-jefe`). El script conserva las comprobaciones de copia por tablas y secuencias antes y después del reemplazo. No se ha ejecutado la promoción como parte de esta actualización. Ayuda sin conexión: `node scripts/promover-enero.js --help`.
 
-El resultado local queda en RESULTADO_REEMPLAZO.json. La creación del primer usuario se hace por el comando interactivo `npm run crear-jefe`, sin contraseñas en argumentos.
+## Documentación de la entrega anterior (referencia histórica)
+
+Base: Capecomsil (2).zip, esquema con migraciones 055 y 056. Fuente: ENERO -2026-new.xlsm, SHA-256 `9a9169396cd4f390a69cc5b7e69113cd03235cdfec65020e224d4735ed8bab3f`.
+
+## Instalación
+
+Extraer sobre la raíz del repositorio, previa copia de seguridad de los scripts. El ZIP contiene scripts de ensayo, no credenciales ni cambios al esquema o al frontend. Los archivos auditar-enero.py, liquidaciones-enero.js y ensayar-importacion-costos.js se incluyen sin modificaciones para facilitar la ejecución. No ejecutar promover-enero.js: el script preexistente apunta a un ensayo anterior y la promoción queda fuera del alcance de esta entrega.
+
+Desde la raíz de Capecomsil (PowerShell), regenerar el paquete con el Excel original, si se desea:
+
+```powershell
+python server/scripts/preparar-importacion-enero.py "C:\ruta\ENERO -2026-new.xlsm" --salida .local-migracion/enero-2026-costos-v2
+```
+
+La carpeta incluida ya contiene el JSON generado del Excel real. No sustituirlo por el paquete anterior: el importador requiere version_importacion=2.
+
+## Validar sin PostgreSQL
+
+```powershell
+cd server
+node --test test/costos-enero-unit.test.js
+node scripts/verificar-paquete-enero.js ../.local-migracion/enero-2026-costos-v2/importacion.json
+```
+
+Estas pruebas se ejecutaron en el entorno de preparación y pasaron. La simulación usa los costos estimados del paquete y un cliente simulado; no comprueba restricciones, vistas ni triggers reales.
+
+## Ensayo real en PostgreSQL (pendiente de ejecutar)
+
+Desde server, con dependencias instaladas y `.env` local válido:
+
+```powershell
+node scripts/importar-enero.js --base capecomsil_ensayo_enero_20261202_costos_v2 --datos ../.local-migracion/enero-2026-costos-v2/importacion.json --crear
+```
+
+Repetir exactamente el mismo comando para verificar idempotencia. Usar una base nueva si cambia el paquete. El importador rechaza el nombre DB_NAME de la aplicación y bases ajenas al lote. El esquema se crea a partir del schema.sql del proyecto. Revisar RESULTADO_IMPORTACION.json. El ensayo es persistente; no modifica la base de la aplicación. Alternativamente, ensayar-importacion-costos.js ejecuta dos importaciones en una base temporal y la elimina al terminar, conservando su informe.
+
+## Cambios y decisiones
+
+- Actualizar modalidad inicial creada por trigger en lugar de duplicarla. Vigencias históricas limitadas a enero. La fecha final inclusiva se convierte a instante del 1 de febrero mediante el trigger de 055.
+- No inventar año de fabricación. Mantener las demás decisiones de los scripts previos sobre marcas, recorridos, remuneración, liquidaciones y documentos.
+- COMIDA se suma a viáticos; MULTA y MULTAS se registran como gastos adicionales. Las compras identificadas se mantienen como gastos adicionales. ARCH, FLETE y VERIPET quedan pendientes de clasificación expresa.
+- Repartir peajes entre viajes registrados del chofer, placa y días de cobertura con estimado positivo; resto mayor y desempate por ID. Si la base es cero o no hay viajes, conservar incidencia. No inventar viajes ni marcar sin costo.
+- Un viático documentado sin viaje conserva su resolución histórica y un estimado cero, sin crear viaje ficticio ni asignación a costo_viaje.
+- Agrupar por componentes conexos de comprobantes y costos, pues solo puede existir una resolución vigente por costo. Un documento sintético bajo Mechita por componente; un pago por comprobante por su porción conciliada; conservar evidencia de cada asignación. No es una factura fiscal original. Los comprobantes parcialmente pendientes quedan trazados con su monto original en observación e incidencias.
+- Diésel en combustible_desembolso_historico, sin abastecimientos ficticios. Arreglos y vulcanizadoras en mantenimiento y pago_mantenimiento_directo. Fecha de registro de mantenimiento basada en la fecha del desembolso disponible (no implica certificar fecha real del trabajo); conservar texto íntegro de observación. No crear inventario ficticio.
+- Trazabilidad de exclusiones de sueldos y anticipos y conciliación por fila de origen, resolución y documento. Se exige total histórico de $7.283,71, incluyendo incidencias.
+- Los scripts de auditoría originales leen valores almacenados en el XLSM; no recalculan fórmulas. Las decisiones anteriores sobre fechas y correcciones se mantienen.
+
+## Resultado de simulación
+
+318 viajes realizados, 9 anulados, 1.085.000 galones y $25.592,00 de transporte. 91 desembolsos fuente por $7.533,71; 3 excluidos por $250,00. 88 desembolsos por $7.283,71: $6.731,71 conciliados y $552,00 pendientes. 29 desembolsos históricos de combustible ($4.679,62), 9 mantenimientos/pagos directos ($793,80), 6 gastos adicionales ($176,29), 93 resoluciones ($1.082,00) y 36 documentos históricos reconstruidos. 20 incidencias parciales o completas (17 de peaje por $242,00 y 3 de clasificación por $310,00). Ver INCIDENCIAS_COSTOS.csv y SIMULACION_COSTOS.json.
+
+No se ejecutó PostgreSQL en este entorno. No se modificó ninguna base real ni se autorizó la promoción. El estado promovible debe permanecer falso mientras existan incidencias. Los resultados son preliminares hasta superar el ensayo SQL real y confirmar las decisiones pendientes.

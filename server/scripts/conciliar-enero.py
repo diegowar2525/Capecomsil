@@ -38,7 +38,7 @@ def conciliar(archivo, salida):
             pendiente('DATOS', f'Gasolinera sin empresa identificada: {nombre}')
     por_dia = collections.defaultdict(list)
     for e in preparados('gastos'):
-        if e['tipo'] != 'VIATICO':
+        if e['tipo'] not in {'VIATICO', 'COMIDA'}:
             continue
         ref = 'GASTO MECHITA!' + e['fila']
         texto = e['observacion'].upper()
@@ -60,13 +60,15 @@ def conciliar(archivo, salida):
             pendiente(ref, f'Observación dice domingo; desembolso {inicio}. Falta confirmar día cubierto.')
             continue
         importe = dinero(e['monto'])
-        viatico = min(importe, Decimal(12 * dias))
+        viatico = importe if e['tipo'] == 'COMIDA' else min(importe, Decimal(12 * dias))
         peaje = importe - viatico
         assert viatico + peaje == importe
+        centavos = int(viatico * 100)
         for offset in range(dias):
+            parte = Decimal(centavos // dias + (offset < centavos % dias)) / 100
             dia = (inicio + dt.timedelta(days=offset)).isoformat()
-            candidatos = [t['fila'] for t in viajes if t['fecha_inicio'] == dia and t['chofer'] == e['responsable']]
-            cobertura.append(dict(origen=ref, comprobante=e['comprobante'], chofer=e['responsable'], placa=e['placa'], fecha_desembolso=e['fecha'], dia_cubierto=dia, viatico=str(viatico / dias), peaje_desembolso=str(peaje) if offset == 0 else '0.00', filas_trans=';'.join(candidatos), estado='PROPUESTA_REVISAR' if not candidatos else 'PROPUESTA'))
+            candidatos = [t['fila'] for t in viajes if t['fecha_inicio'] == dia and t['chofer'] == e['responsable'] and t['placa'] == e['placa'] and t['estado'] == 'REGISTRADO']
+            cobertura.append(dict(origen=ref, comprobante=e['comprobante'], chofer=e['responsable'], placa=e['placa'], fecha_desembolso=e['fecha'], dia_cubierto=dia, viatico=str(parte), peaje_desembolso=str(peaje) if offset == 0 else '0.00', filas_trans=';'.join(candidatos), estado='PROPUESTA_REVISAR' if not candidatos else 'PROPUESTA'))
             por_dia[e['responsable'],dia].append(ref)
             if not candidatos:
                 avisos.append(dict(origen=ref, detalle=f'{e["responsable"]}: sin viaje documentado el {dia}; conservar desembolso sin inventar viaje.'))

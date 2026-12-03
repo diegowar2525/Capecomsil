@@ -58,9 +58,10 @@ async function completarLiquidaciones(client, datos) {
         resumen.push({gasolinera, id_liquidacion: id, estado: liq.estado, entregas: ids.length,
             galones: liq.total_galones, transporte: liq.valor_transporte, retencion: liq.retencion, total: liq.total_liquidacion});
     }
-    assert.equal(resumen.reduce((n,l) => n + l.entregas, 0), 318);
-    assert.equal(resumen.reduce((n,l) => n + Number(l.galones), 0), 1085000);
-    assert.equal(resumen.reduce((n,l) => n + Math.round(Number(l.transporte)*100), 0), 2559200);
+    const realizados = datos.viajes.filter(v => v.estado === 'REGISTRADO');
+    assert.equal(resumen.reduce((n,l) => n + l.entregas, 0), realizados.length);
+    assert.equal(resumen.reduce((n,l) => n + Number(l.galones), 0), realizados.reduce((n,v) => n + Number(v.galones), 0));
+    assert.equal(resumen.reduce((n,l) => n + Math.round(Number(l.transporte)*100), 0), realizados.reduce((n,v) => n + Math.round(Number(v.transporte)*100), 0));
     return { creadas, resumen };
 }
 

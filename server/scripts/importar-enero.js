@@ -19,6 +19,8 @@ if (!args.includes('--datos')) throw new Error('Falta --datos importacion.json')
 const fichero = path.resolve(opt('--datos'));
 const raw = fs.readFileSync(fichero);
 const d = JSON.parse(raw);
+assert.equal(d.version_importacion, 2, 'Regenerar el paquete con preparar-importacion-enero.py actualizado');
+assert.equal(d.arquitectura_anulacion_costos, 57, 'Regenerar el paquete: Santa Martha debe permanecer anulada con costos conservados');
 assert.equal(d.fuente.sha256,'9a9169396cd4f390a69cc5b7e69113cd03235cdfec65020e224d4735ed8bab3f','Libro distinto del conciliado');
 const hash = crypto.createHash('sha256').update(raw).digest('hex');
 const config = {host:process.env.DB_HOST, port:process.env.DB_PORT || 5432, user:process.env.DB_USER, password:process.env.DB_PASSWORD};
@@ -84,19 +86,23 @@ async function cargar() {
     await c.query(`CREATE TABLE importacion_lote(hash text PRIMARY KEY, fuente text NOT NULL, completado boolean NOT NULL DEFAULT false);
         CREATE TABLE importacion_origen(clave text PRIMARY KEY, tabla text NOT NULL, id_destino integer NOT NULL);
         CREATE TABLE importacion_exclusion(datos jsonb NOT NULL);
+        CREATE TABLE importacion_decision(datos jsonb NOT NULL);
         CREATE TABLE importacion_descuento_chofer(id_chofer integer REFERENCES chofer, id_pago_proveedor integer REFERENCES pago_proveedor,
             importe numeric(14,2) NOT NULL CHECK(importe>0), periodo_concepto text NOT NULL, fecha_aplicacion date, origen text UNIQUE NOT NULL,
             observacion text NOT NULL);`);
     await c.query('INSERT INTO importacion_lote(hash,fuente) VALUES($1,$2)',[hash,d.fuente.sha256]);
     for(const e of d.exclusiones_confirmadas) await c.query('INSERT INTO importacion_exclusion VALUES($1)',[JSON.stringify(e)]);
+    for(const e of d.decisiones_aplicadas || []) await c.query('INSERT INTO importacion_decision VALUES($1)',[JSON.stringify(e)]);
+    await c.query("SET LOCAL capecomsil.carga_historica = 'on'");
     for(const e of d.empresas_propuestas) {
         const clave=e.ruc || e.empresa_excel;
         if(!mapas.empresa?.has(clave)) await guardar('empresa',clave,{nombre:e.empresa_excel.includes('MAXIFUEL')?'MAXFUEL S.A.S':e.empresa_excel,ruc:e.ruc||null});
         await guardar('gasolinera',e.gasolinera,{nombre:e.gasolinera,id_empresa:id('empresa',clave),ruc:e.ruc||null,agente_retencion:e.agente_retencion==='SI'});
     }
+    await c.query("UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='2026-01-01',fecha_fin='2026-01-31' WHERE modalidad='POR_TERMINAL'");
     for(const t of new Set(d.viajes.map(v=>v.terminal))) await guardar('terminal',t,{nombre:t});
     const marca=await guardar('marca','SIN MARCA',{nombre:'SIN MARCA',ambito:'VEHICULO'});
-    for(const v of d.vehiculos) await guardar('vehiculo',v.placa,{placa:v.placa,capacidad_transporte:v.capacidad_galones,id_marca:marca,anio:2026});
+    for(const v of d.vehiculos) await guardar('vehiculo',v.placa,{placa:v.placa,capacidad_transporte:v.capacidad_galones,id_marca:marca,anio:v.anio ? Number(v.anio) : null});
     for(const ch of d.choferes) await guardar('chofer',ch.nombre,{nombre:ch.nombre,tipo_remuneracion:ch.tipo_remuneracion,fecha_inicio_trabajo:ch.fecha_inicio_trabajo});
     for(const p of new Set(d.viajes.map(v=>v.producto))) await guardar('producto_transportado',p,{nombre:p});
     const cfgV = await guardar('configuracion_viatico','enero',{importe_diario:'12',fecha_inicio:'2026-01-01',fecha_fin:'2026-01-31'});
@@ -115,7 +121,7 @@ async function cargar() {
     for(const v of d.viajes) {
         const clave=v.terminal+'|'+v.gasolinera;
         if(!mapas.tarifa?.has(clave)) await guardar('tarifa',clave,{id_terminal:id('terminal',v.terminal),id_gasolinera:id('gasolinera',v.gasolinera),valor_por_galon:v.valor_por_galon,fecha_inicio:'2026-01-01',fecha_fin:'2026-01-31'});
-        const viaje=await guardar('viaje',v.fila,{id_vehiculo:id('vehiculo',v.placa),id_chofer:id('chofer',v.chofer),fecha_inicio:v.fecha_inicio,estado:v.estado,motivo_anulacion:v.motivo_anulacion||null});
+        const viaje=await guardar('viaje',v.fila,{id_vehiculo:id('vehiculo',v.placa),id_chofer:id('chofer',v.chofer),fecha_inicio:v.fecha_inicio,estado:v.estado,conservar_costos:v.conservar_costos ?? true,kilometraje_efectivo:v.kilometraje_efectivo ?? null,motivo_anulacion:v.motivo_anulacion||null});
         for(const vuelta of [false,true]) {
             const k=clave+'|'+vuelta;
             await guardar('tramo_viaje',v.fila+'|'+vuelta,{id_viaje:viaje,id_trayecto:id('trayecto',k),id_configuracion_peaje_trayecto:id('configuracion_peaje_trayecto',k),peaje_aplicado:d.peajes_propuestos.find(p=>p.terminal===v.terminal && p.gasolinera===v.gasolinera)[vuelta?'peaje_vuelta':'peaje_ida'],orden:vuelta?2:1,kilometros:v.km_ida_propuesto});
@@ -125,37 +131,17 @@ async function cargar() {
     }
     for(const ch of d.choferes) await c.query("SELECT recalcular_remuneracion($1,x::date) FROM generate_series('2026-01-01'::date,'2026-01-31'::date,interval '1 day') x",[id('chofer',ch.nombre)]);
     // Los desembolsos reales no reemplazan los costos estimados de los viajes.
-    for(const v of d.viajes.filter(v=>v.estado==='REGISTRADO')) {
+    for(const v of d.viajes.filter(v=>v.estado==='REGISTRADO' || v.conservar_costos===true)) {
         const clave=v.chofer+'|'+v.fecha_inicio;
         if(!mapas.viatico_chofer?.has(clave)) await guardar('viatico_chofer',clave,{id_chofer:id('chofer',v.chofer),id_configuracion_viatico:cfgV,fecha:v.fecha_inicio,importe_diario_aplicado:12,total:12});
-        const grupo=d.viajes.filter(x=>x.estado==='REGISTRADO' && x.chofer===v.chofer && x.fecha_inicio===v.fecha_inicio);
+        const grupo=d.viajes.filter(x=>(x.estado==='REGISTRADO' || x.conservar_costos===true) && x.chofer===v.chofer && x.fecha_inicio===v.fecha_inicio);
         const pos=grupo.indexOf(v), valor=(Math.floor(1200/grupo.length)+(pos<1200%grupo.length?1:0))/100;
         await guardar('costo_viaje','viatico:'+v.fila,{id_viaje:id('viaje',v.fila),tipo_costo:'VIATICO',valor,id_viatico_chofer:id('viatico_chofer',clave)},'id_costo');
         const peaje=d.peajes_propuestos.find(p=>p.terminal===v.terminal && p.gasolinera===v.gasolinera);
         await guardar('costo_viaje','peaje:'+v.fila,{id_viaje:id('viaje',v.fila),tipo_costo:'PEAJE',valor:Number(peaje.peaje_ida)+Number(peaje.peaje_vuelta)},'id_costo');
-        if(Number(v.km_excel_prorrateado)>0) await guardar('costo_viaje','combustible:'+v.fila,{id_viaje:id('viaje',v.fila),tipo_costo:'COMBUSTIBLE',valor:v.combustible_estimado,id_configuracion_combustible:cfgC,kilometros_aplicados:v.km_excel_prorrateado,consumo_galones_km_aplicado:d.configuracion.consumo_galones_km,precio_por_galon_aplicado:d.configuracion.precio_combustible,galones_estimados:Number(v.km_excel_prorrateado)*Number(d.configuracion.consumo_galones_km)},'id_costo');
+        if(v.estado==='REGISTRADO' && Number(v.km_excel_prorrateado)>0) await guardar('costo_viaje','combustible:'+v.fila,{id_viaje:id('viaje',v.fila),tipo_costo:'COMBUSTIBLE',valor:v.combustible_estimado,id_configuracion_combustible:cfgC,kilometros_aplicados:v.km_excel_prorrateado,consumo_galones_km_aplicado:d.configuracion.consumo_galones_km,precio_por_galon_aplicado:d.configuracion.precio_combustible,galones_estimados:Number(v.km_excel_prorrateado)*Number(d.configuracion.consumo_galones_km)},'id_costo');
     }
-    for(const e of d.gastos) {
-        const partes=e.tipo==='VIATICO'?d.cobertura_viaticos.filter(x=>x.origen==='GASTO MECHITA!'+e.fila):[null];
-        assert(partes.length>0,'Desembolso sin cobertura: '+e.fila);
-        let suma=0;
-        for(const [n,p] of partes.entries()) {
-            const items=p?[['VIATICO',p.viatico],['PEAJE',p.peaje_desembolso]]:[[e.tipo==='DIESEL'?'COMBUSTIBLE':e.tipo,e.monto]];
-            for(const [tipo,m] of items) {
-                if(cent(m)===0) continue;
-                suma+=cent(m);
-                const origen=['VIATICO','COMBUSTIBLE','PEAJE'].includes(tipo)?tipo:'OPERATIVO';
-                let viatico=null;
-                if(p && tipo==='VIATICO') {
-                    const clave=e.responsable+'|'+p.dia_cubierto;
-                    if(!mapas.viatico_chofer?.has(clave)) await guardar('viatico_chofer',clave,{id_chofer:id('chofer',e.responsable),id_configuracion_viatico:cfgV,fecha:p.dia_cubierto,importe_diario_aplicado:12,total:0});
-                    viatico=id('viatico_chofer',clave);
-                }
-                await guardar('gasto',e.fila+':'+n+':'+tipo,{id_vehiculo:mapas.vehiculo.get(e.placa)||null,id_viatico_chofer:viatico,fecha:e.fecha,origen,monto:m,numero_comprobante:e.comprobante,descripcion:e.observacion||tipo,observacion:'GASTO MECHITA!'+e.fila+(p?'; cobertura '+p.dia_cubierto:'')});
-            }
-        }
-        assert.equal(suma,cent(e.monto));
-    }
+    await require('./costos-operativos-enero').importarCostos({c,d,mapas,id,guardar,documento,cfgV});
     const empresasFactura={'CADME CORP. SA.':'CADME CORP','PETROVEMA SA.':'RIO VERDE','PLUMAROL SA.':'ROCIO','MAXFUEL S.A.S':'1PETRILLO'};
     for(const f of d.facturas_clientes_revision) {
         const empresa=(await c.query('SELECT id_empresa FROM gasolinera WHERE id_gasolinera=$1',[id('gasolinera',empresasFactura[f.empresa.replace(/\s+/g,' ')])])).rows[0].id_empresa;
@@ -187,31 +173,58 @@ async function cargar() {
 async function verificar() {
     const q=async sql=>(await c.query(sql)).rows;
     const viajes=await q(`SELECT estado,count(*)::int cantidad,sum(galones)::text galones,sum(valor_transporte)::text transporte FROM viaje JOIN detalle_viaje USING(id_viaje) GROUP BY estado ORDER BY estado`);
-    assert.equal(viajes.find(x=>x.estado==='REGISTRADO').cantidad,318);
-    assert.equal(viajes.find(x=>x.estado==='ANULADO').cantidad,9);
-    assert.equal(Number(viajes.find(x=>x.estado==='REGISTRADO').galones),1085000);
-    assert.equal(Number(viajes.find(x=>x.estado==='REGISTRADO').transporte),25592);
-    const gastos=await q('SELECT sum(monto)::text total FROM gasto');
-    assert.equal(Number(gastos[0].total),7283.71);
+    for (const estado of ['REGISTRADO', 'ANULADO']) {
+        const esperados=d.viajes.filter(v=>v.estado===estado);
+        const real=viajes.find(v=>v.estado===estado);
+        assert.equal(real?.cantidad || 0,esperados.length);
+        assert.equal(Number(real?.galones || 0),esperados.reduce((s,v)=>s+Number(v.galones),0));
+        assert.equal(cent(real?.transporte || 0),esperados.reduce((s,v)=>s+cent(v.transporte),0));
+    }
+    const gastos=await q(`SELECT ((SELECT COALESCE(sum(monto),0) FROM importacion_costo_fuente)+
+     (SELECT COALESCE(sum(monto),0) FROM importacion_costo_incidencia))::text total`);
+    const incidencias=await q('SELECT * FROM importacion_costo_incidencia ORDER BY origen');
+    const exclusionFlete=(await q("SELECT datos FROM importacion_exclusion WHERE datos->>'origen'='GASTO MECHITA!56'"));
+    assert.equal(exclusionFlete.length,d.exclusiones_confirmadas.filter(e=>e.origen==='GASTO MECHITA!56').length);
+    if(exclusionFlete.length) assert.equal(cent(exclusionFlete[0].datos.importe),12000);
+    const exclusionesDiciembre=await q("SELECT datos FROM importacion_exclusion WHERE datos->>'origen' IN ('GASTO MECHITA!4','GASTO MECHITA!12')");
+    assert.deepEqual(exclusionesDiciembre.map(e=>e.datos).sort((a,b)=>a.origen.localeCompare(b.origen)),d.exclusiones_confirmadas.filter(e=>['GASTO MECHITA!4','GASTO MECHITA!12'].includes(e.origen)).sort((a,b)=>a.origen.localeCompare(b.origen)));
+    const excluidoDiciembre=exclusionesDiciembre.reduce((s,e)=>s+cent(e.datos.importe),0);
+    assert.equal(cent(gastos[0].total),728371-(exclusionFlete.length ? 12000 : 0)-excluidoDiciembre);
+    const trazabilidad = await q(`SELECT split_part(origen, ':', 1) origen, sum(monto)::text total
+        FROM (SELECT origen,monto FROM importacion_costo_fuente UNION ALL
+              SELECT origen,monto FROM importacion_costo_incidencia) x GROUP BY 1 ORDER BY 1`);
+    const porOrigen = new Map(trazabilidad.map(x => [x.origen, cent(x.total)]));
+    assert.equal(porOrigen.size, d.gastos.length, 'Cantidad de comprobantes conciliados');
+    for (const e of d.gastos) assert.equal(porOrigen.get('GASTO MECHITA!'+e.fila), cent(e.monto), 'Diferencia en fila '+e.fila);
+    const descuadres = await q(`SELECT r.id_resolucion FROM costo_resolucion r
+        LEFT JOIN costo_resolucion_legado l USING(id_resolucion)
+        GROUP BY r.id_resolucion HAVING r.importe_real <> COALESCE(sum(l.monto),0)`);
+    assert.equal(descuadres.length, 0, 'Resolución sin evidencia completa');
+    const documentosDescuadrados = await q(`SELECT f.id_factura_proveedor FROM factura_proveedor f
+        WHERE f.historico AND f.hoja_origen='GASTO MECHITA' AND (
+            f.total <> (SELECT COALESCE(sum(r.importe_real),0) FROM costo_resolucion r WHERE r.id_factura_proveedor=f.id_factura_proveedor)
+            OR f.total <> (SELECT COALESCE(sum(p.monto),0) FROM pago_proveedor p WHERE p.id_factura_proveedor=f.id_factura_proveedor AND p.estado='REGISTRADO'))`);
+    assert.equal(documentosDescuadrados.length, 0, 'Documento histórico descuadrado');
+
     const saldos=await q(`SELECT numero_factura,total,importe_pagado_previo,total-importe_pagado_previo-COALESCE((SELECT sum(monto) FROM pago_proveedor p WHERE p.id_factura_proveedor=f.id_factura_proveedor),0) saldo FROM factura_proveedor f ORDER BY numero_factura`);
     const cuentas=await q('SELECT count(*)::int cantidad,sum(valor_neto)::text total FROM factura');
     const remuneraciones=await q('SELECT count(*)::int dias,sum(total)::text total FROM remuneracion_chofer');
     const efectivo=await q('SELECT sum(monto)::text total FROM pago_proveedor');
     const cobros=await q('SELECT sum(monto)::text total FROM pago');
     assert.equal(Number(cobros[0].total),15335.5);
-    assert.equal(Number(efectivo[0].total),6452.19);
+    assert.equal(cent(efectivo[0].total),645219+Number((await q("SELECT COALESCE(sum(monto),0)*100 total FROM importacion_costo_fuente WHERE tabla='costo_resolucion'"))[0].total));
     assert.equal(saldos.reduce((s,f)=>s+cent(f.saldo),0),229285);
     assert.equal(saldos.reduce((s,f)=>s+cent(f.importe_pagado_previo),0),63883);
     let esperadoRemuneracion=0;
     for(const ch of d.choferes) for(let dia=1;dia<=31;dia++) {
         const fecha='2026-01-'+String(dia).padStart(2,'0');
-        const trabajado=d.viajes.some(v=>v.estado==='REGISTRADO' && v.chofer===ch.nombre && v.fecha_inicio===fecha);
+        const trabajado=d.viajes.some(v=>(v.estado==='REGISTRADO' || v.conservar_costos===true) && v.chofer===ch.nombre && v.fecha_inicio===fecha);
         if(trabajado || (ch.tipo_remuneracion==='DIARIO_FIJO' && new Date(fecha+'T12:00:00Z').getUTCDay()!==0)) esperadoRemuneracion+=3451;
     }
     assert.equal(cent(remuneraciones[0].total),esperadoRemuneracion);
     assert.equal(remuneraciones[0].dias,217);
-    assert.equal(Number((await q("SELECT COALESCE(sum(valor),0) total FROM costo_viaje JOIN viaje USING(id_viaje) WHERE estado='ANULADO'"))[0].total),0);
-    assert.equal(Number((await q("SELECT sum(monto) total FROM gasto WHERE origen='COMBUSTIBLE'"))[0].total),4679.62);
+    assert.equal(Number((await q("SELECT COALESCE(sum(valor),0) total FROM costo_viaje JOIN viaje USING(id_viaje) WHERE estado='ANULADO' AND NOT conservar_costos"))[0].total),0);
+    assert.equal(Number((await q("SELECT sum(monto) total FROM combustible_desembolso_historico"))[0].total),4679.62);
     assert.equal(Number((await q('SELECT count(*) n FROM abastecimiento_combustible'))[0].n),0);
     assert.equal(Number((await q('SELECT count(*) n FROM factura_liquidacion'))[0].n),1);
     const cadme=(await q(`SELECT f.numero_factura,f.historico,l.id_liquidacion,l.id_gasolinera,l.estado,l.total_galones,l.valor_transporte,l.retencion,l.total_liquidacion,dl.id_detalle_viaje
@@ -230,11 +243,16 @@ async function verificar() {
     } finally { await c.query('ROLLBACK TO SAVEPOINT prueba_entrega_ocupada'); await c.query('RELEASE SAVEPOINT prueba_entrega_ocupada'); }
     assert.equal(Number((await q('SELECT COALESCE(sum(importe),0) total FROM importacion_descuento_chofer'))[0].total),0);
     const conteosReales=[];
-    for(const tabla of ['viaje','detalle_viaje','tramo_viaje','costo_viaje','remuneracion_chofer','gasto','factura','pago','factura_proveedor','pago_proveedor','viatico_chofer','importacion_origen','liquidacion','detalle_liquidacion','factura_liquidacion']) {
+    for(const tabla of ['viaje','detalle_viaje','tramo_viaje','costo_viaje','remuneracion_chofer','gasto','factura','pago','factura_proveedor','pago_proveedor','viatico_chofer','costo_resolucion','costo_resolucion_legado','combustible_desembolso_historico','pago_mantenimiento_directo','importacion_costo_fuente','importacion_costo_incidencia','importacion_origen','liquidacion','detalle_liquidacion','factura_liquidacion']) {
         conteosReales.push({tabla,cantidad:Number((await q(`SELECT count(*) n FROM ${tabla}`))[0].n)});
     }
     const conteos=await q(`SELECT tabla,count(*)::int cantidad FROM importacion_origen GROUP BY tabla ORDER BY tabla`);
-    return {base:destino,fuente:d.fuente,viajes,gastos,saldos,cuentas,remuneraciones,pagos_proveedores:efectivo,cobros,conteos,conteos_reales:conteosReales,cadme,
+    const combustiblePendiente=await q(`SELECT v.id_viaje,o.clave,v.kilometraje_efectivo FROM viaje v
+        JOIN importacion_origen o ON o.tabla='viaje' AND o.id_destino=v.id_viaje
+        WHERE v.estado='ANULADO' AND v.conservar_costos AND v.kilometraje_efectivo IS NULL
+        AND NOT EXISTS(SELECT 1 FROM costo_viaje c WHERE c.id_viaje=v.id_viaje AND c.tipo_costo='COMBUSTIBLE') ORDER BY v.id_viaje`);
+    if(d.arquitectura_anulacion_costos===57) assert.equal(combustiblePendiente.length,9);
+    return {arquitectura_costos:56,arquitectura_anulacion_costos:57,combustible_pendiente_estimacion:combustiblePendiente,incidencias_costos:incidencias,promovible:incidencias.length===0,base:destino,fuente:d.fuente,viajes,gastos,saldos,cuentas,remuneraciones,pagos_proveedores:efectivo,cobros,conteos,conteos_reales:conteosReales,cadme,
         entrega_cadme_bloqueada:true,descuento_arevalo_aplicado:false,
         limitaciones:['AREVALO sin descuento salarial; pago histórico IESS conservado.','Solo movimientos financieros pagados en enero; pagos posteriores no cargados.']};
 }
@@ -258,6 +276,7 @@ async function main() {
             await c.query(fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8'));
             await cargar();
         } else {
+            if(!(await c.query("SELECT to_regclass('public.importacion_costo_fuente') tabla")).rows[0].tabla) throw new Error('Ensayo con arquitectura antigua: crear un nuevo ensayo, no reutilizarlo');
             const existe=(await c.query("SELECT to_regclass('public.importacion_lote') tabla")).rows[0].tabla;
             if(!existe) throw new Error('Base no vacía y sin lote reconocido: no se modifica');
             const lote=(await c.query('SELECT * FROM importacion_lote')).rows;
@@ -273,6 +292,7 @@ async function main() {
             const anterior=JSON.parse(fs.readFileSync(informePath));
             if(anterior.base===destino && anterior.conteos_reales) assert.deepEqual(informe.conteos_reales,anterior.conteos_reales,'Los conteos cambiaron');
         }
+        await c.query('SET CONSTRAINTS ALL IMMEDIATE');
         await c.query('COMMIT');
         informe.repeticion_sin_inserciones=repetida && complemento.creadas===0;
         fs.writeFileSync(path.join(path.dirname(fichero),'RESULTADO_IMPORTACION.json'),JSON.stringify(informe,null,2));
