@@ -17,7 +17,7 @@ Vehículo **AAJ0810**, chofer **AREVALO**. Cada viaje recorre **Terminal La Tron
 
 Los dos viajes del 05 comparten el sueldo diario (17,50 cada uno) y el viático (6,00 cada uno). El viaje del 06 asume 35,00 y 12,00. El combustible estimado es 10,50 por viaje. Los peajes estimados siguen en cero provisional: no se cambió el catálogo para simular un peaje real.
 
-El chofer tiene remuneraciones generadas del 05 al 08 de octubre. Los días 07 y 08 no tienen viajes válidos: suman 70,00 sin asignar a viajes. Son días sintéticos de prueba; el seed no incorpora un calendario legal de feriados.
+El chofer tiene remuneraciones generadas del 05 al 08 de octubre. El día 07 tiene un viaje anulado con costos conservados; solo el día 08 queda sin viaje, con 35,00 sin asignar. El recorrido efectivo del anulado se conoce en este escenario sintético. Son días sintéticos de prueba; el seed no incorpora un calendario legal de feriados.
 
 Gastos:
 
@@ -45,11 +45,11 @@ http://localhost:3000/api/informes/resumen-economico?fecha_desde=2026-10-01&fech
 | --- | ---: |
 | `cantidad_viajes` | 3 |
 | `ingreso_transporte` | 240.00 |
-| `costo_estimado_viajes` | 125.50 |
-| `margen_estimado_viajes` | 114.50 |
+| `costo_estimado_viajes` | 183.00 |
+| `margen_estimado_viajes` | 57.00 |
 | `gastos_registrados_periodo` | 150.29 |
 | `gastos_de_viajes_anulados` | 4.00 |
-| `remuneracion_generada_sin_viajes` | 70.00 |
+| `remuneracion_generada_sin_viajes` | 35.00 |
 | `gastos_sin_vehiculo` | 39.00 |
 
 Los 39,00 sin vehículo son 25,00 generales y 14,00 de viático diario: este último pertenece al chofer y no se asigna a un vehículo. Estos importes son subconjuntos del total, no importes para sumar otra vez. Las remuneraciones no son pagos registrados en `GASTO`.

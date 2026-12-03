@@ -21,6 +21,9 @@ const main = async () => {
             const sql = fs.readFileSync(path.join(__dirname, '../../database/migrations/055_vigencias_instante.sql'), 'utf8');
             await client.query(sql);
         }
+        // Una base con la primera 055 puede conservar el FOREACH sobre TG_ARGV nulo.
+        // Corregir solo esa línea incluso cuando la migración ya está aplicada.
+        await client.query(fs.readFileSync(path.join(__dirname, '../../database/corregir_vigencia_055.sql'), 'utf8'));
         await client.query('COMMIT');
         console.log('Migración 055 lista: vigencias por instante.');
     } catch (error) {

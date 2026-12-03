@@ -1,4 +1,16 @@
+CREATE OR REPLACE FUNCTION pg_temp.seed_resolucion(viaje integer,viatico integer,dia date,importe numeric,vehiculo integer,comprobante text,anulado boolean DEFAULT false) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE rid integer; estimacion numeric;
+BEGIN
+ IF viaje IS NOT NULL THEN SELECT sum(valor) INTO estimacion FROM costo_viaje WHERE id_viaje=viaje AND tipo_costo='PEAJE';
+ ELSE SELECT total INTO estimacion FROM viatico_chofer WHERE id_viatico_chofer=viatico; END IF;
+ INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,estimado,importe_real,historico,estado)
+ VALUES(viaje,viatico,estimacion,importe,true,CASE WHEN anulado THEN 'ANULADA' ELSE 'VIGENTE' END) RETURNING id_resolucion INTO rid;
+ INSERT INTO costo_resolucion_legado(id_resolucion,origen,fecha,monto,id_vehiculo,numero_comprobante,estado,fecha_anulacion,motivo_anulacion)
+ VALUES(rid,comprobante,dia,importe,vehiculo,comprobante,CASE WHEN anulado THEN 'ANULADO' ELSE 'REGISTRADO' END,
+ CASE WHEN anulado THEN dia::timestamp END,CASE WHEN anulado THEN 'SEED: comprobante duplicado' END);
+END $$;
 BEGIN;
+SET LOCAL capecomsil.carga_historica = 'on';
 -- CAPECOMSIL: seed de desarrollo para una base VACÍA con schema.sql actualizado.
 -- Fuente: ENERO -2026-new.xlsm. No ejecuta macros ni importa viajes/entregas.
 -- Al final incluye operaciones SINTÉTICAS de octubre de 2026 para probar informes.
@@ -300,6 +312,11 @@ VALUES
 -- TARIFAS: referencias a celdas originales, sin precios cero ni fórmulas de TRANS.
 
 -- DATOS!G5
+-- Modalidad explícita para las operaciones históricas de este seed.
+INSERT INTO modalidad_tarifa_gasolinera(id_gasolinera,modalidad,fecha_inicio)
+SELECT g.id_gasolinera,'POR_TERMINAL',DATE '2026-01-01' FROM gasolinera g
+WHERE NOT EXISTS (SELECT 1 FROM modalidad_tarifa_gasolinera m WHERE m.id_gasolinera=g.id_gasolinera);
+
 INSERT INTO tarifa (id_gasolinera,id_terminal,valor_por_galon,fecha_inicio,fecha_fin)
 SELECT g.id_gasolinera,t.id_terminal,0.016,DATE '2026-01-01',DATE '2026-12-31'
 FROM gasolinera g CROSS JOIN terminal t
@@ -1137,7 +1154,6 @@ DECLARE
     viaje_id INTEGER;
     viajes_ids INTEGER[] := ARRAY[]::INTEGER[];
     diario_id INTEGER;
-    gasto_id INTEGER;
     r RECORD;
 BEGIN
     SELECT id_vehiculo INTO STRICT vehiculo_id FROM vehiculo WHERE placa='AAJ0810';
@@ -1184,12 +1200,16 @@ BEGIN
         FROM tramo_viaje WHERE id_viaje=viaje_id;
     END LOOP;
 
-    -- Incluye dos días de sueldo fijo sin viajes válidos (07 y 08 de octubre).
+    -- En 057 el día 07 anulado conserva trabajo y costos; el 08 queda sin viaje.
+    -- Distancia efectiva conocida SOLO en este escenario sintético, no en importaciones.
+    IF EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='viaje' AND column_name='kilometraje_efectivo') THEN
+        EXECUTE 'UPDATE viaje v SET kilometraje_efectivo=(SELECT sum(kilometros) FROM tramo_viaje t WHERE t.id_viaje=v.id_viaje) WHERE v.id_viaje=ANY($1) AND v.estado=''ANULADO''' USING viajes_ids;
+    END IF;
     FOR r IN SELECT generate_series(DATE '2026-10-05',DATE '2026-10-08',INTERVAL '1 day')::date AS fecha LOOP
         PERFORM recalcular_remuneracion(chofer_id,r.fecha);
     END LOOP;
-    FOR r IN SELECT fecha_inicio::date AS fecha,count(*)::int AS cantidad FROM viaje
-        WHERE id_viaje=ANY(viajes_ids) AND estado='REGISTRADO' GROUP BY fecha_inicio::date ORDER BY fecha
+    FOR r IN SELECT fecha_inicio::date AS fecha,count(*)::int AS cantidad FROM viaje v
+        WHERE id_viaje=ANY(viajes_ids) AND (estado='REGISTRADO' OR COALESCE((to_jsonb(v)->>'conservar_costos')::boolean,false)) GROUP BY fecha_inicio::date ORDER BY fecha
     LOOP
         INSERT INTO viatico_chofer(id_chofer,id_configuracion_viatico,fecha,importe_diario_aplicado,total)
         VALUES(chofer_id,viatico.id_configuracion_viatico,r.fecha,viatico.importe_diario,viatico.importe_diario)
@@ -1198,26 +1218,22 @@ BEGIN
         SELECT id_viaje,'VIATICO',
             (div(viatico.importe_diario*100,r.cantidad)+CASE WHEN posicion<=mod(viatico.importe_diario*100,r.cantidad) THEN 1 ELSE 0 END)/100,
             'SEED: asignación del viático diario',diario_id
-        FROM (SELECT id_viaje,row_number() OVER(ORDER BY id_viaje) posicion FROM viaje
-            WHERE id_viaje=ANY(viajes_ids) AND fecha_inicio::date=r.fecha AND estado='REGISTRADO') seleccionados;
+        FROM (SELECT id_viaje,row_number() OVER(ORDER BY id_viaje) posicion FROM viaje v
+            WHERE id_viaje=ANY(viajes_ids) AND fecha_inicio::date=r.fecha AND (estado='REGISTRADO' OR COALESCE((to_jsonb(v)->>'conservar_costos')::boolean,false))) seleccionados;
         IF r.fecha=DATE '2026-10-05' THEN
-            INSERT INTO gasto(fecha,origen,monto,id_viatico_chofer,descripcion,numero_comprobante)
-            VALUES(r.fecha,'VIATICO',14,diario_id,'SEED: comida real, 2 dólares sobre el viático','SEED-COMIDA-001');
+            PERFORM pg_temp.seed_resolucion(NULL,diario_id,r.fecha,14,NULL,'SEED-COMIDA-001');
         END IF;
     END LOOP;
 
-    INSERT INTO gasto(fecha,origen,monto,id_vehiculo,id_viaje,descripcion,numero_comprobante) VALUES
-        ('2026-10-05','PEAJE',3,vehiculo_id,viajes_ids[1],'SEED: peaje pagado','SEED-PEAJE-001'),
-        ('2026-10-06','PEAJE',5,vehiculo_id,viajes_ids[3],'SEED: peaje pagado','SEED-PEAJE-002'),
-        ('2026-10-07','PEAJE',4,vehiculo_id,viajes_ids[4],'SEED: gasto conservado aunque se anuló el viaje','SEED-PEAJE-003');
-    INSERT INTO gasto(fecha,origen,monto,descripcion,numero_comprobante)
-    VALUES('2026-10-06','OPERATIVO',25,'SEED: compra de mouse para oficina','SEED-GENERAL-001');
-    INSERT INTO gasto(fecha,origen,monto,id_vehiculo,id_viaje,descripcion,numero_comprobante,estado,fecha_anulacion,motivo_anulacion)
-    VALUES('2026-10-05','PEAJE',99,vehiculo_id,viajes_ids[1],'SEED: gasto anulado, excluido del informe','SEED-ANULADO-001',
-        'ANULADO','2026-10-05 18:00','SEED: comprobante duplicado');
+    PERFORM pg_temp.seed_resolucion(viajes_ids[1],NULL,'2026-10-05',3,vehiculo_id,'SEED-PEAJE-001');
+    PERFORM pg_temp.seed_resolucion(viajes_ids[3],NULL,'2026-10-06',5,vehiculo_id,'SEED-PEAJE-002');
+    PERFORM pg_temp.seed_resolucion(viajes_ids[4],NULL,'2026-10-07',4,vehiculo_id,'SEED-PEAJE-003');
+    PERFORM pg_temp.seed_resolucion(viajes_ids[1],NULL,'2026-10-05',99,vehiculo_id,'SEED-ANULADO-001',true);
+    INSERT INTO gasto(fecha,monto,descripcion,numero_comprobante)
+    VALUES('2026-10-06',25,'SEED: compra de mouse para oficina','SEED-GENERAL-001');
 
     -- Dos tanques completos con una carga parcial intermedia: 66 km y 12 galones.
-    -- Totales finales ficticios con IVA incluido, conservados en el gasto asociado.
+    -- Totales finales ficticios con IVA incluido, conservados en el abastecimiento.
     -- Las cargas del mismo día se ordenan por odómetro.
     FOR r IN SELECT * FROM (VALUES
         (DATE '2026-10-05',1000,20,62.06,TRUE,'SEED-CARGA-001'),
@@ -1225,11 +1241,8 @@ BEGIN
         (DATE '2026-10-06',1066,8,24.82,TRUE,'SEED-CARGA-003')
     ) AS cargas(fecha,odometro,galones,total,lleno,comprobante)
     LOOP
-        INSERT INTO gasto(fecha,origen,monto,id_vehiculo,descripcion,numero_comprobante)
-        VALUES(r.fecha,'COMBUSTIBLE',r.total,vehiculo_id,
-            'SEED: abastecimiento sintético',r.comprobante) RETURNING id_gasto INTO gasto_id;
-        INSERT INTO abastecimiento_combustible(id_vehiculo,id_gasto,fecha_hora,kilometraje_odometro,galones,tanque_lleno,observacion)
-        VALUES(vehiculo_id,gasto_id,r.fecha,r.odometro,r.galones,r.lleno,'SEED: lectura ficticia para informes');
+        INSERT INTO abastecimiento_combustible(id_vehiculo,monto,numero_comprobante,fecha_hora,kilometraje_odometro,galones,tanque_lleno,observacion)
+        VALUES(vehiculo_id,r.total,r.comprobante,r.fecha,r.odometro,r.galones,r.lleno,'SEED: lectura ficticia para informes');
     END LOOP;
 END $$;
 -- Relaciones iniciales de empresas. Revisar la razón social antes de uso real.
@@ -1244,14 +1257,14 @@ DO $$
 DECLARE proveedor_id integer; factura_id integer; r record; trabajo_id integer;
 BEGIN
  INSERT INTO proveedor(nombre) VALUES('SEED: combustible y taller') RETURNING id_proveedor INTO proveedor_id;
- FOR r IN SELECT a.id_abastecimiento_combustible,g.id_gasto,g.fecha,g.monto,g.numero_comprobante
-   FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto) WHERE g.estado='REGISTRADO'
+ FOR r IN SELECT a.id_abastecimiento_combustible,a.fecha_hora fecha,a.monto,a.numero_comprobante
+   FROM abastecimiento_combustible a WHERE a.estado='REGISTRADO'
  LOOP
   INSERT INTO factura_proveedor(id_proveedor,numero_factura,fecha_emision,subtotal,descuento_total,impuestos,total)
    VALUES(proveedor_id,r.numero_comprobante,r.fecha,r.monto,0,0,r.monto) RETURNING id_factura_proveedor INTO factura_id;
   INSERT INTO detalle_factura_proveedor(id_factura_proveedor,tipo_concepto,descripcion,cantidad,precio_unitario,descuento,subtotal,porcentaje_impuesto,impuesto,total_linea)
    VALUES(factura_id,'SERVICIO','Combustible · total final',1,r.monto,0,r.monto,0,0,r.monto);
-  UPDATE gasto SET id_proveedor=proveedor_id WHERE id_gasto=r.id_gasto;
+  UPDATE abastecimiento_combustible SET id_proveedor=proveedor_id WHERE id_abastecimiento_combustible=r.id_abastecimiento_combustible;
   INSERT INTO abastecimiento_factura VALUES(r.id_abastecimiento_combustible,factura_id);
   INSERT INTO pago_proveedor(id_factura_proveedor,fecha_pago,monto,forma_pago)
    VALUES(factura_id,r.fecha,r.monto,'EFECTIVO');
