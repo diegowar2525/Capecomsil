@@ -1,5 +1,6 @@
+import { columnasVigencia } from '../../domain/vigencias.js';
 const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
-export const columns = [
+const baseColumns = [
     {
         "key": "importe_diario",
         "label": "Importe diario",
@@ -15,18 +16,10 @@ export const columns = [
         render: row => row.adicional_dia_especial == null ? '—' : moneda.format(Number(row.adicional_dia_especial))
     },
     {
-        "key": "fecha_inicio",
-        "label": "Desde",
-        table: true
-    },
-    {
-        "key": "fecha_fin",
-        "label": "Hasta",
-        table: true
-    },
-    {
         "key": "id_configuracion_remuneracion",
         "label": "Código",
         table: false
     }
 ];
+
+export const columns = columnasVigencia(baseColumns);

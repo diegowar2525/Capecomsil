@@ -1,3 +1,4 @@
+import { configurarVigencias } from '../../domain/vigencias.js';
 import { filters } from './configuraciones-remuneracion.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { fields } from './configuraciones-remuneracion.fields.js';
@@ -6,7 +7,7 @@ import { page } from './configuraciones-remuneracion.config.js';
 import { api } from './services/configuraciones-remuneracion.api.js';
 import { prepare } from './domain/configuraciones-remuneracion.js';
 import { useConfiguracionesRemuneracion } from './hooks/useConfiguracionesRemuneracion.js';
-const definition = {
+const definition = configurarVigencias({
     filters,
     fields,
     columns,
@@ -15,7 +16,7 @@ const definition = {
     prepare,
     rowKey: page.rowKey,
     permissionResource: 'configuraciones'
-};
+});
 export function ConfiguracionesRemuneracionPage() {
     return (
         <CatalogoConectado definition={definition} controller={useConfiguracionesRemuneracion()} />

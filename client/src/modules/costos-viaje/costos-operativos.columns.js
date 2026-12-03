@@ -17,19 +17,20 @@ const importe = (key) => ({
     render: (r) =>
         r[key] == null
             ? r.concepto === 'COMBUSTIBLE'
-                ? 'Por abastecimiento'
+                ? 'Pendiente de estimación'
                 : 'Pendiente'
             : dinero(r[key]),
     format: (v, r) =>
         v == null
             ? r?.concepto === 'COMBUSTIBLE'
-                ? 'Por abastecimiento'
+                ? 'Pendiente de estimación'
                 : 'Pendiente'
             : dinero(v)
 });
 export const columns = [
     { key: 'fecha', label: 'Fecha', table: true },
     { key: 'concepto', label: 'Concepto', table: true },
+    { key: 'estado_viaje', label: 'Estado del viaje', table: true },
     { key: 'placa', label: 'Vehículo', table: true },
     { key: 'chofer', label: 'Chofer', table: true },
     {

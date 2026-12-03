@@ -1,3 +1,4 @@
+import { mostrarValorTemporal, mostrarFechaHora } from '../../domain/fechas.js';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer } from 'lucide-react';
@@ -8,7 +9,7 @@ export function TablaInforme({ columns, rows, totals, fillHeight = false, empty 
     return <div className={`informe-tabla-scroll${fillHeight ? ' informe-tabla-rellena' : ''}`}><table className="informe-tabla">
         <thead><tr>{columns.map(column => <th key={column.key} scope="col" className={column.numeric ? 'importe' : ''}>{column.label}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((row, index) => <tr key={row.id_factura ?? row.id_gasolinera ?? index}>
-            {columns.map(column => <td key={column.key} className={column.numeric ? 'importe' : ''}>{column.format ? column.format(row[column.key], row) : row[column.key] ?? '—'}</td>)}
+            {columns.map(column => <td key={column.key} className={column.numeric ? 'importe' : ''}>{column.format ? column.format(row[column.key], row) : mostrarValorTemporal(column, row[column.key])}</td>)}
         </tr>) : <tr><td colSpan={columns.length}>{empty}</td></tr>}
             {fillHeight && <tr className="informe-tabla-espacio" aria-hidden="true"><td colSpan={columns.length} /></tr>}
         </tbody>
@@ -59,7 +60,7 @@ export function InformeImpresion({ title, subtitle, generatedAt, children, disab
             <header className="informe-membrete"><img src={logo} alt="Capecomsil S.A. — Transporte de combustible" />
                 <div><span>{heading}</span><p>Valores expresados en USD</p></div></header>
             <div className={`informe-titulo${inlineHeading ? ' informe-titulo-linea' : ''}`}><h1>{title}</h1><p>{subtitle}</p>
-                <small>Emitido: {(generatedAt ?? '').replace('T', ' · ')} · Ecuador</small></div>
+                <small>Emitido: {mostrarFechaHora(generatedAt)} · Ecuador</small></div>
             {children}
             <footer className="informe-pie"><img src={icono} alt="" /><span>Capecomsil S.A. · {footer}</span></footer>
         </article>, document.body)}

@@ -22,7 +22,6 @@
 
 ## Pendientes deliberados
 
-- Facturación y cobros a clientes: sin API del backend; las pantallas lo indican.
 - Administración de usuarios, roles y permisos del jefe: excluida del alcance acordado.
 - Cierre operativo e importación histórica: siguen pendientes.
 

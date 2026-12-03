@@ -17,6 +17,7 @@ export function AccionesRelacionadas({
     eliminar,
     ejecutar,
     onSaved,
+    onRefresh,
     setChildBusy
 }) {
     const [expanded, setExpanded] = useState(null);
@@ -95,6 +96,7 @@ export function AccionesRelacionadas({
                                         eliminar={eliminar}
                                         ejecutar={ejecutar}
                                         onSaved={onSaved}
+                                        onRefresh={onRefresh}
                                         onBusy={setChildBusy}
                                     />
                                 )}

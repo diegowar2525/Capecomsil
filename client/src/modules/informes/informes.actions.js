@@ -109,7 +109,7 @@ export const actions = [
                     },
                     {
                         "key": "gastos_registrados_periodo",
-                        "label": "Gastos registrados"
+                        "label": "Costos reales registrados"
                     }
                 ]
             }

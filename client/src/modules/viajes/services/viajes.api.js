@@ -9,6 +9,7 @@ export const api = {
  )),
  relacionados: async (action, id, signal) => action === 'history' ? { historial: await requestJson(`/api/viajes/${id}/historial`, { signal }) } : null,
  ejecutar: (action, id, data) => {
+  if (action === 'costosAnulacion') return requestJson(`/api/viajes/${id}/costos-anulacion`, { method: 'PUT', data });
   if (action !== 'annul') throw new Error('Acción no admitida.');
   return requestJson(`/api/viajes/${id}/anular`, { method: 'POST', data });
  }

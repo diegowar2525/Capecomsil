@@ -1,14 +1,5 @@
-export const columns = [
-    {
-        "key": "fecha_inicio",
-        "label": "Desde",
-        table: true
-    },
-    {
-        "key": "fecha_fin",
-        "label": "Hasta",
-        table: true
-    },
+import { columnasVigencia } from '../../domain/vigencias.js';
+const baseColumns = [
     {
         "key": "consumo_galones_km",
         "label": "Consumo (galones/km)",
@@ -25,3 +16,5 @@ export const columns = [
         table: false
     }
 ];
+
+export const columns = columnasVigencia(baseColumns);

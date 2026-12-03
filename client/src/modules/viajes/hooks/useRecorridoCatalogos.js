@@ -18,5 +18,5 @@ export function useRecorridoCatalogos(catalogos, puedeConsultar) {
     return { catalogos: { ...catalogos, trayectos }, peajes, loaded, error,
         reintentar: () => setVersion(v => v + 1),
         agregarTrayecto: row => setNuevos(items => [...items.filter(t => t.id_trayecto !== row.id_trayecto), row]),
-        agregarPeaje: row => setPeajes(items => [...items.filter(p => p.id_configuracion_peaje_trayecto !== row.id_configuracion_peaje_trayecto), row]) };
+        agregarPeaje: () => { setLoaded(false); setVersion(v => v + 1); } };
 }

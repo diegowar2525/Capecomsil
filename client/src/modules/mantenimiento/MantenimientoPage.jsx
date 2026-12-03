@@ -50,7 +50,7 @@ const definition = {
     renderActionForm: (props) => <MantenimientoForm {...props} />,
     detailFields,
     formMessage:
-        'Los productos propios se descuentan desde Movimientos de inventario. Los materiales externos se detallan en la factura. Con factura, registra los abonos desde Pagos a proveedores. Sin factura, el gasto se genera al guardar el trabajo.',
+        'Los productos propios se descuentan desde Movimientos de inventario. Los materiales externos se detallan en la factura. Con factura, registra los abonos desde Pagos a proveedores. Sin factura, el pago directo se registra al guardar el trabajo.',
     filters,
     fields,
     columns,

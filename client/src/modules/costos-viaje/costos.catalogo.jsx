@@ -1,3 +1,4 @@
+import { mostrarFecha } from '../../domain/fechas.js';
 import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
 import { Fuel, Route, Wallet, Utensils, Calculator } from 'lucide-react';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
@@ -192,7 +193,7 @@ export function catalogoCosto(dialog, proveedores, permisos) {
                                     <div className="costo-resumen-grid">
                                         <div>
                                             <span>Fecha</span>
-                                            <strong>{r.fecha}</strong>
+                                            <strong>{mostrarFecha(r.fecha)}</strong>
                                         </div>
                                         {r.placa && r.placa !== '—' && (
                                             <div>

@@ -1,10 +1,12 @@
+import { instanteCivil, instanteEcuador } from '../../../domain/vigencias.js';
+
 export function peajeVigente(peajes, id, fecha, ahora = new Date()) {
     if (!id || !fecha) return null;
-    const local = new Date(ahora.getTime() - 5 * 60 * 60 * 1000).toISOString().slice(0, 23);
-    const instante = fecha === local.slice(0, 10) ? local : `${fecha}T23:59:59.999`;
+    const local = instanteEcuador(ahora);
+    const instante = fecha === local.slice(0, 10) ? local : `${fecha} 23:59:59.999999`;
     return peajes.find(p => String(p.id_trayecto) === String(id)
         && (p.vigente_desde
-            ? p.vigente_desde.replace(' ', 'T') <= instante && (!p.vigente_hasta || p.vigente_hasta.replace(' ', 'T') > instante)
+            ? instanteCivil(p.vigente_desde) <= instante && (!p.vigente_hasta || instanteCivil(p.vigente_hasta) > instante)
             : p.fecha_inicio <= fecha && (!p.fecha_fin || p.fecha_fin >= fecha))) ?? null;
 }
 export function extremosTrayecto(tramo) {

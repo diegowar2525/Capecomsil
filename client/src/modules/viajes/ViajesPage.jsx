@@ -13,11 +13,16 @@ import { useViajes } from './hooks/useViajes.js';
 const actions = declaredActions.map((action) => ({
     ...action,
     tables: action.tables?.map(table => table.name === 'tramos' ? { ...table, Component: RecorridoDetalle } : table),
-    permission: `viajes.${{ edit: 'editar', annul: 'anular' }[action.id] ?? 'consultar'}`
+    permission: `viajes.${{ edit: 'editar', annul: 'anular', costosAnulacion: 'editar' }[action.id] ?? 'consultar'}`
 }));
 
 const definition = {
     filters,
+    prepareAction: (action, values, registro) => ({
+        ...values,
+        kilometraje_efectivo: values.conservar_costos === false ? null : values.kilometraje_efectivo,
+        version: registro.version
+    }),
     page: {
         title: 'Gestión de viajes',
         subtitle: 'Despachos, entregas y recorrido automático',

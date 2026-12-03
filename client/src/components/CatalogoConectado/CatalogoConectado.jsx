@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PageHeader } from '../PageHeader/PageHeader.jsx';
 import { Listado } from '../Listado/Listado.jsx';
 import { crudActions } from '../CatalogoConectado/catalogo.actions.js';
@@ -30,6 +30,12 @@ export function CatalogoConectado({ definition, controller }) {
         eliminar,
         ejecutar
     } = controller;
+    const [, actualizarReloj] = useState(0);
+    useEffect(() => {
+        if (!definition.vigencias) return;
+        const timer = setInterval(() => actualizarReloj(value => value + 1), 1000);
+        return () => clearInterval(timer);
+    }, [definition.vigencias]);
     const single = mode === 'single';
     const actions = organizarAcciones(declaredActions, definition.permissionResource, single);
     const modalDefinition = { ...definition, actions };
@@ -58,9 +64,9 @@ export function CatalogoConectado({ definition, controller }) {
     const saved = (action) => {
         setDialog(null);
         setMessage(
-            action === 'delete'
+            definition.successMessages?.[action] ?? (action === 'delete'
                 ? 'Registro eliminado correctamente.'
-                : 'Cambios guardados correctamente.'
+                : 'Cambios guardados correctamente.')
         );
         if (!single) recargar();
     };
@@ -224,6 +230,7 @@ export function CatalogoConectado({ definition, controller }) {
                     actualizarRegistro={controller.actualizarRegistro}
                     onClose={() => setDialog(null)}
                     onSaved={saved}
+                    onRefresh={() => { setDialog(null); recargar(); }}
                     onBack={dialog.previous ? () => setDialog(dialog.previous) : undefined}
                     backLabel="Volver al detalle"
                     onAction={(action, id) => {

@@ -1,3 +1,4 @@
+import { mostrarFechaHora, mostrarFecha } from '../../../domain/fechas.js';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { FileText, ClipboardCheck, CircleCheck, CircleSlash } from 'lucide-react';
 const nombres = { BORRADOR: 'Borrador', PREPARADA: 'Preparada', CONFIRMADA: 'Confirmada', ANULADA: 'Anulada' };
@@ -28,13 +29,13 @@ export function LiquidacionConfirmacion({ action, registro }) {
     if (!['send', 'confirm', 'reopen', 'state'].includes(action.id)) return null;
     return <dl className="liquidacion-confirmacion">
         <div><dt>Gasolinera</dt><dd>{registro.nombre_gasolinera}</dd></div>
-        <div><dt>Período</dt><dd>{registro.periodo_inicio} — {registro.periodo_fin}</dd></div>
+        <div><dt>Período</dt><dd>{mostrarFecha(registro.periodo_inicio)} — {mostrarFecha(registro.periodo_fin)}</dd></div>
         <div><dt>Total</dt><dd>{new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(registro.total_liquidacion))}</dd></div>
     </dl>;
 }
 
 export function LiquidacionEstadoDetalle({ registro }) {
-    const fecha = value => value ? new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+    const fecha = mostrarFechaHora;
     return <>
         <h3>{nombres[registro.estado]}</h3>
         <NotasDetalle items={[<>{descripciones[registro.estado]}</>]} />

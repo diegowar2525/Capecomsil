@@ -1,10 +1,11 @@
+import { mostrarFecha } from '../../../domain/fechas.js';
 import { InformeImpresion, TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { resumenLiquidacion } from '../domain/impresion.js';
 import '../../../styles/components/informe-impresion.css';
 
 const numero = (n, digits = 2) => Number(n ?? 0).toLocaleString('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const dinero = n => `$${numero(n)}`;
-const fecha = value => value ? value.slice(0, 10).split('-').reverse().join('/') : '—';
+const fecha = value => mostrarFecha(value);
 const estados = { BORRADOR: 'Borrador', PREPARADA: 'Preparada', CONFIRMADA: 'Confirmada', ANULADA: 'Anulada' };
 
 export function LiquidacionDocumento({ registro: r }) {
@@ -58,7 +59,7 @@ export function LiquidacionImpresion({ registro, preview = false, autoPrint = fa
     return <>
         <InformeImpresion autoPrint={autoPrint} onPrinted={onPrinted} title="Liquidación de transporte de combustible"
             subtitle={`N.º ${registro.id_liquidacion} · ${fecha(registro.periodo_inicio)} — ${fecha(registro.periodo_fin)}`}
-            generatedAt={new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })}
+            generatedAt={new Date()}
             heading="LIQUIDACIÓN" footer={`Liquidación N.º ${registro.id_liquidacion} · ${estados[registro.estado] ?? registro.estado}`}>
             <LiquidacionDocumento registro={registro} />
         </InformeImpresion>

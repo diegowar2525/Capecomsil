@@ -95,7 +95,7 @@ test('Acciones relacionadas: carga selectores, cuentas y modalidades, y prepara 
     assert.equal((await gasolineras.relacionados('modalities', 2)).modalidades.length, 1);
     assert.equal((await proveedores.relacionados('cuentas', 9)).cuentas_por_pagar.length, 1);
     await gasolineras.ejecutar('change-modality', 2, { modalidad: 'POR_CAPACIDAD', fecha_inicio: '2026-11-01', id_gasolinera: 99 });
-    assert.deepEqual(JSON.parse(calls.at(-1).body), { id_gasolinera: 2, modalidad: 'POR_CAPACIDAD', fecha_inicio: '2026-11-01' });
+    assert.deepEqual(JSON.parse(calls.at(-1).body), { id_gasolinera: 2, modalidad: 'POR_CAPACIDAD' });
     assert.ok(calls.some((call) => call.url === '/api/proveedores/9/cuentas-por-pagar'));
 });
 

@@ -3,6 +3,9 @@ import { requestJson } from '../../../services/http.js';
 
 export const api = {
     ...crearCatalogoApi('/api/trayectos'),
+    configurarPeaje: ({ id_trayecto, ...data }) => requestJson(`/api/trayectos/${id_trayecto}/peaje`, {
+        method: 'POST', data
+    }),
     opciones: async (signal) => {
         const [terminales, gasolineras] = await Promise.all([
             requestJson('/api/terminales', { signal }), requestJson('/api/gasolineras', { signal })

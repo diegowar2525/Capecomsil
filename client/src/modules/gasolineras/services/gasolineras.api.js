@@ -11,6 +11,6 @@ export const api = {
     ejecutar: (action, id, values) => {
         if (action !== 'change-modality') throw new Error('Acción no admitida.');
         return requestJson('/api/modalidades-tarifa', { method: 'POST',
-            data: { id_gasolinera: id, modalidad: values.modalidad, fecha_inicio: values.fecha_inicio } });
+            data: { id_gasolinera: id, modalidad: values.modalidad } });
     }
 };

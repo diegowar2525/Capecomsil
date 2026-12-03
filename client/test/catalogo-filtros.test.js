@@ -64,7 +64,10 @@ test('Filtros: opciones del listado completo, únicas, ordenadas y sin valores n
 test('Todos los catálogos conectados declaran filtros de estado reutilizados', async () => {
     for (const slug of ['vehiculos', 'choferes', 'gasolineras', 'terminales', 'productos', 'proveedores', 'trayectos', 'categorias-producto', 'productos-inventario']) {
         const { filters } = await import(`../src/modules/${slug}/${slug}.filters.js`);
-        assert.equal(filters[0], filtroEstado);
+        if (slug === 'trayectos') {
+            const rows = [{id:1,estado_grupo:'Activos'}, {id:2,estado_grupo:'Inactivos'}, {id:3,estado_grupo:'Mixto'}];
+            for (const row of rows) assert.deepEqual(filtrarOrdenarCatalogo(rows, {columns:[],rowKey:'id',filters,values:{estado:row.estado_grupo}}).map(r=>r.id),[row.id]);
+        } else assert.equal(filters[0], filtroEstado);
         assert.equal(new Set(filters.map((filter) => filter.name)).size, filters.length);
     }
 });

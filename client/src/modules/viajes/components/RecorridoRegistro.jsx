@@ -14,7 +14,7 @@ export function RecorridoRegistro({ dialog, onClose, onTrayecto, onPeaje }) {
     const [busy, setBusy] = useState(false);
     const esTrayecto = dialog.tipo === 'trayecto';
     const definition = useMemo(() => {
-        const initial = esTrayecto ? extremosTrayecto(dialog.tramo) : { id_trayecto: String(dialog.tramo.id_trayecto), fecha_inicio: dialog.fecha };
+        const initial = esTrayecto ? extremosTrayecto(dialog.tramo) : { id_trayecto: String(dialog.tramo.id_trayecto) };
         return {
             fields: esTrayecto ? trayectoFields : peajeFields,
             api: esTrayecto ? trayectosApi : peajesApi,
@@ -23,7 +23,7 @@ export function RecorridoRegistro({ dialog, onClose, onTrayecto, onPeaje }) {
         };
     }, [dialog, esTrayecto]);
     const guardar = async (_id, values) => {
-        const row = await definition.api.crear(values);
+        const row = esTrayecto ? await trayectosApi.crear(values) : await trayectosApi.configurarPeaje(values);
         if (esTrayecto) onTrayecto(row, dialog.tramo.clave);
         else onPeaje(row);
         return row;
@@ -31,7 +31,7 @@ export function RecorridoRegistro({ dialog, onClose, onTrayecto, onPeaje }) {
     return <section className="viaje-registro-conexion" aria-label={esTrayecto ? 'Crear trayecto' : 'Configurar peaje'}>
         <BackButton disabled={busy} onClick={onClose} label="Volver al viaje" />
         <h3>{esTrayecto ? 'Crear trayecto' : 'Configurar peaje'}</h3>
-        <NotasDetalle items={[<>{esTrayecto ? 'Completa la conexión y continúa con el viaje.' : 'Registra el importe vigente para la fecha del viaje. Si no hay peaje, indica 0.'}</>]} />
+        <NotasDetalle items={[<>{esTrayecto ? 'Completa la conexión y continúa con el viaje.' : 'El importe entrará en vigencia inmediatamente y finalizará la configuración anterior. No cubre fechas anteriores del viaje. Si no hay peaje, indica 0.'}</>]} />
         <CatalogoModal embedded definition={definition} action={{ id: 'create', label: esTrayecto ? 'Crear trayecto' : 'Configurar peaje' }}
             guardar={guardar} onBusy={setBusy} onSaved={onClose} />
     </section>;

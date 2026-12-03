@@ -5,6 +5,8 @@ import { servicioInicial } from '../domain/formulario.js';
 import './planes-cumplidos.css';
 
 export function MantenimientoForm({ form, registro, catalogos, saving, fields, action }) {
+    catalogos = {...catalogos, pagos_directos: (registro?.pagos ?? []).filter(p=>p.id_pago_mantenimiento && p.estado==='REGISTRADO')
+        .map(p=>({value:String(p.id_pago_mantenimiento),label:`${p.fecha} · ${p.monto} · ${p.numero_comprobante ?? 'Sin comprobante'}`}))};
     const creando = action.id === 'create' || action.id === 'edit';
     const trabajo = creando ? form.values : registro;
     const permitePlanes = trabajo?.clase === 'PREVENTIVO';
@@ -33,7 +35,7 @@ export function MantenimientoForm({ form, registro, catalogos, saving, fields, a
         <CatalogoForm fields={formFields} values={form.values} change={change} saving={saving} catalogos={catalogos} />
         {creando && form.values.modalidad_pago === 'NUEVA' && <FacturaMantenimientoForm field={fields.find(field=>field.name==='factura')}
             factura={form.values.factura} trabajo={form.values.tipo} change={change} saving={saving} catalogos={catalogos} />}
-        {creando && form.values.modalidad_pago === 'DIRECTO' && <NotasDetalle texto="El total se registra como gasto pagado en el día del mantenimiento." />}
+        {creando && form.values.modalidad_pago === 'DIRECTO' && <NotasDetalle texto="El total se registra como pago directo en el día del mantenimiento." />}
         {creando && form.values.modalidad_pago === 'EXISTENTE' && <NotasDetalle texto="El importe del trabajo será el total de la factura seleccionada. Los abonos se registran en Pagos a proveedores." />}
         {permitePlanes && fields.some(field => field.name === 'planes_cumplidos') && <fieldset className="planes-cumplidos" disabled={saving}>
             <legend>Vincular planes realizados{action.id === 'fulfill' ? '' : ' (opcional)'}</legend>

@@ -16,16 +16,18 @@ test('Viajes presenta tres íconos; historial queda en detalle y anular tiene í
  const row = accionesDeFila(actions, { estado: 'REGISTRADO' }, permisos);
  assert.deepEqual(row.map(action => [action.id,action.icon]), [['detail','eye'],['edit','pencil'],['annul','ban']]);
  assert.equal(actions.find(action => action.id === 'history').parent,'detail');
- assert.deepEqual(accionesDeFila(actions,{estado:'ANULADO'},permisos).map(action=>action.id),['detail']);
- assert.deepEqual(accionesDeFila(actions,{estado:'REGISTRADO'},['viajes.consultar']).map(action=>action.id),['detail']);
+ assert.deepEqual(accionesDeFila(actions,{estado:'ANULADO'},permisos).map(action=>[action.id,action.disabled]),[['detail',false],['edit',true],['annul',true]]);
+ assert.deepEqual(accionesDeFila(actions,{estado:'REGISTRADO'},['viajes.consultar']).map(action=>[action.id,action.disabled]),[['detail',false],['edit',true],['annul',true]]);
  assert.equal(viajes.find(action=>action.id==='history').parent,undefined,'No mutar las declaraciones originales');
 });
 
 test('Liquidaciones conserva eliminar borrador y anular preparada como operaciones distintas', () => {
  const actions=organizarAcciones(liquidaciones,'liquidaciones');
  const permisos=['consultar','editar','eliminar','anular'].map(action=>`liquidaciones.${action}`);
- assert.deepEqual(accionesDeFila(actions,{estado:'BORRADOR'},permisos).map(action=>[action.id,action.icon]),[['detail','eye'],['edit','pencil'],['delete','trash']]);
- assert.deepEqual(accionesDeFila(actions,{estado:'PREPARADA'},permisos).map(action=>[action.id,action.icon]),[['detail','eye'],['annul','ban']]);
+ assert.deepEqual(accionesDeFila(actions,{estado:'BORRADOR'},permisos).map(action=>[action.id,action.icon]),[['detail','eye'],['edit','pencil'],['print','printer'],['delete','trash']]);
+ assert.deepEqual(accionesDeFila(actions,{estado:'PREPARADA'},permisos).map(action=>[action.id,action.icon]),[['detail','eye'],['edit','pencil'],['print','printer'],['annul','ban']]);
+ assert.equal(accionesDeFila(actions,{estado:'PREPARADA'},permisos).find(a=>a.id==='edit').disabled,true);
+ assert.equal(accionesDeFila(actions,{estado:'BORRADOR'},permisos).find(a=>a.id==='delete').disabled,false);
  for(const id of ['send','confirm']) assert.equal(actions.find(action=>action.id===id).parent,'state');
  assert.equal(actions.find(action=>action.id==='available').global,true);
 });
@@ -33,7 +35,10 @@ test('Liquidaciones conserva eliminar borrador y anular preparada como operacion
 test('Consultas y operaciones secundarias siguen accesibles dentro del detalle', () => {
  for (const source of [compras,mantenimiento]) {
   const actions=organizarAcciones(source);
-  for(const action of actions.filter(action=>!['detail','edit','delete','annul'].includes(action.id))) assert.equal(action.parent,'detail');
+  for(const action of actions.filter(action=>!['detail','edit','delete','annul'].includes(action.id))) {
+   if (action.id==='receive') assert.equal(action.placement,'row');
+   else assert.equal(action.parent,'detail');
+  }
  }
  const actions=organizarAcciones(gasolineras);
  assert.equal(actions.find(action=>action.id==='change-modality').parent,'edit');

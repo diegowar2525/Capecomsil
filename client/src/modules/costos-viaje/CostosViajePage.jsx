@@ -82,6 +82,9 @@ export function CostosViajePage() {
                 {...{ f, cambio, catalogos }}
             />
             {error && <p role="alert">{error}</p>}
+            {rows.some(r => r.situacion === 'PENDIENTE_ESTIMACION') && (
+                <p role="status">Hay combustible pendiente de estimación. Los totales calculados son parciales; un importe pendiente no equivale a cero.</p>
+            )}
             {data?.pendientes_anteriores > 0 && (
                 <button
                     className="btn btn-outline"

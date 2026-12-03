@@ -1,4 +1,5 @@
-export const columns = [
+import { columnasVigencia } from '../../domain/vigencias.js';
+const baseColumns = [
     {
         "key": "nombre_gasolinera",
         "label": "Gasolinera",
@@ -15,23 +16,10 @@ export const columns = [
         table: true
     },
     {
-        "key": "fecha_inicio",
-        "label": "Desde",
-        table: true
-    },
-    {
-        "key": "fecha_fin",
-        "label": "Hasta",
-        table: true
-    },
-    {
-        "key": "estado",
-        "label": "Estado",
-        table: true
-    },
-    {
         "key": "id_tarifa",
         "label": "Código",
         table: false
     }
 ];
+
+export const columns = columnasVigencia(baseColumns);

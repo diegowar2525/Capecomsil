@@ -1,3 +1,4 @@
+import { mensajeNuevaVigencia, mostrarInstante } from '../../domain/vigencias.js';
 import { SlidersHorizontal } from 'lucide-react';
 import { CatalogoPanel } from '../../components/CatalogoConectado/CatalogoPanel.jsx';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
@@ -11,13 +12,9 @@ export function ModalidadTarifaForm({ form, registro, saving, fields }) {
         <div className="modalidad-tarifa-resumen">
             <span>Modalidad actual</span>
             <strong>{actual ?? 'Sin modalidad vigente'}</strong>
-            {registro?.modalidad_vigente_desde && <span>Vigente desde {registro.modalidad_vigente_desde}</span>}
+            {registro?.modalidad_vigente_desde && <span>Vigente desde {mostrarInstante(registro.modalidad_vigente_desde)} (Ecuador)</span>}
         </div>
         <CatalogoForm fields={fields} values={form.values} change={form.change} saving={saving} />
-        <NotasDetalle items={[
-            'Selecciona la modalidad y la fecha desde la que debe aplicarse.',
-            'Puedes corregir un período si no tiene entregas, recorridos ni liquidaciones asociados. Las tarifas configuradas y las operaciones de otros períodos no bloquean la corrección.',
-            'Al corregir un período se conservan sus fechas y el resto del historial.'
-        ]} />
+        <NotasDetalle texto={mensajeNuevaVigencia} />
     </CatalogoPanel>;
 }

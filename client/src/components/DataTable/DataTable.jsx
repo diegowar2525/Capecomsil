@@ -1,3 +1,4 @@
+import { mostrarValorTemporal } from '../../domain/fechas.js';
 
 import { Check, X } from 'lucide-react';
 import { FotoMiniatura } from '../FotoMiniatura/FotoMiniatura.jsx';
@@ -78,7 +79,7 @@ export function DataTable({
             return value ? 'Sí' : 'No';
         }
 
-        return value ?? '—';
+        return mostrarValorTemporal(col, value);
     };
 
 

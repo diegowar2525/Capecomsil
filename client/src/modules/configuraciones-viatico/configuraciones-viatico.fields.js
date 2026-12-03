@@ -8,18 +8,6 @@ export const fields = [
         "step": 0.01
     },
     {
-        "name": "fecha_inicio",
-        "label": "Inicio de vigencia",
-        "type": "date",
-        "required": true
-    },
-    {
-        "name": "fecha_fin",
-        "label": "Fin de vigencia",
-        "type": "date",
-        "required": false
-    },
-    {
         "name": "observacion",
         "label": "Observación",
         "type": "textarea",

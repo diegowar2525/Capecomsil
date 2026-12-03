@@ -1,3 +1,4 @@
+import { mostrarValorTemporal } from '../../domain/fechas.js';
 import { useId } from 'react';
 import { FileText, UserRound, AlignLeft } from 'lucide-react';
 import { FotoMiniatura } from '../FotoMiniatura/FotoMiniatura.jsx';
@@ -32,11 +33,7 @@ function mostrarValor(campo, registro, catalogos) {
         );
     }
     const options = campo.source ? catalogos[campo.source] : campo.options;
-    if (['date', 'datetime-local'].includes(campo.type)) {
-        // Preserve the calendar date and local time supplied by the API.
-        const match = String(value).match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2}))?)?/);
-        if (match) return `${match[3]}/${match[2]}/${match[1]}${campo.type === 'datetime-local' && match[4] ? ` ${match[4]}${match[5] ? `:${match[5]}` : ''}` : ''}`;
-    }
+    if (['date', 'datetime-local', 'datetime'].includes(campo.type) || /^(fecha(?:_|$)|vigente_|modalidad_vigente_|periodo_(?:inicio|fin)$)/.test(campo.key)) return mostrarValorTemporal(campo, value);
     return (
         options?.find((option) => String(option.value) === String(value))?.label ?? String(value)
     );

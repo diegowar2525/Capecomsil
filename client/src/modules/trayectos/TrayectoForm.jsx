@@ -25,7 +25,7 @@ export function TrayectoForm({ form, catalogos, saving, title = 'Ida', reverse =
         </label>
         <CatalogoForm fields={formFields} values={values} change={form.change} catalogos={catalogos} saving={saving} />
         <CatalogoForm fields={[{ ...campoPeaje(reverse), disabled: !puedePeaje }]} values={values} change={form.change} saving={saving} />
-        <NotasDetalle texto="Vacío: sin configurar. Cero: sin costo de peaje. Al guardar, la vigencia será indefinida; al vaciar un importe existente se cerrará su vigencia." />
+        <NotasDetalle texto="Vacío: sin configurar. Cero: sin costo de peaje. Al cambiar un importe se crea una vigencia inmediata y se finaliza la anterior, conservando el historial. Al vaciar un importe existente se cierra su vigencia y queda sin configurar para nuevos registros." />
         {completo && <RecorridoDetalle rows={[tramo]} title={`Recorrido de ${title.toLowerCase()}`} tramoLabel={title} showTotal={false} />}
     </section>;
 }

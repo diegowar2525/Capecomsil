@@ -1,3 +1,4 @@
+import { mostrarFecha } from '../../../domain/fechas.js';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useId } from 'react';
 import '../../../styles/modules/liquidaciones.css';
@@ -25,7 +26,7 @@ export function SelectorEntregas({ entregas, seleccion, onChange, disabled, load
                     <input type="checkbox" checked={ids.has(String(row.id_detalle_viaje))} disabled={disabled} aria-label={`Seleccionar entrega ${row.id_detalle_viaje}`} onChange={event => cambiar(row.id_detalle_viaje, event.target.checked)} />
                     <span className="selector-entregas__datos">
                         <strong>Entrega {row.id_detalle_viaje}{row.placa ? ` · ${row.placa}` : ''}</strong>
-                        <span>{[row.fecha_inicio?.slice(0, 10).split('-').reverse().join('/'), row.id_viaje ? `Viaje ${row.id_viaje}` : null, row.nombre_producto_transportado].filter(Boolean).join(' · ')}</span>
+                        <span>{[mostrarFecha(row.fecha_inicio, ''), row.id_viaje ? `Viaje ${row.id_viaje}` : null, row.nombre_producto_transportado].filter(Boolean).join(' · ')}</span>
                         {row.nombre_terminal && <span>Origen: {row.nombre_terminal}</span>}
                     </span>
                     <span className="selector-entregas__importe"><strong>{dinero(row.valor_transporte)}</strong><span>{numero(row.galones)} galones</span></span>

@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
         for (const [module, expected, hidden] of [
             ['facturacion', ['Total a cobrar', 'Cobrado', 'Pendiente', 'Vencimiento'], 'Liquidaciones'],
             ['facturas-proveedores', ['Total', 'Pagado', 'Saldo', 'Vencimiento'], 'Subtotal'],
-            ['gastos', ['Fecha', 'Monto', 'Tipo de gasto'], 'Comprobante'],
+            ['gastos', ['Fecha', 'Monto', 'Descripción'], 'Comprobante'],
             ['pagos-proveedores', ['Monto', 'Proveedor', 'Fecha de pago'], 'N° Cheque']
         ]) {
             const { columns } = await server.ssrLoadModule('/src/modules/' + module + '/' + module + '.columns.js');
@@ -20,6 +20,7 @@ const assert = require('node:assert/strict');
             }));
             for (const label of expected) assert.ok(html.includes('>' + label + '</th>'), module + ': ' + label);
             assert.ok(!html.includes('>' + hidden + '</th>'));
+            if (module === 'gastos') assert.ok(!columns.some(column => column.key === 'id_tipo_gasto' || column.label === 'Tipo de gasto'));
             const detail = renderToStaticMarkup(React.createElement(CatalogoDetalle, {
                 columns, registro: {}, fields: []
             }));

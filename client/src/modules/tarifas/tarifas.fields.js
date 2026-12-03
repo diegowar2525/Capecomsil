@@ -21,23 +21,4 @@ export const fields = [
         "min": 0,
         "step": 0.0001
     },
-    {
-        "name": "fecha_inicio",
-        "label": "Inicio de vigencia",
-        "type": "date",
-        "required": true
-    },
-    {
-        "name": "fecha_fin",
-        "label": "Fin de vigencia",
-        "type": "date",
-        "required": false
-    },
-    {
-        "name": "estado",
-        "label": "Activo",
-        "type": "checkbox",
-        "required": false,
-        "defaultChecked": true
-    }
 ];

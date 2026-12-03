@@ -52,7 +52,7 @@ export function MovimientosProducto({ id, onSaved, onBusy }) {
                     </CatalogoPanel>
                 </form>
             </> : <DataTable rowKey="id_movimiento" data={rows} loading={loading} columns={[
-                { key: 'id_movimiento', label: 'Movimiento' }, { key: 'fecha', label: 'Fecha' },
+                { key: 'id_movimiento', label: 'Movimiento' }, { key: 'fecha', label: 'Fecha', type: 'datetime' },
                 { key: 'tipo_movimiento', label: 'Tipo' }, { key: 'cantidad', label: 'Cantidad' },
                 { key: 'motivo', label: 'Motivo' },
                 { key: 'actions', label: 'Acciones', render: row => row.puede_revertir && permisos.includes('inventario.revertir') ? <RowActions actions={[{ id: 'reverse', icon: 'undo', label: 'Revertir ajuste' }]} onAction={() => { setSelected(row); setMotivo(''); setError(''); }} /> : null }

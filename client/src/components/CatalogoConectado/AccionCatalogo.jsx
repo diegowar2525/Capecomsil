@@ -3,7 +3,7 @@ import { Trash2 } from 'lucide-react';
 import { ConfirmacionEliminar } from './ConfirmacionEliminar.jsx';
 import { actionIcons } from '../RowActions/actionIcons.js';
 import { useEffect, useId, useRef, useState } from 'react';
-import { accionesDeFila } from '../../domain/acciones.js';
+import { accionesDeFila, accionDisponible } from '../../domain/acciones.js';
 import { AccionDetalle } from './AccionDetalle.jsx';
 import { AccionesRelacionadas } from './AccionesRelacionadas.jsx';
 import { FotoSelector } from '../FotoSelector/FotoSelector.jsx';
@@ -30,6 +30,7 @@ export function AccionCatalogo({
     actualizarRegistro,
     onClose,
     onSaved,
+    onRefresh,
     embedded = false,
     onBusy,
     onAction,
@@ -42,6 +43,9 @@ export function AccionCatalogo({
     const [childBusy, setChildBusy] = useState(false);
     const [foto, setFoto] = useState({ archivo: null, quitar: false });
     const savedId = useRef(id);
+    const conVigencias = definition.vigencias || action.vigencias;
+    const DeleteIcon = actionIcons[action.icon] ?? Trash2;
+    const disponible = !conVigencias || accionDisponible(action, registro, permisos);
     const editable = action.id === 'create' || action.id === 'edit';
     const source = action.initial
         ? action.initial(registro ?? {})
@@ -58,6 +62,9 @@ export function AccionCatalogo({
                   ? definition.prepareAction(action, values, registro)
                   : prepararCampos(fields, values),
         onSubmit: (values) => {
+            if (conVigencias && !accionDisponible(action, registro, permisos)) {
+                throw new Error('Esta configuración ya no está disponible para la operación. Actualiza la lista.');
+            }
             if (action.query) setResultado(null);
             if (editable && definition.foto)
                 return guardarConFoto({
@@ -159,15 +166,15 @@ export function AccionCatalogo({
                     type="submit"
                     form={formId}
                     className={action.id === 'delete' ? 'btn btn-danger' : 'btn btn-primary'}
-                    disabled={busy}
+                    disabled={busy || !disponible}
                 >
-                    {action.id === 'delete' && <Trash2 size={18} aria-hidden="true" />}
+                    {action.id === 'delete' && <DeleteIcon size={18} aria-hidden="true" />}
                     {form.saving
                         ? 'Procesando…'
                         : action.query
                           ? 'Consultar'
                           : action.id === 'delete'
-                            ? 'Eliminar'
+                            ? action.label
                             : action.id === 'annul'
                               ? 'Anular registro'
                               : !editable
@@ -180,6 +187,12 @@ export function AccionCatalogo({
     const content = (
         <>
             {form.error && <p role="alert">{form.error}</p>}
+            {conVigencias && (!disponible || form.failure?.status === 409) && (
+                <div role="status">
+                    <p>La vigencia o sus referencias pueden haber cambiado. Actualiza la lista para consultar el estado actual.</p>
+                    <button type="button" className="btn btn-outline" disabled={busy} onClick={onRefresh}>Actualizar lista</button>
+                </div>
+            )}
             {directForm.error && <p role="alert">{directForm.error}</p>}
             {action.readOnly && !action.query && action.message && <NotasDetalle texto={action.message} />}
             {definition.renderActionSummary?.({ action, registro: source })}
@@ -218,7 +231,7 @@ export function AccionCatalogo({
                         {action.id !== 'delete' && action.message && <NotasDetalle texto={action.message} />}
                         {!definition.renderForm && fotoSelector}
                         {action.id === 'delete' ? (
-                            <ConfirmacionEliminar registro={registro} id={id} />
+                            <ConfirmacionEliminar registro={registro} id={id} Icon={DeleteIcon} label={action.confirmLabel} message={action.confirmLabel ? action.message : undefined} />
                         ) : !editable && definition.renderActionForm ? (
                             definition.renderActionForm({
                                 form,
@@ -293,6 +306,7 @@ export function AccionCatalogo({
                     eliminar,
                     ejecutar,
                     onSaved,
+                    onRefresh,
                     setChildBusy
                 }}
             />
@@ -305,7 +319,7 @@ export function AccionCatalogo({
     ) : (
         <Modal
             isOpen
-            title={action.id === 'delete' ? '¿Eliminar este registro?' : action.label}
+            title={action.id === 'delete' ? (action.confirmTitle ?? '¿Eliminar este registro?') : action.label}
             onClose={close}
             onBack={onBack ? () => {
                 if (!busy) directForm.closeWhenIdle(() => form.closeWhenIdle(onBack));

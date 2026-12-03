@@ -1,3 +1,4 @@
+import { mostrarFecha } from '../../../domain/fechas.js';
 import { crearCatalogoApi } from '../../../services/catalogo.api.js';
 import { requestJson } from '../../../services/http.js';
 import { cargarOpciones, consultaUrl, listarPaginas } from '../../../services/consultas.api.js';
@@ -10,7 +11,7 @@ export const api = {
    cargarOpciones({ id_gasolinera: ['/api/gasolineras', 'id_gasolinera', 'nombre'] }, signal),
    listarPaginas('/api/viajes', { estado: 'ANULADO' }, signal)
   ]);
-  return { ...catalogos, viajes_anulados: viajes.map(v => ({ value: String(v.id_viaje), label: `Viaje ${v.id_viaje} · ${v.placa ?? ''} · ${v.fecha_inicio?.slice(0,10) ?? ''}` })) };
+  return { ...catalogos, viajes_anulados: viajes.map(v => ({ value: String(v.id_viaje), label: `Viaje ${v.id_viaje} · ${v.placa ?? ''} · ${mostrarFecha(v.fecha_inicio, '')}` })) };
  },
  disponibles: (values, signal) => requestJson(consultaUrl(`${path}/entregas-disponibles`, values), { signal }),
  relacionados: async (action, id, signal) => action.id === 'detail' ? { facturas: await listarPaginas('/api/facturas-cliente', { id_liquidacion: id }, signal) } : {},

@@ -1,3 +1,4 @@
+import { mostrarInstante } from '../../domain/vigencias.js';
 import { ModalidadTarifaForm } from './ModalidadTarifaForm.jsx';
 import { fields as modalidadFields } from '../modalidades-tarifa/modalidades-tarifa.fields.js';
 import { filters } from './gasolineras.filters.js';
@@ -17,7 +18,7 @@ const definition = {
     renderActionForm: (props) => <ModalidadTarifaForm {...props} />,
     detailColumns: [...columns,
         { key: 'modalidad_actual', label: 'Modalidad actual', options: modalidadFields.find(field => field.name === 'modalidad').options },
-        { key: 'modalidad_vigente_desde', label: 'Vigente desde' }
+        { key: 'modalidad_vigente_desde', label: 'Vigente desde (Ecuador)', renderDetail: row => mostrarInstante(row.modalidad_vigente_desde) }
     ],
     detailFields: fields.filter((field) => !['id_ciudad', 'id_provincia'].includes(field.name)),
     filters,

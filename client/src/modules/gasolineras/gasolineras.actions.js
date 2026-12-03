@@ -14,6 +14,7 @@ export const actions = [
     },
     {
         id: 'change-modality',
+        vigencias: true,
         permission: 'tarifas.editar',
         parent: 'edit',
         label: 'Cambiar modalidad',

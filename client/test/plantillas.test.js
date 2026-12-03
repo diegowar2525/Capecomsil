@@ -8,6 +8,8 @@ import { inicializarViaje } from '../src/modules/viajes/domain/edicion.js';
 
 test('Las rutas y formularios conectados se renderizan sin advertencias', async () => {
     const server = await createServer({ server: { middlewareMode: true, watch: null, hmr: false }, appType: 'custom' });
+    const previousWindow = globalThis.window;
+    globalThis.window = { location: { hash: '' } };
     const warnings = [];
     const originalError = console.error;
     console.error = (...args) => warnings.push(args.join(' '));
@@ -30,7 +32,7 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
                 for (const fields of fieldSets) {
                     // Renderiza también cada rama condicional (recepción inicial, materiales externos, etc.).
                     const initialValues = Object.fromEntries(fields.filter((field) => field.when).map((field) => [field.when.field, field.when.value]));
-                    const html = renderToStaticMarkup(createElement(CatalogoForm, { fields, values: valoresIniciales(fields, initialValues), change: () => {}, catalogos: {} }));
+                    const html = renderToStaticMarkup(createElement(CatalogoForm, { fields: fields.map(({ matches: _matches, ...field }) => field), values: valoresIniciales(fields, initialValues), change: () => {}, catalogos: {} }));
                     assert.ok(html.includes('form-grid'));
                 }
             }
@@ -38,6 +40,8 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
         assert.deepEqual(warnings, [], 'React no debe emitir advertencias por selects múltiples o atributos inválidos');
     } finally {
         console.error = originalError;
+        if (previousWindow === undefined) delete globalThis.window;
+        else globalThis.window = previousWindow;
         await server.close();
     }
 });

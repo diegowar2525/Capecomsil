@@ -22,11 +22,5 @@ export const fields = [
             }
         ]
     },
-    {
-        "name": "fecha_inicio",
-        "label": "Vigente desde",
-        "type": "date",
-        "required": true
-    }
 ];
 

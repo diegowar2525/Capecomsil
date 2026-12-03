@@ -2,6 +2,7 @@ import { prepararCampos } from '../../../domain/catalogo.js';
 import { dinero } from '../../resumen/domain/resumen.js';
 export const estadosCosto = {
     PENDIENTE_RESOLVER: 'Pendiente de resolver',
+    PENDIENTE_ESTIMACION: 'Pendiente de estimación',
     PENDIENTE_PAGO: 'Pendiente de pago',
     PAGADO: 'Pagado',
     SIN_COSTO: 'Sin costo',

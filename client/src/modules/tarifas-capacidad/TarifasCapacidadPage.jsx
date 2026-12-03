@@ -1,3 +1,4 @@
+import { configurarVigencias } from '../../domain/vigencias.js';
 import { filters } from './tarifas-capacidad.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { fields } from './tarifas-capacidad.fields.js';
@@ -20,7 +21,7 @@ const actions = declaredActions.map((action) => ({
     ...action,
     permission: permissions[action.id] ?? action.permission
 }));
-const definition = {
+const definition = configurarVigencias({
     filters,
     fields,
     columns,
@@ -30,7 +31,7 @@ const definition = {
     prepare,
     rowKey: page.rowKey,
     permissionResource: 'tarifas'
-};
+});
 export function TarifasCapacidadPage() {
     return <CatalogoConectado definition={definition} controller={useTarifasCapacidad()} />;
 }

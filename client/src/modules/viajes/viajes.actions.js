@@ -70,6 +70,19 @@ export const actions = [
         "label": "Anular",
         "fields": [
             {
+                "name": "conservar_costos",
+                "label": "Conservar costos incurridos (desmarcar si no se generaron costos)",
+                "type": "checkbox",
+                "defaultChecked": true
+            },
+            {
+                "name": "kilometraje_efectivo",
+                "label": "Kilómetros efectivamente recorridos (vacío: combustible pendiente de estimación)",
+                "type": "number",
+                "min": 0,
+                "step": "0.01"
+            },
+            {
                 "name": "motivo",
                 "label": "Motivo",
                 "type": "textarea",
@@ -79,6 +92,35 @@ export const actions = [
         ],
         "states": [
             "REGISTRADO"
+        ]
+    },
+    {
+        "id": "costosAnulacion",
+        "label": "Corregir costos de anulación",
+        "fields": [
+            {
+                "name": "conservar_costos",
+                "label": "Conservar costos incurridos (desmarcar si no se generaron costos)",
+                "type": "checkbox",
+                "defaultChecked": true
+            },
+            {
+                "name": "kilometraje_efectivo",
+                "label": "Kilómetros efectivamente recorridos (vacío: combustible pendiente de estimación)",
+                "type": "number",
+                "min": 0,
+                "step": "0.01"
+            },
+            {
+                "name": "motivo",
+                "label": "Motivo",
+                "type": "textarea",
+                "required": true,
+                "maxLength": 150
+            }
+        ],
+        "states": [
+            "ANULADO"
         ]
     },
     {

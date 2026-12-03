@@ -1,6 +1,7 @@
+import { mostrarFecha } from '../../../domain/fechas.js';
 import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 export const dinero = value => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(value ?? 0));
-export const fecha = value => value ? value.slice(0, 10).split('-').reverse().join('/') : 'Sin vencimiento';
+export const fecha = value => mostrarFecha(value, 'Sin vencimiento');
 export const mesActual = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
 export const nombreMes = mes => new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T12:00:00Z`));
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
@@ -19,12 +20,12 @@ export const columnasFacturas = [
 ];
 export const movimientos = data => [
     { concepto: 'Dinero cobrado a clientes', importe: data.cobros },
-    { concepto: 'Gastos pagados', importe: data.gastos_pagados },
+    { concepto: 'Desembolsos directos', importe: data.gastos_pagados },
     { concepto: 'Pagos a proveedores', importe: data.pagos_proveedores },
     { concepto: 'Total de salidas de dinero', importe: data.desembolsos },
     { concepto: 'Diferencia entre cobros y pagos', importe: data.flujo_registrado }
 ];
-export const criterioMensual = 'Ingresos por transporte de viajes no anulados, según su fecha de inicio. Costos regularizados por fecha de factura y gastos adicionales por fecha del desembolso; Remuneraciones por día calculado; Mantenimientos por fecha de inicio. Los estimados de viáticos, combustible y peajes no se descuentan: si no cuentan con un registro real, se registran como $0. El resultado no representa el saldo bancario.';
+export const criterioMensual = 'Ingresos por fecha del viaje. Peajes y viáticos resueltos por día operativo; remuneraciones por día calculado; mantenimiento por fecha del trabajo; combustible adquirido por fecha de compra; adicionales por fecha de desembolso. Los costos pendientes de resolver no tienen un importe real conocido. La caja incluye únicamente pagos registrados por su fecha efectiva, separados de los costos y de las cuentas pendientes. El resultado no representa el saldo bancario.';
 
 export function mesesPeriodo(desde, hasta) {
     const patron = /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/;
