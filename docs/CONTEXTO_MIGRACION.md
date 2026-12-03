@@ -1,6 +1,14 @@
 # Capecomsil — Continuidad técnica: vigencias y migración de enero de 2026
 
-**Corte:** 1 de diciembre de 2026. **Próxima tarea: paso 3, adaptación del frontend.** Este documento recoge las decisiones de la conversación y los contratos de los paquetes entregados; verificar su presencia efectiva en el repositorio local antes de actuar.
+**Última regla vigente (057):** Santa Martha mantiene sus nueve viajes ANULADOS y conserva costos. Se revoca la conversión a REGISTRADO y también el uso propuesto de 62 km efectivos: el usuario indicó mantener combustible pendiente, sin distancia asignada. Ver [057](../database/migrations/057_viajes_anulados_costos.md). Nuevo paquete `enero-2026-anulados-costos`, ensayo `capecomsil_ensayo_enero_20261202_anulados_costos`; no promover el ensayo anterior. Los apartados previos sobre 327 realizados quedan sustituidos. Producción esperada: 318 realizados, 9 anulados; desembolsos conciliados $7.085,71.
+
+**Estado vigente de conciliación, 2 de diciembre:** sustitución por PCO0466 aplicada en TRANS 72–73, 114–115 y 136–137, asociadas a 1640/1644/1650. Exclusión completa de 1626 ($54), 1630 ($24) y FLETE 1661 ($120), con evidencia conservada. Ensayo PostgreSQL final sin incidencias, $7.085,71 conciliados y segunda importación sin inserciones; base principal intacta. Este estado sustituye los pendientes indicados abajo. Detalle en el primer apartado de [DECISIONES_ENERO_2026.md](DECISIONES_ENERO_2026.md); promoción e integración general siguen sujetas a sus controles pendientes.
+
+**Decisión posterior del 2 de diciembre:** FLETE 1661 excluido por $120, con evidencia conservada y sin descuento salarial inventado. Ensayo repetido: $7.163,71 incluidos, cinco incidencias de peajes por $78; segunda importación sin inserciones. Ver el apartado inicial de DECISIONES_ENERO_2026.md, que sustituye los seis pendientes mencionados abajo.
+
+**Actualización del 2 de diciembre de 2026:** consultar [DECISIONES_ENERO_2026.md](DECISIONES_ENERO_2026.md) antes de continuar la importación. Registra las correcciones autorizadas, el ensayo PostgreSQL con idempotencia verificada y las seis incidencias conservadas por $198. Sus decisiones sustituyen los desgloses y asociaciones anteriores indicados más abajo; no se ha promovido la base principal.
+
+**Corte:** 1 de diciembre de 2026. **Próxima tarea: paso 4, validación integral en ensayo.** Este documento recoge las decisiones de la conversación y los contratos de los paquetes entregados; verificar su presencia efectiva en el repositorio local antes de actuar.
 
 ## 1. Objetivo y estado
 
@@ -8,9 +16,9 @@ Adaptar la migración histórica de `ENERO -2026-new.xlsm` al sistema actual, qu
 
 | Paso | Estado |
 |---|---|
-| 1. PostgreSQL: migración 055 y corrección | Aplicado en entorno del usuario; test SQL terminó en ROLLBACK según reporte, sin error posterior comunicado |
+| 1. PostgreSQL: migración 055 y corrección | 055 aplicada; el 1/12/2026 se confirmó y corrigió la función instalada que aún conservaba TG_ARGV sin COALESCE. Altas consecutivas verificadas en tabla temporal |
 | 2. Backend | 19/19 unitarias y 1/1 integración real aprobadas según salida de terminal del usuario |
-| 3. Frontend | Pendiente; tarea inmediata |
+| 3. Frontend | Implementado; pruebas específicas y navegador con API simulada aprobados. Pendiente validación integral contra ensayo |
 | 4. Validación integral y actualización de suite anterior | Pendiente |
 | 5. Adaptación del importador histórico | Pendiente |
 | 6. Ejecución y conciliación en ensayo | Pendiente |
@@ -41,6 +49,14 @@ Las configuraciones deben comenzar automáticamente en la fecha y hora actuales 
 - `database/schema.sql` actualizado, `database/migrations/055_vigencias_instante.sql`, posterior a 054, `server/scripts/aplicar-vigencias-instante.js`, `database/tests/055_vigencias_instante.test.sql`.
 - Paquete entregado: `capecomsil_paso1_vigencias_corregido.zip`; corrección independiente `corregir_vigencia_055.sql`.
 - El test inicial falló con SQLSTATE 22004: FOREACH no admite array nulo cuando el trigger global no recibe argumentos. Corrección: `FOREACH clave IN ARRAY COALESCE(TG_ARGV, ARRAY[]::TEXT[]) LOOP`. Confirmar que el esquema y función instalados contienen la corrección. El usuario reportó ROLLBACK al repetir el test; es el final previsto para revertir filas de ensayo (las secuencias pueden avanzar). No reaplicar 055 sobre una base donde ya existe.
+
+### Incidencia real 22004 al registrar remuneración — 1 de diciembre de 2026
+
+El POST de configuración de remuneración devolvió 500/SQLSTATE 22004. Una consulta de solo lectura a la base configurada en `server/.env` confirmó que `public.gestionar_vigencia_instante()` todavía contenía `FOREACH clave IN ARRAY TG_ARGV LOOP`, aunque `schema.sql` y el archivo local de 055 ya estaban corregidos. No era un problema de fechas del frontend. El script de aplicación anterior omitía la corrección cuando detectaba 055 instalada.
+
+Se añadió `database/corregir_vigencia_055.sql`, corrección idempotente que conserva la definición instalada y sustituye únicamente esa línea; rechaza definiciones desconocidas. `server/scripts/aplicar-vigencias-instante.js` ahora aplica también esta corrección puntual si 055 ya existe, sin reaplicar la migración. Se añadió `server/scripts/corregir-vigencia-055.js`: sin argumentos comprueba en solo lectura; con `--aplicar` corrige transaccionalmente y verifica dos altas y el cierre anterior en una tabla temporal sin tocar filas ni secuencias reales.
+
+Se ejecutó con autorización `node scripts/corregir-vigencia-055.js --aplicar`: COMMIT correcto y prueba temporal aprobada. Las 19 unitarias específicas del backend también pasaron. No se creó una remuneración real desde la API para comprobar el formulario ni se ejecutó la suite integral. El usuario puede reintentar guardar; la modificación de la función no requiere reiniciar PostgreSQL o el backend.
 
 ## 3. Backend del paso 2
 
@@ -73,7 +89,7 @@ node --test test/vigencias-instante.integration.test.js
 
 Unitarias: altas de las siete configuraciones, descarte de fechas históricas, selección por intervalo, edición/cierre, precisión y conservación de viático diario. Integración: altas intradía, costos diarios y tarifas por instante. Ejecutar integración únicamente apuntando a ensayo; crea y elimina un esquema independiente.
 
-## 4. Paso 3: adaptar frontend (tarea inmediata)
+## 4. Paso 3: adaptación del frontend
 
 Inspeccionar el `client/` real, localizar formularios, columnas, servicios API y acciones de los siete módulos, incluidas modalidades y peajes que ya tenían vigencia por instante. No reemplazar el cliente entero ni modificar importación en esta etapa.
 
@@ -88,11 +104,49 @@ Criterios de aceptación:
 
 Texto de ayuda propuesto: «La nueva configuración entrará en vigencia inmediatamente y finalizará la configuración anterior». Para finalizar manualmente, advertir que deja de estar disponible para nuevos registros que requieran esa configuración hasta que se cree una nueva.
 
+### Implementación local y comprobaciones del paso 3 — 1 de diciembre de 2026
+
+- Los siete módulos reutilizan `client/src/domain/vigencias.js`: instantes civiles de Ecuador, precisión de microsegundos, intervalos semiabiertos, columnas de inicio/fin y estado temporal, filtro de vigencia y acciones condicionadas. Los campos DATE se mantienen en los filtros de calendario existentes, pero se retiraron de los formularios y payloads ordinarios.
+- Edición con ámbito inmutable y nueva versión; históricos/futuros consultables con acciones deshabilitadas. Finalización conserva el permiso DELETE existente y personaliza icono, confirmación y mensaje sin cambiar las eliminaciones de otros módulos. El catálogo conserva su recarga del servidor tras mutar y permite actualizar ante 409.
+- Modalidades de gasolineras sin fecha editable y con ayuda corregida. Peajes siguen gestionándose desde Trayectos; el alta desde Viajes también es inmediata, recarga el historial para recoger el cierre anterior y usa el último microsegundo del día para previsualizar otras fechas.
+- Pruebas específicas: `node --test --test-concurrency=1 test/vigencias.test.js test/catalogos.test.js test/trayectos-peajes.test.js test/viajes.peajes.test.js test/detalle-unificado.test.js test/estructura.test.js`, desde `client/`: **20/20**. Incluyen aceptación de los payloads por los siete validadores actuales del backend, sin conexión a PostgreSQL.
+- `node test/vigencias.browser.cjs`: **aprobado** en Edge headless con Playwright (módulo disponible mediante `PLAYWRIGHT_MODULE`). API simulada: alta/edición intradía en Tarifas, nuevo ID, refresco, cierre, consulta histórica, permisos y respuestas 409/403. Navegador en zona Asia/Tokyo; presentación mantiene Ecuador. Cierre móvil desde detalle a 390×844 verificado y captura inspeccionada. No equivale a E2E contra backend real ni a inspección visual de todas las pantallas.
+- `npm run build`: aprobado. `npm run lint`: sin errores, tres advertencias existentes en `AppLayout.jsx` y `useResumen.js`.
+- Suite general local: `node --test --test-concurrency=1 test/*.test.js test/*.test.cjs`: **83 pruebas, 77 aprobadas y 6 fallidas**. Pendientes ajenos a los cambios de vigencias: tres aserciones en `acciones-ui.test.js` (ocultar/deshabilitar, impresión y ubicación de acciones), una en `catalogo-filtros.test.js` (estado agrupado de Trayectos), una en `columnas-listado.test.cjs` (espera Tipo de gasto retirado) y una en `plantillas.test.js` (Resumen accede a `window` durante SSR). Los tres fallos de acciones se reprodujeron también con la función de organización anterior a este cambio. No se alteraron estas reglas para hacer pasar pruebas antiguas.
+- No se modificaron backend, SQL ni importador en esta etapa. No se ejecutó integración real ni se reaplicó 055. Falta probar el flujo completo contra una base de ensayo explícita y resolver/revisar los fallos de la suite general en el paso 4.
+
 ## 5. Paso 4: validación integral
 
 Revisar y adaptar pruebas anteriores que asumían fechas retroactivas desde API o segundo POST con 409. No eliminar aserciones útiles: actualizar fixtures históricos mediante SQL explícito y comprobar la nueva regla. Archivos identificados: `costos-horarios.test.js`, `tarifas-capacidad.test.js`, `tarifas-api.test.js`, `remuneraciones-diarias.test.js`, `gastos-abastecimientos.test.js`, `trayectos-peajes.test.js` (método que ahora espera instante). Verificar nombres reales.
 
 Ejecutar suite completa en ensayo; validar concurrencia, cierres con historial, viajes retroactivos/futuros, cambios de fecha/vehículo/recorrido, anulación, costos resueltos y no resueltos, preservación de importes diarios, exactitud de tarifas y peajes. Probar instalación nueva y actualización incremental si procede. No desplegar hasta superar validación y revisar fallos.
+
+### Resultado del paso 4 — 2 de diciembre de 2026
+
+- Suite completa backend: **142/142 aprobadas, sin fallos ni pruebas omitidas**, ejecutada en PostgreSQL de ensayo y con eliminación de la base temporal confirmada. Incluye viajes, edición/anulación, costos operativos y resoluciones, remuneraciones, tarifas, peajes, liquidaciones y concurrencia.
+- Se incorporó `server/scripts/probar-ensayo.js`: crea una base vacía con nombre generado, instala `btree_gist`, ejecuta las pruebas con `DB_NAME` temporal y elimina exclusivamente esa base al terminar. No ejecuta los tests sobre la base de trabajo. Requiere permiso PostgreSQL para crear bases.
+- Se adaptaron fixtures antiguos al contrato vigente: fechas históricas explícitas por SQL, modalidades históricas presentes, nuevas versiones con IDs distintos y altas concurrentes serializadas sin solapamiento. Las pruebas de migraciones antiguas completan el esquema antes de llamar al backend actual. El seed activa el modo histórico y proporciona modalidad por terminal para sus operaciones históricas.
+- Se corrigió el alta de peaje desde Viajes: el catálogo de configuraciones es de solo consulta y rechazaba su POST. Ahora se usa `POST /api/trayectos/:id/peaje`, con permiso `configuraciones.crear`, reutilizando el servicio transaccional existente. Conserva observación, importe histórico y cierre inmediato del período anterior. El cliente recarga el historial.
+- Suite frontend: **83/83 aprobadas**. Se actualizaron seis expectativas desfasadas y el entorno SSR de la prueba de plantillas, conservando las reglas actuales de acciones, filtros y gastos. `npm run build` aprobado; `npm run lint` sin errores, con las mismas tres advertencias en `AppLayout.jsx` y `useResumen.js`.
+- Integración adicional: actualización incremental de 055 sobre esquema anterior, conversión de período histórico sin cambiar ID/importe, script SQL de las siete vigencias, dos conexiones creando remuneración simultáneamente y peaje desde recorrido con permisos e historial. Instalación nueva cubierta por las suites que cargan `schema.sql` completo.
+- Se amplió la prueba intradía: editar conserva instante, tarifa, combustible y peaje originales; una resolución SIN_COSTO conserva ID y situación; un fixture legado con instante NULL conserva sus referencias; los totales diarios de ambos choferes siguen intactos. El fixture legado desactiva únicamente el trigger de asignación de instante dentro del esquema desechable, lo restaura antes de editar y mantiene las restricciones de integridad. No es un procedimiento de migración de datos reales.
+- Navegador real Edge headless, zona Asia/Tokyo, sin API simulada: formulario de remuneración guardado con **32/32**, respuesta 201 e importe vigente verificado en PostgreSQL. Sin error 22004 ni errores JavaScript. Esta comprobación visual funcional no cubre todas las pantallas; la prueba anterior de tarifas con API simulada conserva su alcance separado.
+
+Comandos reproducibles:
+
+```powershell
+# Desde server/: suite completa en una base desechable
+node scripts/probar-ensayo.js
+# Misma integración con navegador real; PLAYWRIGHT_MODULE debe apuntar a Playwright instalado
+$env:PLAYWRIGHT_MODULE = 'C:/Users/Damián/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright'
+node scripts/probar-ensayo.js test/vigencias-paso4.test.js
+# Desde client/
+node --test --test-concurrency=1 test/*.test.js test/*.test.cjs
+npm run build
+npm run lint
+```
+
+No se modificó el importador histórico ni se promovieron datos a producción. El siguiente trabajo es el paso 5, seguido del ensayo y conciliación del paso 6.
 
 ## 6. Paso 5: migración histórica — reglas aprobadas
 
@@ -131,4 +185,4 @@ Usar copia/entorno de ensayo explícito, con esquema actualizado y respaldo. Pre
 
 ## 8. Instrucción de continuidad para Codex
 
-Comenzar por el paso 3. Leer AGENTS.md, contrastar este documento con el repositorio y los resultados de pruebas disponibles. Implementar solo frontend de vigencias en esta etapa, ejecutar validaciones pertinentes y entregar resumen de archivos cambiados, pruebas, decisiones y pendientes. No avanzar automáticamente a migración histórica ni producción.
+Los pasos 3 y 4 están implementados con los límites de validación indicados arriba. Al continuar, leer AGENTS.md y contrastar este documento con el código. El paso 5 requiere revisar el importador conforme a las decisiones aprobadas; no avanzar automáticamente a migración histórica ni producción sin una nueva instrucción del usuario.

@@ -1,0 +1,478 @@
+database\RECORRIDOS_Y_MATERIALES.md:16:La migración elimina viajes y entregas sin reconstruir distancias desconocidas. Se detiene si existen liquidaciones, costos o gastos asociados. Conserva las demás operaciones. La clasificación inicial de «Llanta para tanquero», 11R22.5, como NUEVA fue confirmada por el usuario.
+database\seed.sql:1210:            INSERT INTO gasto(fecha,origen,monto,id_viatico_chofer,descripcion,numero_comprobante)
+database\seed.sql:1215:    INSERT INTO gasto(fecha,origen,monto,id_vehiculo,id_viaje,descripcion,numero_comprobante) VALUES
+database\seed.sql:1218:        ('2026-10-07','PEAJE',4,vehiculo_id,viajes_ids[4],'SEED: gasto conservado aunque se anuló el viaje','SEED-PEAJE-003');
+database\seed.sql:1219:    INSERT INTO gasto(fecha,origen,monto,descripcion,numero_comprobante)
+database\seed.sql:1221:    INSERT INTO gasto(fecha,origen,monto,id_vehiculo,id_viaje,descripcion,numero_comprobante,estado,fecha_anulacion,motivo_anulacion)
+database\seed.sql:1222:    VALUES('2026-10-05','PEAJE',99,vehiculo_id,viajes_ids[1],'SEED: gasto anulado, excluido del informe','SEED-ANULADO-001',
+database\seed.sql:1226:    -- Totales finales ficticios con IVA incluido, conservados en el gasto asociado.
+database\seed.sql:1234:        INSERT INTO gasto(fecha,origen,monto,id_vehiculo,descripcion,numero_comprobante)
+database\seed.sql:1236:            'SEED: abastecimiento sintético',r.comprobante) RETURNING id_gasto INTO gasto_id;
+database\seed.sql:1237:        INSERT INTO abastecimiento_combustible(id_vehiculo,id_gasto,fecha_hora,kilometraje_odometro,galones,tanque_lleno,observacion)
+database\seed.sql:1253: FOR r IN SELECT a.id_abastecimiento_combustible,g.id_gasto,g.fecha,g.monto,g.numero_comprobante
+database\seed.sql:1254:   FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto) WHERE g.estado='REGISTRADO'
+database\seed.sql:1260:  UPDATE gasto SET id_proveedor=proveedor_id WHERE id_gasto=r.id_gasto;
+database\SEED_EXCEL.md:24:| Gasto sintético | 9 (8 válidos y 1 anulado) |
+database\SEED_EXCEL.md:44:- Se incluye un escenario **sintético** de viajes, costos, gastos y abastecimientos para
+database\SEED_INFORMES.md:5:Después de aplicar el esquema y el seed en tu base de pruebas, inicia el backend y consulta octubre de 2026. No hace falta registrar manualmente viajes ni gastos para obtener resultados.
+database\SEED_INFORMES.md:22:Gastos:
+database\SEED_INFORMES.md:27:- Gasto conservado del viaje anulado: 4,00.
+database\SEED_INFORMES.md:30:- Gasto general sin vehículo: 25,00.
+database\SEED_INFORMES.md:32:- Tres gastos de combustible generados junto con sus cargas: 62,06 + 12,41 + 24,82 = 99,29.
+database\SEED_INFORMES.md:55:Los 39,00 sin vehículo son 25,00 generales y 14,00 de viático diario: este último pertenece al chofer y no se asigna a un vehículo. Estos importes son subconjuntos del total, no importes para sumar otra vez. Las remuneraciones no son pagos registrados en `GASTO`.
+database\SEED_INFORMES.md:66:El informe de viáticos devuelve dos días: el 05 tiene diferencia de +2,00; el 06 tiene gasto real `null`, no cero.
+database\schema.sql:517:-- GASTO
+database\schema.sql:520:CREATE TABLE gasto (
+database\schema.sql:521:    id_gasto INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+database\schema.sql:728:-- El importe, comprobante y estado de anulación pertenecen al gasto asociado.
+database\schema.sql:729:-- Un gasto puede respaldar una sola carga; no se duplican importes aquí.
+database\schema.sql:733:    id_gasto INTEGER NOT NULL UNIQUE REFERENCES gasto(id_gasto),
+database\schema.sql:1631:    ('gastos.consultar', 'gastos', 'consultar', false),
+database\schema.sql:1632:    ('gastos.crear', 'gastos', 'crear', false),
+database\schema.sql:1633:    ('gastos.anular', 'gastos', 'anular', false),
+database\schema.sql:2111:-- Catálogo de tipos de gasto (migración 025).
+database\schema.sql:2112:-- Catálogo administrable. El código conserva el contrato y las reglas históricas de gasto.
+database\schema.sql:2125:SELECT DISTINCT tipo_gasto,tipo_gasto FROM gasto
+database\schema.sql:2127:ALTER TABLE gasto ADD CONSTRAINT gasto_tipo_gasto_fkey
+database\schema.sql:2361:-- Orígenes de gasto y pagos de mantenimiento (029).
+database\schema.sql:2362:ALTER TABLE gasto ADD COLUMN origen VARCHAR(20) NOT NULL DEFAULT 'OPERATIVO',
+database\schema.sql:2366:UPDATE gasto g SET origen=CASE WHEN g.tipo_gasto IN ('VIATICO','COMBUSTIBLE') THEN g.tipo_gasto ELSE 'OPERATIVO' END,
+database\schema.sql:2372:ALTER TABLE gasto DROP COLUMN tipo_gasto;
+database\schema.sql:2375:ALTER TABLE gasto ADD CONSTRAINT gasto_origen CHECK(origen IN ('OPERATIVO','VIATICO','COMBUSTIBLE','MANTENIMIENTO')),
+database\schema.sql:2380:CREATE INDEX gasto_tipo_id ON gasto(id_tipo_gasto);
+database\schema.sql:2381:CREATE INDEX gasto_mantenimiento_id ON gasto(id_mantenimiento);
+database\schema.sql:2387:CREATE VIEW gasto_clasificado AS SELECT g.*,
+database\schema.sql:2391:FROM gasto g LEFT JOIN tipo_gasto t USING(id_tipo_gasto);
+database\schema.sql:2393:CREATE FUNCTION proteger_pago_mantenimiento() RETURNS trigger LANGUAGE plpgsql AS $$
+database\schema.sql:2415:        SELECT COALESCE(sum(monto),0) INTO pagado FROM gasto WHERE id_mantenimiento=m.id_mantenimiento AND estado='REGISTRADO' AND id_gasto<>NEW.id_gasto;
+database\schema.sql:2423:CREATE TRIGGER gasto_mantenimiento_guard BEFORE INSERT OR UPDATE ON gasto FOR EACH ROW EXECUTE FUNCTION proteger_pago_mantenimiento();
+database\schema.sql:2425:CREATE FUNCTION reflejar_pago_mantenimiento() RETURNS trigger LANGUAGE plpgsql AS $$
+database\schema.sql:2432:        INSERT INTO gasto(origen,id_mantenimiento,id_pago_proveedor,id_vehiculo,id_proveedor,fecha,monto,numero_comprobante,descripcion)
+database\schema.sql:2435:        UPDATE gasto SET estado='ANULADO',fecha_anulacion=NEW.fecha_anulacion,motivo_anulacion=NEW.motivo_anulacion
+database\schema.sql:2441:CREATE TRIGGER pago_mantenimiento_reflejo AFTER INSERT OR UPDATE ON pago_proveedor FOR EACH ROW EXECUTE FUNCTION reflejar_pago_mantenimiento();
+database\schema.sql:2459:    IF NEW.estado='ANULADO' AND (EXISTS(SELECT 1 FROM gasto WHERE id_mantenimiento=NEW.id_mantenimiento AND estado='REGISTRADO')
+database\schema.sql:2470:    INSERT INTO gasto(origen,id_mantenimiento,id_pago_proveedor,id_vehiculo,id_proveedor,fecha,monto,numero_comprobante,descripcion)
+database\schema.sql:3250:-- Conserva los importes históricos de gasto; elimina únicamente la hora.
+database\schema.sql:3254:-- Abastecimientos: conservar solo el importe final del gasto (046).
+database\schema.sql:3255:-- El importe final permanece en gasto.monto; no se recalculan gastos históricos.
+database\schema.sql:3260:CREATE TABLE costo_resolucion (
+database\schema.sql:3265: id_gasto integer UNIQUE REFERENCES gasto(id_gasto),
+database\schema.sql:3273: CHECK((importe_real=0 AND id_factura_proveedor IS NULL AND id_gasto IS NULL AND length(trim(motivo))>0)
+database\schema.sql:3274:    OR (importe_real>0 AND id_factura_proveedor IS NOT NULL AND id_gasto IS NOT NULL))
+database\schema.sql:3276:CREATE UNIQUE INDEX costo_resolucion_viaje ON costo_resolucion(id_viaje) WHERE estado='VIGENTE';
+database\schema.sql:3277:CREATE UNIQUE INDEX costo_resolucion_viatico ON costo_resolucion(id_viatico_chofer) WHERE estado='VIGENTE';
+database\schema.sql:3287:       JOIN gasto g ON g.id_gasto=a.id_gasto WHERE af.id_factura_proveedor=NEW.id_factura_proveedor AND g.estado='REGISTRADO') THEN
+database\schema.sql:3290:   UPDATE gasto SET estado='ANULADO', motivo_anulacion='Factura de proveedor anulada',fecha_anulacion=CURRENT_TIMESTAMP
+database\schema.sql:3291:     WHERE id_gasto IN(SELECT id_gasto FROM costo_resolucion WHERE id_factura_proveedor=NEW.id_factura_proveedor AND estado='VIGENTE');
+database\schema.sql:3292:   UPDATE costo_resolucion SET estado='ANULADA' WHERE id_factura_proveedor=NEW.id_factura_proveedor AND estado='VIGENTE';
+database\schema.sql:3298:-- Existencias físicas estimadas; no generan gastos ni facturas.
+database\schema.sql:3323: FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto)
+database\schema.sql:3334:ALTER TABLE costo_resolucion
+database\schema.sql:3429:-- Gastos adicionales sin catálogo; peajes identificados directamente por su origen.
+database\schema.sql:3430:DROP VIEW gasto_clasificado;
+database\schema.sql:3431:ALTER TABLE gasto DROP CONSTRAINT gasto_tipo_operativo, DROP CONSTRAINT gasto_origen;
+database\schema.sql:3432:UPDATE gasto g SET origen='PEAJE' FROM tipo_gasto t
+database\schema.sql:3434:ALTER TABLE gasto DROP COLUMN id_tipo_gasto;
+database\schema.sql:3436:ALTER TABLE gasto ADD CONSTRAINT gasto_origen
+database\schema.sql:3438:CREATE VIEW gasto_clasificado AS SELECT g.*, g.origen AS tipo_gasto,
+database\schema.sql:3439:CASE g.origen WHEN 'OPERATIVO' THEN 'Gastos adicionales' WHEN 'PEAJE' THEN 'Peajes'
+database\schema.sql:3441:ELSE 'Combustible' END AS nombre_tipo_gasto FROM gasto g;
+database\schema.sql:3443:-- Los gastos adicionales son independientes de los viajes; peajes conservan su vínculo.
+database\schema.sql:3444:UPDATE gasto SET id_viaje=NULL WHERE origen='OPERATIVO' AND id_viaje IS NOT NULL;
+database\schema.sql:3445:ALTER TABLE gasto ADD CONSTRAINT gasto_adicional_sin_viaje
+client/test\chofer-habitual.browser.cjs:12:   if(url.pathname==='/api/auth/me')return json({usuario:{id_usuario:1,nombre:'Prueba',rol:'JEFE',activo:true},permisos:['catalogos.consultar','viajes.consultar','viajes.crear','viajes.editar','gastos.consultar','informes.consultar'],fecha_expiracion:'2099-01-01'});
+client/test\columnas-listado.test.cjs:13:            ['gastos', ['Fecha', 'Monto', 'Descripción'], 'Comprobante'],
+client/test\columnas-listado.test.cjs:23:            if (module === 'gastos') assert.ok(!columns.some(column => column.key === 'id_tipo_gasto' || column.label === 'Tipo de gasto'));
+server/test\ajustes.test.js:6:test("Gastos sin vehículo y ajustes de inventario con signo", async () => {
+server/test\ajustes.test.js:15:        await client.query("INSERT INTO gasto(descripcion,monto) VALUES ('Mouse de oficina',10)");
+client/test\costos.browser.cjs:18:   if(url.pathname==='/api/auth/me')return json({usuario:{id_usuario:1,nombre:'Prueba',rol:'JEFE',activo:true},permisos:['gastos.consultar','gastos.crear','compras.crear','compras.consultar','pagos_proveedor.crear','catalogos.consultar','abastecimientos.consultar','abastecimientos.crear','configuraciones.editar'],fecha_expiracion:'2099-01-01'});
+server/scripts\aplicar-control-combustible.js:24:  await client.query('COMMIT');console.log('Control de combustible listo. No se generaron gastos ni facturas.');
+client/src\app\routePermissions.js:38:    gastos: ['gastos', 'costos-viaje'],
+client/src\app\routes.jsx:27:import { GastosPage } from '../modules/gastos/GastosPage.jsx';
+client/src\app\routes.jsx:56:    { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
+database\migrations\010_recorridos_llantas_mantenimiento.sql:7:       OR EXISTS (SELECT 1 FROM costo_viaje) OR EXISTS (SELECT 1 FROM gasto WHERE id_viaje IS NOT NULL) THEN
+database\migrations\010_recorridos_llantas_mantenimiento.sql:8:        RAISE EXCEPTION 'Hay viajes con liquidaciones, costos o gastos: revisar antes de eliminar';
+server/scripts\aplicar-gastos-sin-categorias.js:9:        const pending = await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='gasto' AND column_name='id_tipo_gasto'");
+server/scripts\aplicar-gastos-sin-categorias.js:11:        const sinViaje = await client.query("SELECT 1 FROM pg_constraint WHERE conrelid='gasto'::regclass AND conname='gasto_adicional_sin_viaje'");
+server/scripts\aplicar-gastos-sin-categorias.js:14:        console.log('Migraciones 052 y 053 listas: gastos adicionales sin categorías ni viajes.');
+server/scripts\aplicar-costos-operativos.js:10:        const { rows } = await client.query("SELECT to_regclass('costo_resolucion') AS tabla");
+server/test\control-combustible.test.js:18:  const gastosAntes=(await pool.query('SELECT count(*) n FROM gasto')).rows[0].n;
+server/test\control-combustible.test.js:23:  assert.equal((await pool.query('SELECT count(*) n FROM gasto')).rows[0].n,gastosAntes);
+server/scripts\aplicar-reapertura-costos.js:7:  const applied=await client.query("SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='costo_resolucion' AND column_name='motivo_reapertura'");
+client/test\gastos-sin-categorias.browser.cjs:18:            if (url.pathname === '/api/auth/me') return json({ usuario: { id_usuario: 1, nombre: 'Prueba', rol: 'JEFE', activo: true }, permisos: ['gastos.consultar', 'gastos.crear', 'catalogos.consultar'], fecha_expiracion: '2099-01-01' });
+client/test\gastos-sin-categorias.browser.cjs:19:            if (url.pathname === '/api/gastos' && req.method() === 'POST') { saved = req.postDataJSON(); return json({ id_gasto: 1, ...saved }); }
+client/test\gastos-sin-categorias.browser.cjs:20:            if (url.pathname === '/api/gastos') return json(saved ? [{ id_gasto: 1, ...saved, estado: 'REGISTRADO' }] : []);
+client/test\gastos-sin-categorias.browser.cjs:23:        await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/gastos`);
+client/test\gastos-sin-categorias.browser.cjs:24:        await page.getByRole('button', { name: /Registrar gasto/ }).click();
+client/test\gastos-sin-categorias.browser.cjs:40:        assert.equal(requests.includes('/api/tipos-gasto'), false);
+client/test\gastos-sin-categorias.browser.cjs:41:        assert.equal(await page.getByRole('link', { name: 'Tipos de gasto operativo', exact: true }).count(), 0);
+client/test\gastos-sin-categorias.browser.cjs:43:        console.log('Gasto adicional guardado sin categoría; descripción visible y formulario móvil verificados.');
+database\migrations\014_usuarios_roles_permisos.sql:92:    ('gastos.consultar', 'gastos', 'consultar', false),
+database\migrations\014_usuarios_roles_permisos.sql:93:    ('gastos.crear', 'gastos', 'crear', false),
+database\migrations\014_usuarios_roles_permisos.sql:94:    ('gastos.anular', 'gastos', 'anular', false),
+server/scripts\auditar-enero.md:3:Correcciones aprobadas: CHEQUES I5 → 2026-01-15; M7 → 2026-02-05. Exportadas con valores originales a correcciones_confirmadas.json y pagos_corregidos.csv (subconjunto pendiente de vincular facturas). GASTO MECHITA fila58/comprobante1663 usa cinco días; fila87/comprobante1685 conserva $5 íntegros como viático. Ninguna corrección modifica el XLSM fuente. gastos_origen.csv conserva el reparto sin completar; gastos.csv contiene las propuestas aprobadas.
+server/scripts\auditar-enero.md:7:Reglas confirmadas: ESPINOZA usa DIA_TRABAJADO; los otros seis choferes DIARIO_FIJO. SUELDO y ANTICIPO son pagos/adelantos, no costos adicionales: se excluyen de gastos.csv y se conservan en pagos_chofer_omitidos.csv y gastos_origen.csv. No se eliminan del Excel. El resumen distingue el total fuente de los gastos preparados. Peajes combinados cero/ausentes se preparan en cero por autorización; valores positivos menores de $12 requieren revisión.
+server/scripts\auditar-enero.md:9:Santa Martha: las filas TRANS 29,30,45,46,47,48,81,82,83 fueron confirmadas como anuladas/no concretadas. Se conservan sus cantidades de origen como referencia histórica, con estado ANULADO y sin inventar fecha de anulación. No generan entregas disponibles, producción, kilómetros realizados ni remuneración por día trabajado. Los gastos reales se mantienen para revisión: anular un viaje no demuestra que se haya devuelto el desembolso.
+server/scripts\auditar-enero.md:15:Solo lectura del XLSM con biblioteca estándar Python. No ejecuta macros, recalcula fórmulas, importa SQL ni llama a la API. Produce CSV de viajes, trayectos, gastos, catálogos e incidencias; JSON de resumen y filas financieras para revisión. Guardar resultados fuera de Git: contienen datos comerciales/personales.
+server/scripts\auditar-enero.md:29:Ejecuta la auditoría y genera `CONCILIACION.md`, empresas propuestas, cobertura diaria de viáticos, facturas de clientes y pagos de proveedores para revisión. Comprueba los totales acordados de viajes, galones, transporte y gastos. No conecta a la base de datos. El importe histórico queda en choferes.csv; vehiculos.csv incluye placas reconocidas de gastos aunque no tengan viajes.
+server/scripts\auditar-enero.md:37:Si existe `peajes_bd.json` en la salida, resume la instantánea de configuración previamente consultada. No realiza reparto con ceros provisionales ni asigna un gasto de varios días a una fecha inventada.
+client/test\gastos-taller.browser.cjs:21:            if (path === '/api/auth/me') return json({ usuario: { id_usuario: 1, nombre: 'Prueba', rol: 'OPERADOR', activo: true }, permisos: ['gastos.consultar','gastos.crear','mantenimientos.consultar','mantenimientos.pagar','mantenimientos.crear','mantenimientos.editar','mantenimientos.historial','compras.crear','mantenimientos.finalizar','mantenimientos.registrar_cumplimientos'], fecha_expiracion: '2099-01-01' });
+client/test\gastos-taller.browser.cjs:22:            if (req.method() !== 'GET') { mutations.push({ path, data: req.postDataJSON() }); return json({ id_gasto: 1 }); }
+client/test\gastos-taller.browser.cjs:32:        await page.goto(base + '/#/gastos');
+client/test\gastos-taller.browser.cjs:33:        await page.getByRole('button', {name:/Registrar gasto/}).click();
+client/test\gastos-taller.browser.cjs:116:        console.log('OK: gasto adicional sin categoría, diseño móvil y pago directo/por factura.');
+client/test\interacciones.jsx:46:const permissions = ['catalogos','tarifas','configuraciones','viajes','inventario','informes','recepciones','liquidaciones','mantenimientos','compras','pagos_proveedor','gastos','planes_mantenimiento','abastecimientos','remuneraciones'].flatMap(resource => ['consultar','crear','editar','eliminar','anular','enviar','confirmar','generar','ajustar','revertir','finalizar','registrar_cumplimientos'].map(action => `${resource}.${action}`));
+server/scripts\promover-enero.js:40:            (SELECT sum(monto) FROM gasto) gastos,
+server/scripts\promover-enero.js:45:        for(const [k,v] of Object.entries({galones:1085000,transporte:25592,gastos:7283.71,remuneraciones:6039.25,cobros:15335.5,pagos_proveedores:6452.19})) assert.equal(Number(resumen[k]),v,k);
+database\migrations\025_tipos_gasto.md:1:# Catálogo de tipos de gasto
+database\migrations\025_tipos_gasto.md:8:La migración conserva los gastos, sus códigos e importes. Crea un tipo por cada
+database\migrations\025_tipos_gasto.md:10:el campo existente `gasto.tipo_gasto`, evitando modificar registros históricos.
+database\migrations\025_tipos_gasto.md:12:API autenticada: GET/POST `/api/tipos-gasto` y GET/PUT/DELETE
+database\migrations\025_tipos_gasto.md:13:`/api/tipos-gasto/:id`, con permisos `catalogos.consultar/crear/editar/eliminar`.
+database\migrations\025_tipos_gasto.md:18:eliminan ni desactivan. Los gastos nuevos exigen un tipo existente y activo.
+database\migrations\025_tipos_gasto.md:20:vinculación con el viático diario. No se generan viáticos ficticios desde gastos.
+server/scripts\preparar-importacion-enero.py:17:    for nombre in ['viajes','vehiculos','choferes','empresas_propuestas','peajes_propuestos','gastos',
+database\migrations\025_tipos_gasto.sql:2:-- Catálogo administrable. El código conserva el contrato y las reglas históricas de gasto.
+database\migrations\025_tipos_gasto.sql:15:SELECT DISTINCT tipo_gasto,tipo_gasto FROM gasto
+database\migrations\025_tipos_gasto.sql:17:ALTER TABLE gasto ADD CONSTRAINT gasto_tipo_gasto_fkey
+server/scripts\importar-enero.md:17:La primera ejecución instala database/schema.sql en una base vacía, sin seed ni desactivar validaciones. Carga catálogos, tarifas, recorridos, viajes, costos históricos, remuneraciones diarias, gastos, documentos históricos y movimientos financieros de enero. Cada inserción explícita tiene correspondencia en importacion_origen. Las asignaciones salariales se generan con recalcular_remuneracion; no se insertan de nuevo como gastos.
+server/scripts\importar-enero.md:29:Se ejecutó y repitió sobre `capecomsil_ensayo_enero_20261123_liquidaciones`, con el paquete copiado a `.local-migracion/enero-2026-liquidaciones/importacion.json`. La primera ejecución añadió los 11 borradores; la segunda añadió cero registros y verificó los conteos. Los importes de gastos, remuneraciones, facturas y pagos pasaron las conciliaciones existentes. `capecomsildb`, que actualmente contiene el seed, no se modificó.
+server/scripts\importar-enero.md:41:- Se usa configuración histórica de combustible del libro. Si el prorrateo fuente es cero no se inventa consumo. Los desembolsos de combustible son gastos históricos y no crean abastecimientos.
+server/scripts\importar-enero.js:138:    for(const e of d.gastos) {
+server/scripts\importar-enero.js:139:        const partes=e.tipo==='VIATICO'?d.cobertura_viaticos.filter(x=>x.origen==='GASTO MECHITA!'+e.fila):[null];
+server/scripts\importar-enero.js:154:                await guardar('gasto',e.fila+':'+n+':'+tipo,{id_vehiculo:mapas.vehiculo.get(e.placa)||null,id_viatico_chofer:viatico,fecha:e.fecha,origen,monto:m,numero_comprobante:e.comprobante,descripcion:e.observacion||tipo,observacion:'GASTO MECHITA!'+e.fila+(p?'; cobertura '+p.dia_cubierto:'')});
+server/scripts\importar-enero.js:181:            if(pago.estado==='PAGO_IESS_DESCUENTO_CHOFER_NO_GASTO_ADICIONAL') await c.query(`INSERT INTO importacion_descuento_chofer VALUES($1,$2,$3,'2025-12',NULL,$4,$5)`,[id('chofer','AREVALO'),pid,pago.importe,pago.origen,'Descuento del neto; no reducir remuneración bruta ni generar otro gasto. Fecha de aplicación no documentada.']);
+server/scripts\importar-enero.js:194:    const gastos=await q('SELECT sum(monto)::text total FROM gasto');
+server/scripts\importar-enero.js:195:    assert.equal(Number(gastos[0].total),7283.71);
+server/scripts\importar-enero.js:214:    assert.equal(Number((await q("SELECT sum(monto) total FROM gasto WHERE origen='COMBUSTIBLE'"))[0].total),4679.62);
+server/scripts\importar-enero.js:233:    for(const tabla of ['viaje','detalle_viaje','tramo_viaje','costo_viaje','remuneracion_chofer','gasto','factura','pago','factura_proveedor','pago_proveedor','viatico_chofer','importacion_origen','liquidacion','detalle_liquidacion','factura_liquidacion']) {
+server/scripts\importar-enero.js:237:    return {base:destino,fuente:d.fuente,viajes,gastos,saldos,cuentas,remuneraciones,pagos_proveedores:efectivo,cobros,conteos,conteos_reales:conteosReales,cadme,
+database\migrations\029_origen_gastos_mantenimientos.sql:3:ALTER TABLE gasto ADD COLUMN origen VARCHAR(20) NOT NULL DEFAULT 'OPERATIVO',
+database\migrations\029_origen_gastos_mantenimientos.sql:7:UPDATE gasto g SET origen=CASE WHEN g.tipo_gasto IN ('VIATICO','COMBUSTIBLE') THEN g.tipo_gasto ELSE 'OPERATIVO' END,
+database\migrations\029_origen_gastos_mantenimientos.sql:13:ALTER TABLE gasto DROP COLUMN tipo_gasto;
+database\migrations\029_origen_gastos_mantenimientos.sql:16:ALTER TABLE gasto ADD CONSTRAINT gasto_origen CHECK(origen IN ('OPERATIVO','VIATICO','COMBUSTIBLE','MANTENIMIENTO')),
+database\migrations\029_origen_gastos_mantenimientos.sql:21:CREATE INDEX gasto_tipo_id ON gasto(id_tipo_gasto);
+database\migrations\029_origen_gastos_mantenimientos.sql:22:CREATE INDEX gasto_mantenimiento_id ON gasto(id_mantenimiento);
+database\migrations\029_origen_gastos_mantenimientos.sql:28:CREATE VIEW gasto_clasificado AS SELECT g.*,
+database\migrations\029_origen_gastos_mantenimientos.sql:32:FROM gasto g LEFT JOIN tipo_gasto t USING(id_tipo_gasto);
+database\migrations\029_origen_gastos_mantenimientos.sql:34:CREATE FUNCTION proteger_pago_mantenimiento() RETURNS trigger LANGUAGE plpgsql AS $$
+database\migrations\029_origen_gastos_mantenimientos.sql:56:        SELECT COALESCE(sum(monto),0) INTO pagado FROM gasto WHERE id_mantenimiento=m.id_mantenimiento AND estado='REGISTRADO' AND id_gasto<>NEW.id_gasto;
+database\migrations\029_origen_gastos_mantenimientos.sql:64:CREATE TRIGGER gasto_mantenimiento_guard BEFORE INSERT OR UPDATE ON gasto FOR EACH ROW EXECUTE FUNCTION proteger_pago_mantenimiento();
+database\migrations\029_origen_gastos_mantenimientos.sql:66:CREATE FUNCTION reflejar_pago_mantenimiento() RETURNS trigger LANGUAGE plpgsql AS $$
+database\migrations\029_origen_gastos_mantenimientos.sql:73:        INSERT INTO gasto(origen,id_mantenimiento,id_pago_proveedor,id_vehiculo,id_proveedor,fecha,monto,numero_comprobante,descripcion)
+database\migrations\029_origen_gastos_mantenimientos.sql:76:        UPDATE gasto SET estado='ANULADO',fecha_anulacion=NEW.fecha_anulacion,motivo_anulacion=NEW.motivo_anulacion
+database\migrations\029_origen_gastos_mantenimientos.sql:82:CREATE TRIGGER pago_mantenimiento_reflejo AFTER INSERT OR UPDATE ON pago_proveedor FOR EACH ROW EXECUTE FUNCTION reflejar_pago_mantenimiento();
+database\migrations\029_origen_gastos_mantenimientos.sql:100:    IF NEW.estado='ANULADO' AND (EXISTS(SELECT 1 FROM gasto WHERE id_mantenimiento=NEW.id_mantenimiento AND estado='REGISTRADO')
+database\migrations\029_origen_gastos_mantenimientos.sql:111:    INSERT INTO gasto(origen,id_mantenimiento,id_pago_proveedor,id_vehiculo,id_proveedor,fecha,monto,numero_comprobante,descripcion)
+server/test\esquema-planes-abastecimientos.test.js:7:test("Esquema: planes independientes, cumplimiento único y gasto por abastecimiento", async () => {
+server/test\esquema-planes-abastecimientos.test.js:33:        const idGasto = (await client.query("INSERT INTO gasto(id_vehiculo,origen,monto) VALUES (1,'COMBUSTIBLE',60) RETURNING id_gasto")).rows[0].id_gasto;
+server/test\esquema-planes-abastecimientos.test.js:35:            (id_vehiculo,id_gasto,fecha_hora,kilometraje_odometro,galones,tanque_lleno)
+server/test\esquema-planes-abastecimientos.test.js:41:        await rechazar(`DELETE FROM gasto WHERE id_gasto=${idGasto}`, "23503");
+server/test\costos-operativos.test.js:85:  const viajePeaje=(await pool.query("SELECT v.id_viaje FROM viaje v WHERE v.estado='REGISTRADO' AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viaje=v.id_viaje AND r.estado='VIGENTE') LIMIT 1")).rows[0];
+server/test\costos-operativos.test.js:87:  await pool.query("UPDATE gasto SET estado='ANULADO',fecha_anulacion=now(),motivo_anulacion='Preparar caso de prueba' WHERE id_viaje=$1 AND origen='PEAJE' AND estado='REGISTRADO'",[viajePeaje.id_viaje]);
+server/test\costos-operativos.test.js:108:  const gastoPeaje=(await pool.query("SELECT g.* FROM gasto g JOIN costo_resolucion r USING(id_gasto) WHERE r.id_viaje=$1 AND r.estado='VIGENTE'",[peaje.id_viaje])).rows[0];
+server/test\costos-operativos.test.js:116:  const viaticoPrueba=(await pool.query("SELECT vc.id_viatico_chofer FROM viatico_chofer vc WHERE EXISTS(SELECT 1 FROM viaje v WHERE v.id_chofer=vc.id_chofer AND v.fecha_inicio=vc.fecha AND v.estado='REGISTRADO') AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE') LIMIT 1")).rows[0];
+server/test\costos-operativos.test.js:119:  await pool.query("UPDATE gasto SET estado='ANULADO',fecha_anulacion=now(),motivo_anulacion='Prueba de viático cero' WHERE id_viatico_chofer=$1 AND estado='REGISTRADO'",[idViatico]);
+database\migrations\029_origen_gastos_mantenimientos.md:1:# Gastos operativos, viáticos y pagos del taller
+database\migrations\029_origen_gastos_mantenimientos.md:7:La migración conserva los gastos y sus importes. Sustituye `gasto.tipo_gasto` por `origen` e `id_tipo_gasto`; elimina del catálogo Viático y Combustible y retira `codigo` y `reservado`. Los gastos existentes de esas clases mantienen su origen y sus referencias. El vínculo interno `concepto_estimado` conserva la comparación histórica de peajes sin depender del nombre editable. No representa un código que el usuario deba introducir.
+database\migrations\029_origen_gastos_mantenimientos.md:9:## API de gastos
+database\migrations\029_origen_gastos_mantenimientos.md:11:- `POST /api/tipos-gasto`: `nombre`, `descripcion` opcional y `estado`. Todos los tipos del catálogo pueden desactivarse; los usados no pueden eliminarse por la relación histórica.
+database\migrations\029_origen_gastos_mantenimientos.md:12:- `POST /api/gastos`: `origen: "OPERATIVO"` (predeterminado), `id_tipo_gasto`, `fecha`, `monto` positivo y las referencias opcionales existentes.
+database\migrations\029_origen_gastos_mantenimientos.md:13:- Para viáticos: `origen: "VIATICO"`, `id_viatico_chofer`, `fecha` del desembolso y `monto` real. Sin `id_tipo_gasto` ni `id_viaje`. El formulario consulta el día trabajado y muestra el chofer, estimado y desembolsos anteriores. No convierte automáticamente el estimado en gasto.
+database\migrations\029_origen_gastos_mantenimientos.md:14:- `GET /api/gastos`: filtros `origen` e `id_tipo_gasto`, además de los filtros anteriores de fecha, estado y referencias. El antiguo parámetro `tipo_gasto` ya no se admite.
+database\migrations\029_origen_gastos_mantenimientos.md:15:- Combustible se registra desde Abastecimientos. Los pagos del taller se reflejan automáticamente en Gastos operativos, sin volver a registrarlos manualmente.
+database\migrations\029_origen_gastos_mantenimientos.md:25:- **Directa:** omitir `id_factura_proveedor`. Desde Ver detalle se registran pagos parciales o completos mediante `POST /api/mantenimientos/:id/pagos`, con `fecha`, `monto`, `numero_comprobante` y `observacion` opcionales. Permiso `mantenimientos.pagar` para jefe y operador. Cada pago crea un gasto de origen `MANTENIMIENTO`.
+database\migrations\029_origen_gastos_mantenimientos.md:26:- **Con factura:** registrar primero la factura externa y seleccionarla al crear el trabajo, junto con su proveedor. Debe estar vigente, tener el mismo total y no estar asignada a otro trabajo. Una factura completa por trabajo; la vía no se cambia después. Los pagos se registran en Pagos a proveedores y se reflejan una sola vez en Gastos. Los pagos vigentes previos de esa factura también se incorporan al vincularla.
+database\migrations\029_origen_gastos_mantenimientos.md:30:Los pagos directos se anulan desde Gastos; los que proceden de factura se anulan desde Pagos a proveedores y su gasto asociado se anula automáticamente. Antes de anular el trabajo hay que anular sus pagos y su factura, si existe. El informe de gastos cuenta los desembolsos, no suma nuevamente el monto del trabajo ni el pago de proveedor que les dio origen. No equivale a un estado completo de caja de todas las compras.
+database\migrations\030_edicion_mantenimiento.md:1:# Mantenimientos: factura, gasto inmediato y edición
+database\migrations\030_edicion_mantenimiento.md:9:- `DIRECTO`: sin factura, se considera pagado. `monto` es el total del taller; `numero_comprobante` es opcional. Se crea automáticamente un gasto por ese importe con la fecha de `fecha_inicio`. Con importe cero no se crea un gasto de valor cero. No permite pagos posteriores ni anular ese gasto de forma independiente: se corrige o anula desde el mantenimiento.
+database\migrations\030_edicion_mantenimiento.md:15:Todo se guarda en una transacción: factura, trabajo y gasto automático, según corresponda. **Los mantenimientos ya no generan ni revierten movimientos de inventario** al crear, editar o anular. Los materiales propios se descuentan mediante los ajustes manuales existentes; los materiales externos se incluyen en la factura. Las entradas por compras y sus reversiones se conservan.
+database\migrations\030_edicion_mantenimiento.md:27:- El pago automático se sustituye conservando el gasto anterior anulado; fecha e importe siguen los del trabajo corregido. Anular el trabajo anula su gasto automático en la misma transacción.
+database\migrations\030_edicion_mantenimiento.md:31:- Los trabajos históricos no reciben gastos retroactivos. Conservan sus pagos anteriores y la acción de pago directo anterior. Si tienen pagos vigentes, se protegen sus referencias, importe y día de inicio.
+server/scripts\conciliar-enero.py:40:    for e in preparados('gastos'):
+server/scripts\conciliar-enero.py:43:        ref = 'GASTO MECHITA!' + e['fila']
+server/scripts\conciliar-enero.py:148:    informe = ['# Conciliación de enero de 2026', '', 'Preparación local. No se ha importado ni modificado la base de datos.', '', f"SHA256 del Excel: `{resumen['archivo_sha256']}`", '', 'Verificado: 318 viajes realizados, 9 anulados, 1.085.000 galones y $25.592 de transporte.', 'Gastos fuente: $7.533,71. Excluidos sueldo/anticipo: $250. Restante: $7.283,71.', '', 'Los CSV son propuestas, no autorización automática de importación. No sumar filas duplicadas ni pagos de otros períodos. Los peajes se consignan una sola vez por desembolso en cobertura_viaticos.csv.', '', '## Excepciones', '']
+client/test\resumen.browser.cjs:21:            conceptos: ['Viáticos desembolsados', 'Remuneraciones calculadas', 'Combustible registrado', 'Peajes registrados', 'Otros gastos operativos', 'Mantenimientos y reparaciones'].map((concepto, i) => ({ concepto, importe: ['120', '2000', '1500', '130', '100', '900'][i] }))
+client/test\vehiculos-combustible.browser.cjs:18:   if(url.pathname==='/api/auth/me')return json({usuario:{id_usuario:1,nombre:'Prueba',rol:'JEFE',activo:true},permisos:['gastos.consultar','gastos.crear','compras.crear','compras.consultar','pagos_proveedor.crear','catalogos.consultar','catalogos.editar','abastecimientos.consultar','abastecimientos.crear','configuraciones.editar'],fecha_expiracion:'2099-01-01'});
+server/scripts\auditar-enero.py:113:    for r, row in sheets['GASTO MECHITA'].items():
+server/scripts\auditar-enero.py:122:                issue('GASTO MECHITA', r, 'gasto_fuera_periodo', f"fecha={date}; tipo={val(row,'F')}; monto={val(row,'G')}")
+server/scripts\auditar-enero.py:133:    for sheet in ['FACTURACION','RESPALDO FACTURA','REGISTRO CHEQUES','CHEQUES','EGRESOS GENERL','PAGOS MECHITA','GASTO LUBRIC','BANCO']:
+server/scripts\auditar-enero.py:139:    resumen = {'archivo_sha256':hashlib.sha256(path.read_bytes()).hexdigest(), 'hojas':list(sheets), 'viajes':len(trips), 'galones':sums(trips,'galones'), 'transporte':sums(trips,'transporte'), 'km_excel_prorrateado':sums(trips,'km_excel_prorrateado'), 'km_recorridos_propuestos':str(sum((Decimal(t['km_ida_propuesto'] or 0)*2 for t in trips),Decimal(0))), 'placas':sorted(set(t['placa'] for t in trips)), 'choferes':sorted(set(t['chofer'] for t in trips)), 'gasolineras':sorted(set(t['gasolinera'] for t in trips)), 'terminales':sorted(set(t['terminal'] for t in trips)), 'productos':sorted(set(t['producto'] for t in trips)), 'gastos':len(expenses), 'gastos_total':sums(expenses,'monto'), 'gastos_por_tipo':{k:{'cantidad':len(v),'total':sums(v,'monto')} for k,v in ((k,[e for e in expenses if e['tipo']==k]) for k in sorted(set(e['tipo'] for e in expenses)))}, 'incidencias':len(issues), 'errores_excel':errors, 'modo':'SOLO_STAGING_NO_IMPORTADO'}
+server/scripts\auditar-enero.py:199:    for name, data in [('viajes',trips),('trayectos',route_rows),('peajes_propuestos',peajes_propuestos),('gastos',gastos_importables),('gastos_origen',expenses),('pagos_chofer_omitidos',omitidos),('incidencias',issues),('vehiculos',vehicles),('choferes',drivers)]:
+server/scripts\auditar-enero.py:204:        dict(hoja='GASTO MECHITA', celda='H58', original='VIAJE A PETRILLO', corregido='5 días; viático 60.00; peaje 39.00', motivo='Duración y reparto confirmados por usuario'),
+server/scripts\auditar-enero.py:205:        dict(hoja='GASTO MECHITA', celda='G87', original='5', corregido='Viático 5.00; peaje 0.00', motivo='Conservar desembolso real confirmado'),
+server/test\permisos-api.test.js:23:    gasolineras: "gasolineras", gastos: "gastos", informes: "informes", inventario: "inventario",
+server/test\informes.test.js:49:        // Dos conceptos en el primer viaje; dos gastos de peaje: sus joins no deben multiplicar importes.
+server/test\informes.test.js:52:        const gasto = async (patch) => req("/gastos","POST",{fecha:"2026-10-02",origen:"PEAJE",descripcion:"Peaje",monto:"3",...patch},201);
+server/test\informes.test.js:53:        await gasto({id_viaje:v1.id_viaje});
+server/test\informes.test.js:54:        await gasto({id_viaje:v1.id_viaje,monto:"4"});
+server/test\informes.test.js:55:        const anulado = await gasto({id_viaje:v1.id_viaje,monto:"99"});
+server/test\informes.test.js:56:        await req(`/gastos/${anulado.id_gasto}/anular`,"POST",{motivo:"Duplicado"});
+server/test\informes.test.js:58:        await gasto({origen:"VIATICO",id_viatico_chofer:diario,monto:"6"});
+server/test\informes.test.js:59:        await gasto({origen:"VIATICO",id_viatico_chofer:diario,monto:"8",fecha:"2026-11-01"});
+server/test\informes.test.js:60:        await gasto({origen:"OPERATIVO",descripcion:"Compra adicional",monto:"11"});
+server/test\informes.test.js:114:        await gasto({id_viaje:cancelado.id_viaje,monto:"5"});
+server/test\mantenimientos.test.js:26:test("Mantenimiento: gasto, facturas, historial e inventario manual", async () => {
+server/test\mantenimientos.test.js:78:        assert.equal((await request('/gastos/'+trabajo.pagos[0].id_gasto+'/anular','POST',{motivo:'Corrección'})).status,409);
+server/test\mantenimientos.test.js:114:            assert.equal((await request('/gastos/'+pago.id_gasto+'/anular','POST',{motivo:'Corrección'})).status,409);
+server/test\resumen.test.js:26:            CREATE TEMP TABLE costo_resolucion(id_gasto int);
+server/test\resumen.test.js:28:            CREATE TEMP TABLE abastecimiento_combustible(id_abastecimiento_combustible int,id_gasto int);
+server/test\resumen.test.js:37:            CREATE TEMP TABLE gasto_clasificado(fecha date,estado text,origen text,tipo_gasto text,monto numeric(14,2),id_pago_proveedor int);
+server/test\resumen.test.js:54:            INSERT INTO gasto_clasificado VALUES
+server/test\resumen.test.js:71:            ALTER TABLE gasto_clasificado ADD COLUMN id_gasto serial;
+server/test\resumen.test.js:72:            ALTER TABLE gasto_clasificado ADD COLUMN nombre_tipo_gasto text DEFAULT 'Adicional';
+server/test\resumen.test.js:96:        assert.equal(data.desembolsos, '160.00'); // 30 reflejado en gasto y pago se cuenta una sola vez.
+server/test\seed-informes.test.js:58:        assert.equal((await client.query("SELECT count(*)::int n FROM gasto WHERE estado='ANULADO'")).rows[0].n,1);
+server/test\gastos-sin-categorias.test.js:5:test('Migración 052 retira categorías y conserva peajes y gastos adicionales', async () => {
+server/test\gastos-sin-categorias.test.js:14:        await client.query(sql.split('-- Gastos adicionales sin catálogo;')[0]);
+server/test\gastos-sin-categorias.test.js:16:        await client.query("INSERT INTO gasto(id_tipo_gasto,monto,descripcion) SELECT id_tipo_gasto,5,nombre FROM tipo_gasto WHERE nombre IN ('Peaje de prueba','Oficina')");
+server/test\gastos-sin-categorias.test.js:17:        const before = (await client.query('SELECT sum(monto)::text total FROM gasto')).rows[0].total;
+server/test\gastos-sin-categorias.test.js:19:        assert.equal((await client.query('SELECT sum(monto)::text total FROM gasto')).rows[0].total, before);
+server/test\gastos-sin-categorias.test.js:20:        assert.equal((await client.query("SELECT origen FROM gasto WHERE descripcion='Peaje de prueba'")).rows[0].origen, 'PEAJE');
+server/test\gastos-sin-categorias.test.js:21:        assert.equal((await client.query("SELECT origen FROM gasto WHERE descripcion='Oficina'")).rows[0].origen, 'OPERATIVO');
+server/test\gastos-sin-categorias.test.js:23:        assert.equal((await client.query("SELECT count(*) FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='gasto' AND column_name='id_tipo_gasto'")).rows[0].count, '0');
+server/test\gastos-abastecimientos.test.js:8:test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones concurrentes", async () => {
+server/test\gastos-abastecimientos.test.js:44:        assert.equal((await req('/gastos','POST',{monto:10,fecha:'2026-10-01'})).status,400);
+server/test\gastos-abastecimientos.test.js:45:        assert.equal((await req('/gastos','POST',{id_tipo_gasto:3,descripcion:'Mouse',monto:10,fecha:'2026-10-01'})).status,400);
+server/test\gastos-abastecimientos.test.js:46:        const gasto = {fecha:"2026-10-01",monto:"12.00",descripcion:"Comida"};
+server/test\gastos-abastecimientos.test.js:47:        const g = await req("/gastos","POST",gasto);
+server/test\gastos-abastecimientos.test.js:52:        assert.equal((await req('/gastos')).body[0].nombre_tipo_gasto,'Gastos adicionales');
+server/test\gastos-abastecimientos.test.js:58:            assert.equal((await req("/gastos","POST",{...gasto,...patch})).status,400,JSON.stringify(patch));
+server/test\gastos-abastecimientos.test.js:60:        const viatico = await req("/gastos","POST",{...gasto,origen:"VIATICO",id_viatico_chofer:1});
+server/test\gastos-abastecimientos.test.js:67:        assert.equal((await req("/gastos","POST",{...gasto,id_viaje:idViaje,id_vehiculo:2})).status,400);
+server/test\gastos-abastecimientos.test.js:68:        assert.equal((await req("/gastos","POST",{...gasto,id_viaje:idViaje})).status,400);
+server/test\gastos-abastecimientos.test.js:69:        assert.equal((await req(`/gastos?adicionales=true&id_viaje=${idViaje}`)).status,400);
+server/test\gastos-abastecimientos.test.js:70:        const peaje = await req("/gastos","POST",{...gasto,origen:"PEAJE",id_viaje:idViaje});
+server/test\gastos-abastecimientos.test.js:73:        assert.equal((await req(`/gastos?id_viaje=${idViaje}`)).body.length,1);
+server/test\gastos-abastecimientos.test.js:75:        assert.equal((await req("/gastos","POST",{...gasto,origen:"PEAJE",id_viaje:idViaje})).status,409);
+server/test\gastos-abastecimientos.test.js:76:        assert.equal((await req(`/gastos/${peaje.body.id_gasto}`)).body.estado,"REGISTRADO");
+server/test\gastos-abastecimientos.test.js:84:        const gastoCarga = (await req(`/gastos/${a.body.id_gasto}`)).body;
+server/test\gastos-abastecimientos.test.js:90:            {monto:0},{id_gasto:1},{galones:"999999999",id_vehiculo:2},
+server/test\gastos-abastecimientos.test.js:100:        const counts = async () => (await isolated.query("SELECT (SELECT count(*)::int FROM gasto) gastos,(SELECT count(*)::int FROM abastecimiento_combustible) cargas")).rows[0];
+server/test\gastos-abastecimientos.test.js:102:        // Simula un error después del INSERT de gasto: ninguno de los dos debe quedar guardado.
+server/test\gastos-abastecimientos.test.js:113:        assert.equal((await req("/gastos?origen=VIATICO&id_viatico_chofer=1")).body.length,1);
+server/test\gastos-abastecimientos.test.js:118:        assert.equal((await req("/gastos/999/anular","POST",{motivo:"Error"})).status,404);
+server/test\gastos-abastecimientos.test.js:121:            req(`/gastos/${a.body.id_gasto}/anular`,"POST",{motivo:"Corrección"}),
+server/test\gastos-abastecimientos.test.js:126:        assert.equal((await req(`/gastos/${a.body.id_gasto}`)).body.estado,"ANULADO");
+server/test\gastos-abastecimientos.test.js:129:        assert.equal((await req(`/gastos/${g.body.id_gasto}/anular`,"POST",{motivo:"Duplicado"})).status,200);
+server/test\gastos-abastecimientos.test.js:130:        assert.equal((await req(`/gastos/${g.body.id_gasto}/anular`,"POST",{motivo:"Duplicado"})).status,409);
+server/test\tipos-gasto-migracion.test.js:6:test('Migración de tipos conserva los gastos históricos y sus importes', async () => {
+server/test\tipos-gasto-migracion.test.js:13:        await client.query(fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8').split('-- Orígenes de gasto y pagos de mantenimiento (029).')[0]);
+server/test\tipos-gasto-migracion.test.js:14:        await client.query('ALTER TABLE gasto DROP CONSTRAINT gasto_tipo_gasto_fkey; DROP TABLE tipo_gasto');
+server/test\tipos-gasto-migracion.test.js:15:        await client.query("INSERT INTO gasto(tipo_gasto,monto,descripcion) VALUES ('HISTORICO',12.34,'Conservar')");
+server/test\tipos-gasto-migracion.test.js:16:        const before = (await client.query('SELECT * FROM gasto')).rows;
+server/test\tipos-gasto-migracion.test.js:19:        assert.deepEqual((await client.query('SELECT * FROM gasto')).rows,before);
+server/test\tipos-gasto-migracion.test.js:22:        await client.query("INSERT INTO gasto(tipo_gasto,monto,descripcion) VALUES ('VIATICO',6,'Viático histórico'),('COMBUSTIBLE',20,'Combustible histórico')");
+server/test\tipos-gasto-migracion.test.js:25:        const gastos = (await client.query('SELECT g.*,t.nombre FROM gasto g LEFT JOIN tipo_gasto t USING(id_tipo_gasto) ORDER BY id_gasto')).rows;
+server/test\tipos-gasto-migracion.test.js:26:        assert.equal(gastos.length,3);
+server/test\tipos-gasto-migracion.test.js:27:        assert.equal(gastos[0].id_gasto,before[0].id_gasto);
+server/test\tipos-gasto-migracion.test.js:28:        assert.equal(gastos[0].monto,before[0].monto);
+server/test\tipos-gasto-migracion.test.js:29:        assert.equal(gastos[0].descripcion,'Conservar');
+server/test\tipos-gasto-migracion.test.js:30:        assert.equal(gastos[0].nombre,'HISTORICO');
+server/test\tipos-gasto-migracion.test.js:31:        assert.deepEqual(gastos.map(g=>g.origen),['OPERATIVO','VIATICO','COMBUSTIBLE']);
+server/test\tipos-gasto-migracion.test.js:32:        assert.equal(gastos[1].monto,'6.00');
+server/test\tipos-gasto-migracion.test.js:33:        assert.equal(gastos[1].id_tipo_gasto,null);
+server/test\tipos-gasto-migracion.test.js:34:        assert.equal(gastos[2].monto,'20.00');
+server/test\tipos-gasto-migracion.test.js:42:        assert.equal((await client.query('SELECT count(*) FROM gasto')).rows[0].count,'3');
+server/src\utils\validators\abastecimiento_combustible.validators.js:8:const { validateFiltros } = require("./gasto.validators");
+server/src\utils\validators\abastecimiento_combustible.validators.js:17:    if (data.id_gasto !== undefined) {
+server/src\utils\validators\abastecimiento_combustible.validators.js:18:        throw createHttpError("El gasto se genera automáticamente", 400);
+database\migrations\042_documentos_historicos.md:12:- El importe previo representa pagos anteriores al corte, sin inventar sus fechas. No genera movimientos ni gasto del período.
+server/test\usuarios-estructura.test.js:46:            for (const codigo of ["viajes.editar", "compras.crear", "inventario.ajustar", "mantenimientos.crear", "gastos.crear", "pagos_proveedor.crear"]) {
+database\migrations\053_gastos_adicionales_sin_viaje.sql:1:-- Los gastos adicionales son independientes de los viajes; peajes conservan su vínculo.
+database\migrations\053_gastos_adicionales_sin_viaje.sql:2:UPDATE gasto SET id_viaje=NULL WHERE origen='OPERATIVO' AND id_viaje IS NOT NULL;
+database\migrations\053_gastos_adicionales_sin_viaje.sql:3:ALTER TABLE gasto ADD CONSTRAINT gasto_adicional_sin_viaje
+client/src\components\AppSidebar\SidebarIcon.jsx:19:    '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
+database\migrations\052_gastos_sin_categorias.sql:1:-- Gastos adicionales sin catálogo; peajes identificados directamente por su origen.
+database\migrations\052_gastos_sin_categorias.sql:2:DROP VIEW gasto_clasificado;
+database\migrations\052_gastos_sin_categorias.sql:3:ALTER TABLE gasto DROP CONSTRAINT gasto_tipo_operativo, DROP CONSTRAINT gasto_origen;
+database\migrations\052_gastos_sin_categorias.sql:4:UPDATE gasto g SET origen='PEAJE' FROM tipo_gasto t
+database\migrations\052_gastos_sin_categorias.sql:6:ALTER TABLE gasto DROP COLUMN id_tipo_gasto;
+database\migrations\052_gastos_sin_categorias.sql:8:ALTER TABLE gasto ADD CONSTRAINT gasto_origen
+database\migrations\052_gastos_sin_categorias.sql:10:CREATE VIEW gasto_clasificado AS SELECT g.*, g.origen AS tipo_gasto,
+database\migrations\052_gastos_sin_categorias.sql:11:CASE g.origen WHEN 'OPERATIVO' THEN 'Gastos adicionales' WHEN 'PEAJE' THEN 'Peajes'
+database\migrations\052_gastos_sin_categorias.sql:13:ELSE 'Combustible' END AS nombre_tipo_gasto FROM gasto g;
+database\migrations\047_costos_operativos.sql:3:CREATE TABLE costo_resolucion (
+database\migrations\047_costos_operativos.sql:8: id_gasto integer UNIQUE REFERENCES gasto(id_gasto),
+database\migrations\047_costos_operativos.sql:16: CHECK((importe_real=0 AND id_factura_proveedor IS NULL AND id_gasto IS NULL AND length(trim(motivo))>0)
+database\migrations\047_costos_operativos.sql:17:    OR (importe_real>0 AND id_factura_proveedor IS NOT NULL AND id_gasto IS NOT NULL))
+database\migrations\047_costos_operativos.sql:19:CREATE UNIQUE INDEX costo_resolucion_viaje ON costo_resolucion(id_viaje) WHERE estado='VIGENTE';
+database\migrations\047_costos_operativos.sql:20:CREATE UNIQUE INDEX costo_resolucion_viatico ON costo_resolucion(id_viatico_chofer) WHERE estado='VIGENTE';
+database\migrations\047_costos_operativos.sql:30:       JOIN gasto g ON g.id_gasto=a.id_gasto WHERE af.id_factura_proveedor=NEW.id_factura_proveedor AND g.estado='REGISTRADO') THEN
+database\migrations\047_costos_operativos.sql:33:   UPDATE gasto SET estado='ANULADO', motivo_anulacion='Factura de proveedor anulada',fecha_anulacion=CURRENT_TIMESTAMP
+database\migrations\047_costos_operativos.sql:34:     WHERE id_gasto IN(SELECT id_gasto FROM costo_resolucion WHERE id_factura_proveedor=NEW.id_factura_proveedor AND estado='VIGENTE');
+database\migrations\047_costos_operativos.sql:35:   UPDATE costo_resolucion SET estado='ANULADA' WHERE id_factura_proveedor=NEW.id_factura_proveedor AND estado='VIGENTE';
+database\migrations\046_abastecimientos_solo_total.sql:1:-- El importe final permanece en gasto.monto; no se recalculan gastos históricos.
+database\migrations\049_reapertura_costos.sql:1:ALTER TABLE costo_resolucion
+database\migrations\045_abastecimientos_fecha_total.sql:1:-- Conserva los importes históricos de gasto; elimina únicamente la hora.
+server/test\viajes-edicion.test.js:176:        assert.equal((await request("/gastos", "POST", { id_viaje: id, fecha: "2026-10-10", origen: "PEAJE", descripcion: "Peaje registrado", monto: "5" }, jefe)).status, 201);
+database\migrations\048_control_combustible.sql:1:-- Existencias físicas estimadas; no generan gastos ni facturas.
+database\migrations\048_control_combustible.sql:26: FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto)
+server/test\validators-boundaries.test.js:35:    const gastos = require("../src/utils/validators/gasto.validators");
+server/test\validators-boundaries.test.js:37:    assert.throws(() => gastos.validateFiltros({ offset: 1 }), { status: 400 });
+server/test\validators-boundaries.test.js:38:    for (const validator of [inventario, gastos]) {
+server/src\services\abastecimientos_combustible.service.js:4:const gastoModel = require("../models/gasto.model");
+server/src\services\abastecimientos_combustible.service.js:5:const { validarReferencias } = require("./gastos.service");
+server/src\services\abastecimientos_combustible.service.js:45:        const gasto = await gastoModel.create(client, {
+server/src\services\abastecimientos_combustible.service.js:57:            gasto.id_gasto
+server/src\services\abastecimientos_combustible.service.js:92:            await gastoModel.anular(client, carga.id_gasto, motivo);
+server/src\services\abastecimientos_combustible.service.js:95:        if (!vinculo && !(await gastoModel.anular(client, carga.id_gasto, motivo))) {
+server/src\utils\validators\gasto.validators.js:15:        throw createHttpError("Los datos del gasto son obligatorios", 400);
+server/src\utils\validators\gasto.validators.js:18:        throw createHttpError("Los gastos ya no utilizan categorías; indique su descripción", 400);
+server/src\utils\validators\gasto.validators.js:22:        throw createHttpError("Origen del gasto inválido", 400);
+server/src\utils\validators\gasto.validators.js:25:    if (origen === "OPERATIVO" && !descripcion) throw createHttpError("Describa el gasto adicional", 400);
+server/src\utils\validators\gasto.validators.js:32:        throw createHttpError("Los gastos adicionales no se vinculan a viajes", 400);
+server/src\utils\validators\gasto.validators.js:64:        throw createHttpError("Las categorías de gastos ya no se utilizan", 400);
+server/src\utils\validators\gasto.validators.js:67:        throw createHttpError("Origen del gasto inválido", 400);
+server/src\utils\validators\gasto.validators.js:70:        throw createHttpError("Los gastos adicionales no se filtran por viaje", 400);
+server/src\services\anulaciones.service.js:9:const pagoMantenimientoModel = require("../models/pago_mantenimiento.model");
+server/src\services\anulaciones.service.js:10:const gastoModel = require("../models/gasto.model");
+server/src\services\anulaciones.service.js:49:                for (const gasto of await pagoMantenimientoModel.findByMantenimiento(id, client)) {
+server/src\services\anulaciones.service.js:50:                    if (gasto.estado === 'REGISTRADO') {
+server/src\services\anulaciones.service.js:51:                        await gastoModel.anular(client, gasto.id_gasto, motivo);
+client/src\services\consultas.api.js:21:        const rows = ['/api/viajes', '/api/gastos', '/api/abastecimientos-combustible', '/api/pagos-proveedor'].includes(path)
+server/src\utils\errors\gasto.errors.js:4:    if (["gasto", "abastecimiento_combustible"].includes(error.table)) {
+server/src\utils\errors\gasto.errors.js:8:                message: "El gasto o abastecimiento tiene referencias inexistentes o conserva historial relacionado"
+server/src\utils\errors\gasto.errors.js:14:                message: "El gasto ya está asociado a un abastecimiento"
+server/src\utils\errors\gasto.errors.js:20:                message: "Valores del gasto o abastecimiento inválidos"
+server/src\utils\errors\gasto.errors.js:28:    return translateTableError(error, ["gasto", "abastecimiento_combustible"], "gasto o abastecimiento");
+server/src\utils\errors\gasto.errors.js:36:        "chk_gasto_monto": [400, "Los valores no cumplen la restricción de gasto."],
+server/src\utils\errors\gasto.errors.js:37:        "gasto_origen": [400, "Los valores no cumplen la restricción de gasto."],
+server/src\utils\errors\gasto.errors.js:38:        "gasto_tipo_operativo": [400, "Los valores no cumplen la restricción de gasto."],
+server/src\utils\errors\gasto.errors.js:39:        "gasto_viatico_origen": [400, "Los valores no cumplen la restricción de gasto."],
+server/src\utils\errors\gasto.errors.js:40:        "gasto_mantenimiento_origen": [400, "Los valores no cumplen la restricción de gasto."],
+server/src\utils\errors\gasto.errors.js:41:        "gasto_pago_origen": [400, "Los valores no cumplen la restricción de gasto."]
+server/src\services\control_combustible.service.js:13: LEFT JOIN LATERAL(SELECT max(a.fecha_hora) ultima_carga FROM abastecimiento_combustible a JOIN gasto g USING(id_gasto)
+server/src\services\costos_operativos.service.js:10:const gastoModel = require('../models/gasto.model');
+server/src\services\costos_operativos.service.js:75:      let gasto;
+server/src\services\costos_operativos.service.js:77:        gasto = await gastoModel.create(client, {
+server/src\services\costos_operativos.service.js:84:      await client.query(`INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,id_gasto,
+server/src\services\costos_operativos.service.js:86:        [c.id_viaje, c.id_viatico_chofer, factura?.id_factura_proveedor, gasto?.id_gasto, c.estimado, c.importe, motivo, usuario]);
+server/src\services\costos_operativos.service.js:97:  FROM costo_resolucion r LEFT JOIN usuario u ON u.id_usuario=r.id_usuario_reapertura
+server/src\services\costos_operativos.service.js:112:    await client.query(`UPDATE costo_resolucion SET estado='ANULADA',motivo_reapertura=$2,
+server/src\utils\errors\costos_viaje.errors.js:4:    return translateTableError(error, ["costo_viaje", "costo_resolucion", "viatico_chofer"], "costos viaje");
+server/src\utils\errors\index.js:4:    require("./gasto.errors").translateGastoTriggerError,
+server/src\utils\errors\index.js:13:    require("./gasto.errors").translateGastoSchemaError,
+server/src\utils\errors\index.js:23:    require("./pago_mantenimiento.errors").translatePagoMantenimientoError,
+server/src\utils\errors\index.js:27:    require("./gasto.errors").translateGastoError,
+server/src\utils\errors\index.js:44:    require("./gasto.errors").translateGastoTableError,
+server/src\services\gastos.service.js:2:const gastoModel = require("../models/gasto.model");
+server/src\services\gastos.service.js:5:const { validateData, validateFiltros } = require("../utils/validators/gasto.validators");
+server/src\services\gastos.service.js:24:            throw createHttpError("No se pueden agregar gastos a un viaje anulado", 409);
+server/src\services\gastos.service.js:38:    const gasto = await gastoModel.findById(validateId(id));
+server/src\services\gastos.service.js:39:    if (!gasto) {
+server/src\services\gastos.service.js:40:        throw createHttpError("Gasto no encontrado", 404);
+server/src\services\gastos.service.js:42:    return gasto;
+server/src\services\gastos.service.js:51:        if ((await client.query(`SELECT 1 FROM costo_resolucion WHERE estado='VIGENTE'
+server/src\services\gastos.service.js:58:        const gasto = await gastoModel.findById(nuevo.id_gasto, client);
+server/src\services\gastos.service.js:60:        return gasto;
+server/src\services\gastos.service.js:78:            throw createHttpError("Gasto no encontrado", 404);
+server/src\services\gastos.service.js:80:        if ((await client.query('SELECT 1 FROM costo_resolucion WHERE id_gasto=$1',[id])).rowCount) {
+server/src\services\gastos.service.js:92:                throw createHttpError("Este gasto se corrige o anula desde el mantenimiento asociado", 409);
+server/src\services\gastos.service.js:96:            throw createHttpError("El gasto ya está anulado", 409);
+server/src\services\gastos.service.js:98:        const gasto = await gastoModel.findById(id, client);
+server/src\services\gastos.service.js:100:        return gasto;
+server/src\controllers\gastos.controller.js:1:const gastosService = require("../services/gastos.service");
+server/src\services\mantenimientos.service.js:2:const pagoMantenimientoModel = require("../models/pago_mantenimiento.model");
+server/src\services\mantenimientos_edicion.service.js:10:const gastoModel = require('../models/gasto.model');
+server/src\services\mantenimientos_edicion.service.js:52:            for (const pago of pagos) await gastoModel.anular(client,pago.id_gasto,'Sustituido por edición del mantenimiento');
+server/src\services\mantenimiento_facturacion.service.js:2:const gastoModel = require('../models/gasto.model');
+server/src\services\pagos_mantenimiento.service.js:3:const pagoMantenimientoModel = require("../models/pago_mantenimiento.model");
+server/src\services\pagos_mantenimiento.service.js:4:const gastoModel = require("../models/gasto.model");
+server/src\services\pagos_mantenimiento.service.js:7:const { validateData } = require("../utils/validators/pago_mantenimiento.validators");
+server/src\services\pagos_mantenimiento.service.js:33:        const gasto = await gastoModel.findById(creado.id_gasto, client);
+server/src\services\pagos_mantenimiento.service.js:36:        return { ...gasto, ...resumen };
+client/src\modules\informes\informes.config.js:3:    "subtitle": "Consultas por período, hasta 366 días. Los costos estimados se distinguen de los gastos registrados.",
+client/src\modules\informes\informes.actions.js:112:                        "label": "Gastos registrados"
+client/src\modules\costos-viaje\CostosViajePage.jsx:47:        permisos.includes('gastos.crear') && permisos.includes('compras.crear');
+client/src\modules\costos-viaje\costos.actions.js:26:          permisos.includes('gastos.crear');
+client/src\modules\costos-viaje\costos.actions.js:34:                !permisos.includes('gastos.crear') ||
+server/src\models\gasto.model.js:5:            g.*, m.pago_directo_automatico, v.placa, p.nombre AS nombre_proveedor, CASE WHEN g.origen='OPERATIVO' THEN 'Gastos adicionales' WHEN g.origen='PEAJE' THEN 'Peajes' WHEN g.origen='VIATICO' THEN 'Desembolso de viático' WHEN g.origen='MANTENIMIENTO' THEN 'Mantenimiento / reparación' ELSE 'Combustible' END AS nombre_tipo_gasto,
+server/src\models\gasto.model.js:10:            gasto g
+server/src\models\gasto.model.js:14:            LEFT JOIN abastecimiento_combustible a ON a.id_gasto = g.id_gasto
+server/src\models\gasto.model.js:26:    ORDER BY g.fecha DESC,g.id_gasto DESC LIMIT $8 OFFSET $9`,
+server/src\models\gasto.model.js:44:    const result = await client.query(`${select} WHERE g.id_gasto=$1`, [id]);
+server/src\models\gasto.model.js:53:            gasto (
+server/src\models\gasto.model.js:68:            id_gasto
+server/src\models\gasto.model.js:90:        UPDATE gasto
+server/src\models\gasto.model.js:96:            id_gasto = $1
+server/src\models\gasto.model.js:99:            id_gasto
+client/src\modules\informes\domain\consulta-formatos.js:13:        if (montos.has(column.key)) return column.key === 'diferencia' ? excesoVisual(value) : /^(costo|gasto|estimado)/.test(column.key) ? salidaVisual(value) : importeVisual(value);
+server/src\models\factura_proveedor.model.js:48:        FROM costo_resolucion r LEFT JOIN viatico_chofer vc USING(id_viatico_chofer)
+server/src\services\viajes_edicion.service.js:67:            throw createHttpError("No se puede cambiar el vehículo de un viaje con gastos vinculados", 409);
+server/src\routes\index.js:73:router.use("/gastos", require("./gastos.routes"));
+server/src\models\viaje.model.js:179:    const result = await client.query(`SELECT EXISTS(SELECT 1 FROM gasto WHERE id_viaje=$1) AS existe`, [id]);
+server/src\routes\gastos.routes.js:3:const controller = require("../controllers/gastos.controller");
+server/src\routes\gastos.routes.js:5:router.get("/", exigirPermiso("gastos.consultar"), controller.getGastos);
+server/src\routes\gastos.routes.js:6:router.get("/:id", exigirPermiso("gastos.consultar"), controller.getGastoById);
+server/src\routes\gastos.routes.js:7:router.post("/", exigirPermiso("gastos.crear"), controller.createGasto);
+server/src\routes\gastos.routes.js:8:router.post("/:id/anular", exigirPermiso("gastos.anular"), controller.anularGasto);
+client/src\modules\gastos\services\gastos.api.js:4:const path = '/api/gastos';
+client/src\modules\gastos\hooks\useGastos.js:2:import { api } from '../services/gastos.api.js';
+client/src\modules\gastos\hooks\useGastos.js:3:import { page } from '../gastos.config.js';
+server/src\models\abastecimiento_combustible.model.js:15:            JOIN gasto g ON g.id_gasto = a.id_gasto
+server/src\models\abastecimiento_combustible.model.js:54:                id_gasto,
+server/src\models\abastecimiento_combustible.model.js:89:                    JOIN gasto g USING (id_gasto)
+client/src\modules\gastos\GastosPage.jsx:2:import { filters } from './gastos.filters.js';
+client/src\modules\gastos\GastosPage.jsx:4:import { fields } from './gastos.fields.js';
+client/src\modules\gastos\GastosPage.jsx:5:import { columns } from './gastos.columns.js';
+client/src\modules\gastos\GastosPage.jsx:6:import { page } from './gastos.config.js';
+client/src\modules\gastos\GastosPage.jsx:7:import { actions as declaredActions } from './gastos.actions.js';
+client/src\modules\gastos\GastosPage.jsx:8:import { api } from './services/gastos.api.js';
+client/src\modules\gastos\GastosPage.jsx:9:import { prepare, detailFields } from './domain/gastos.js';
+client/src\modules\gastos\GastosPage.jsx:12:    annul: 'gastos.anular',
+client/src\modules\gastos\GastosPage.jsx:35:    permissionResource: 'gastos'
+server/src\routes\costos_operativos.routes.js:5:router.get('/',exigirPermiso('gastos.consultar'),async(req,res,next)=>{
+server/src\routes\costos_operativos.routes.js:8:router.post('/resolver',exigirPermiso('gastos.crear'),exigirPermiso('compras.crear'),async(req,res,next)=>{
+server/src\routes\costos_operativos.routes.js:15:router.get('/:clave',exigirPermiso('gastos.consultar'),async(req,res,next)=>{
+server/src\routes\costos_operativos.routes.js:18:router.post('/:clave/reabrir',exigirPermiso('gastos.crear'),async(req,res,next)=>{
+server/src\models\costos_operativos.model.js:10: OR EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viaje=v.id_viaje AND r.estado='VIGENTE')
+server/src\models\costos_operativos.model.js:11: OR EXISTS(SELECT 1 FROM gasto_clasificado g WHERE g.id_viaje=v.id_viaje AND g.tipo_gasto='PEAJE' AND g.estado='REGISTRADO')
+server/src\models\costos_operativos.model.js:16: OR EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE')
+server/src\models\costos_operativos.model.js:17: OR EXISTS(SELECT 1 FROM gasto g WHERE g.id_viatico_chofer=vc.id_viatico_chofer AND g.estado='REGISTRADO')
+server/src\models\costos_operativos.model.js:41: LEFT JOIN costo_resolucion r ON r.estado='VIGENTE' AND
+server/src\models\costos_operativos.model.js:44: SELECT sum(g.monto) importe FROM gasto_clasificado g
+server/src\models\costos_operativos.model.js:66: COALESCE((SELECT estimado FROM costo_resolucion r WHERE r.id_resolucion=listado.id_resolucion),estimado) AS estimado
+server/src\models\costos_operativos.model.js:76: COALESCE((SELECT estimado FROM costo_resolucion r WHERE r.id_resolucion=listado.id_resolucion),estimado) AS estimado
+server/src\models\costos_operativos.model.js:85: SELECT id_vehiculo,sum(monto) adquirido FROM gasto WHERE estado='REGISTRADO' AND origen='COMBUSTIBLE'
+client/src\modules\gastos\gastos.config.js:2:    "title": "Gastos adicionales",
+client/src\modules\gastos\gastos.config.js:4:    "rowKey": "id_gasto",
+client/src\modules\gastos\gastos.config.js:5:    "actionLabel": "Registrar gasto",
+client/src\modules\gastos\gastos.config.js:6:    "api": "/gastos"
+client/src\modules\gastos\gastos.columns.js:36:        "key": "id_gasto",
+client/src\modules\abastecimientos-combustible\abastecimientos-combustible.config.js:3:    "subtitle": "El gasto y su monto se generan automáticamente en el servidor.",
+client/src\modules\gastos\domain\gastos.js:2:import { fields } from '../gastos.fields.js';
+client/src\modules\gastos\components\GastoForm.jsx:2:import { fields } from '../gastos.fields.js';
+server/src\models\pago_mantenimiento.model.js:5:        FROM gasto g WHERE id_mantenimiento=$1 ORDER BY id_gasto DESC`, [id]);
+server/src\models\pago_mantenimiento.model.js:12:        FROM mantenimiento m LEFT JOIN gasto g USING(id_mantenimiento)
+server/src\models\resumen.model.js:17:        ), gastos AS (
+server/src\models\resumen.model.js:18:            SELECT * FROM gasto_clasificado
+server/src\models\resumen.model.js:21:            SELECT 1 orden, 'Viáticos desembolsados' concepto, COALESCE(SUM(monto),0) importe FROM gastos WHERE origen='VIATICO'
+server/src\models\resumen.model.js:23:            UNION ALL SELECT 3, 'Combustible registrado', COALESCE(SUM(monto),0) FROM gastos WHERE origen='COMBUSTIBLE'
+server/src\models\resumen.model.js:24:            UNION ALL SELECT 4, 'Peajes registrados', COALESCE(SUM(monto),0) FROM gastos WHERE origen='PEAJE'
+server/src\models\resumen.model.js:25:            UNION ALL SELECT 5, 'Gastos adicionales', COALESCE(SUM(monto),0) FROM gastos WHERE origen='OPERATIVO'
+server/src\models\resumen.model.js:38:                (SELECT COALESCE(SUM(monto),0) FROM gastos g WHERE id_pago_proveedor IS NULL
+server/src\models\resumen.model.js:39: AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_gasto=g.id_gasto)
+server/src\models\resumen.model.js:40: AND NOT EXISTS(SELECT 1 FROM abastecimiento_factura af JOIN abastecimiento_combustible a USING(id_abastecimiento_combustible) WHERE a.id_gasto=g.id_gasto)) gastos_pagados,
+server/src\models\informe.model.js:3:// Las agregaciones se hacen por separado para no multiplicar detalles, costos y gastos.
+server/src\models\informe.model.js:5:// Las agregaciones se hacen por separado para no multiplicar detalles, costos y gastos.
+server/src\models\informe.model.js:37:        FROM gasto_clasificado WHERE id_viaje=v.id_viaje AND estado='REGISTRADO') g ON true
+server/src\models\informe.model.js:38:    LEFT JOIN costo_resolucion r ON r.id_viaje=v.id_viaje AND r.estado='VIGENTE'
+server/src\models\informe.model.js:55:    gastos_periodo AS (SELECT * FROM gasto_clasificado WHERE estado='REGISTRADO' AND fecha BETWEEN $1 AND $2
+server/src\models\informe.model.js:86:// El gasto se asocia al día del viático aunque el desembolso se registre después.
+server/src\models\informe.model.js:88:// El gasto se asocia al día del viático aunque el desembolso se registre después.
+server/src\models\informe.model.js:111:            LEFT JOIN costo_resolucion r ON r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE'
+server/src\models\informe.model.js:117:                    gasto
+server/src\models\informe.model.js:152:                    JOIN gasto g USING (id_gasto)
+client/src\modules\resumen\domain\resumen.js:22:    { concepto: 'Gastos pagados', importe: data.gastos_pagados },
+client/src\modules\resumen\domain\resumen.js:27:export const criterioMensual = 'Ingresos por transporte de viajes no anulados, según su fecha de inicio. Costos regularizados por fecha de factura y gastos adicionales por fecha del desembolso; Remuneraciones por día calculado; Mantenimientos por fecha de inicio. Los estimados de viáticos, combustible y peajes no se descuentan: si no cuentan con un registro real, se registran como $0. El resultado no representa el saldo bancario.';
+client/src\modules\resumen\components\ResumenContenido.jsx:12:    'Ingresos por viajes': Banknote, 'Costos y gastos': Receipt,
+client/src\modules\resumen\components\ResumenContenido.jsx:21:    'Ingresos por viajes': 'verde', 'Costos y gastos': 'naranja',
+client/src\modules\resumen\components\ResumenContenido.jsx:51:        title: 'Ver costos y gastos del mes', onClick: () => {
+client/src\modules\resumen\components\ResumenContenido.jsx:62:            ['Ingresos por viajes', ingresoVisual(data.ingresos_viajes), link('/consulta-viajes', 'Consultar ingresos de los viajes del mes')], ['Costos y gastos', salidaVisual(data.total_costos), costs],
+client/src\modules\resumen\components\ResumenContenido.jsx:76:            <section ref={desglose} tabIndex={-1} className="resumen-panel resumen-desglose-destino"><h2>Costos y gastos del mes</h2><TablaInforme fillHeight columns={[...columnasConceptos, { key: 'porcentaje', label: '% del costo', numeric: true, format: value => `${value.toFixed(2)}%` }]} rows={data.conceptos.map(row => ({ ...row, porcentaje: Number(data.total_costos) ? Number(row.importe) * 100 / Number(data.total_costos) : 0 }))} totals={{ importe: data.total_costos }} /></section>
+client/src\modules\resumen\components\ResumenContenido.jsx:156:    ...[['ingresos_viajes', 'Ingresos'], ['total_costos', 'Costos y gastos'],
+client/src\modules\resumen\components\ResumenContenido.jsx:170:                <span>Costos y gastos <b>{salidaVisual(mes.total_costos)}</b></span>
+client/src\modules\mantenimiento\components\MantenimientoForm.jsx:36:        {creando && form.values.modalidad_pago === 'DIRECTO' && <NotasDetalle texto="El total se registra como gasto pagado en el día del mantenimiento." />}
+client/src\modules\mantenimiento\mantenimiento.actions.js:24:        { name: "pagos", label: "Desembolsos al taller", rowKey: "id_gasto", columns: [{ key: "fecha", label: "Fecha" }, { key: "monto", label: "Pagado" }, { key: "id_pago_proveedor", label: "Pago de proveedor" }, { key: "estado", label: "Estado" }] },
+client/src\modules\mantenimiento\MantenimientoPage.jsx:53:        'Los productos propios se descuentan desde Movimientos de inventario. Los materiales externos se detallan en la factura. Con factura, registra los abonos desde Pagos a proveedores. Sin factura, el gasto se genera al guardar el trabajo.',
