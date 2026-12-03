@@ -10,7 +10,7 @@ test('Migración 052 retira categorías y conserva peajes y gastos adicionales',
         const schema = 'sin_categorias_' + process.pid;
         await client.query('CREATE SCHEMA ' + schema);
         await client.query('SET LOCAL search_path TO ' + schema + ',public');
-        const sql = fs.readFileSync(path.join(__dirname, '../../database/schema.sql'), 'utf8');
+        const sql = fs.readFileSync(path.join(__dirname, '../../database/schema.historico.sql'), 'utf8');
         await client.query(sql.split('-- Gastos adicionales sin catálogo;')[0]);
         await client.query("INSERT INTO tipo_gasto(nombre,concepto_estimado) VALUES ('Peaje de prueba','PEAJE'),('Oficina',NULL)");
         await client.query("INSERT INTO gasto(id_tipo_gasto,monto,descripcion) SELECT id_tipo_gasto,5,nombre FROM tipo_gasto WHERE nombre IN ('Peaje de prueba','Oficina')");

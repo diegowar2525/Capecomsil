@@ -75,7 +75,7 @@ test("Mantenimiento: gasto, facturas, historial e inventario manual", async () =
         assert.equal(trabajo.pagos[0].fecha,trabajo.fecha_inicio.slice(0,10));
         assert.equal(trabajo.pago_directo_automatico,true);
         assert.equal((await request(pagoRuta,'POST',{fecha:'2026-10-30',monto:'10'})).status,409);
-        assert.equal((await request('/gastos/'+trabajo.pagos[0].id_gasto+'/anular','POST',{motivo:'Corrección'})).status,409);
+        assert.equal((await request('/mantenimientos/'+trabajo.id_mantenimiento+'/pagos/'+trabajo.pagos[0].id_pago_mantenimiento+'/anular','POST',{motivo:'Corrección'})).status,409);
         const editData = {...body,clase:'CORRECTIVO',detalles:[],fecha_inicio:trabajo.fecha_inicio,version:trabajo.version,monto:'30',descripcion:'Corregido'};
         const edited = await request('/mantenimientos/'+trabajo.id_mantenimiento,'PUT',editData);
         assert.equal(edited.status,200,JSON.stringify(edited.body));
@@ -111,10 +111,10 @@ test("Mantenimiento: gasto, facturas, historial e inventario manual", async () =
         assert.equal(pagado.total_pagado,'25.00');
         assert.equal((await post({...body,detalles:[],id_proveedor:proveedor,id_factura_proveedor:idFactura})).status,409);
         for(const pago of pagado.pagos) {
-            assert.equal((await request('/gastos/'+pago.id_gasto+'/anular','POST',{motivo:'Corrección'})).status,409);
+            assert.equal(pago.id_pago_mantenimiento,null);
             assert.equal((await request('/pagos-proveedor/'+pago.id_pago_proveedor+'/anular','POST',{motivo:'Corrección'})).status,200);
         }
-        assert.equal((await request(rutaFactura)).body.total_pagado,'0');
+        assert.equal((await request(rutaFactura)).body.total_pagado,'0.00');
         assert.equal((await request(rutaFactura+'/anular','POST',{motivo:'Corrección'})).status,409);
         assert.equal((await request('/facturas-proveedor/'+idFactura+'/anular','POST',{motivo:'Corrección'})).status,200);
         assert.equal((await request(rutaFactura+'/anular','POST',{motivo:'Corrección'})).status,200);
@@ -124,7 +124,7 @@ test("Mantenimiento: gasto, facturas, historial e inventario manual", async () =
         const conNueva = await post({...body,detalles:[],monto:undefined,id_proveedor:proveedor,modalidad_pago:'NUEVA',factura:facturaNueva});
         assert.equal(conNueva.status,201,JSON.stringify(conNueva.body));
         assert.equal(conNueva.body.monto,'115.00');
-        assert.equal(conNueva.body.total_pagado,'0');
+        assert.equal(conNueva.body.total_pagado,'0.00');
         assert.ok(conNueva.body.id_factura_proveedor);
         const cambiarFactura = await request('/mantenimientos/'+conNueva.body.id_mantenimiento,'PUT',{
             ...body,detalles:[],id_proveedor:proveedor,monto:'116',version:conNueva.body.version,

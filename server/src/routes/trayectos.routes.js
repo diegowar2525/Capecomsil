@@ -3,6 +3,15 @@ const express = require("express");
 const router = express.Router();
 
 const trayectosController = require("../controllers/trayectos.controller");
+const peajes = require('../services/configuracion_peaje_trayecto.service');
+const { validateId } = require('../utils/validators/common.validators');
+
+// Alta inmediata desde el recorrido de Viajes; reutiliza el servicio transaccional.
+router.post('/:id/peaje', exigirPermiso('configuraciones.crear'), async (req, res, next) => {
+    try {
+        res.status(201).json(await peajes.create({ ...req.body, id_trayecto: validateId(req.params.id) }));
+    } catch (error) { next(error); }
+});
 
 const combinados = require('../services/trayectos_combinados.service');
 const combinado = (eliminar = false) => async (req, res, next) => {

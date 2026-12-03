@@ -16,7 +16,7 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
     try {
         await admin.query(`CREATE SCHEMA ${schemaName}`);
         await admin.query(`SET search_path TO ${schemaName},public`);
-        const schema = fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8');
+        const schema = fs.readFileSync(path.join(__dirname,'../../database/schema.historico.sql'),'utf8');
         await admin.query(schema.split('-- Empresas y facturación agrupada (041).')[0]);
         await admin.query(`INSERT INTO gasolinera(nombre,ruc) VALUES ('Estación A','0991234567001'),('Estación B','0991234567001'),('Otra','0991234567002');
             ALTER TABLE liquidacion DISABLE TRIGGER USER;
@@ -30,6 +30,7 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
         await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/041_empresas_facturacion_agrupada.sql'),'utf8'));
         await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/042_documentos_historicos.sql'),'utf8'));
         await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/043_bancos.sql'),'utf8'));
+        await admin.query(schema.slice(schema.indexOf('-- Nombres automáticos de trayectos (044).')));
         const empresa = (await admin.query("SELECT id_empresa FROM empresa WHERE ruc='0991234567001'")).rows[0].id_empresa;
         assert.equal((await admin.query('SELECT count(*) FROM empresa')).rows[0].count,'2');
         assert.equal((await admin.query('SELECT id_liquidacion FROM factura_liquidacion WHERE id_factura=1')).rows[0].id_liquidacion,4);

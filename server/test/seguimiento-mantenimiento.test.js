@@ -20,7 +20,7 @@ test("Seguimiento: kilómetros, planes independientes, historial, cortes y concu
         await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte,kilometraje_base,fecha_inicio_control_km)
             VALUES ('V1',100,1000,'2026-10-01'),('V2',100,0,'2026-10-01'),('SIN-CONTROL',100,NULL,NULL);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C1','C1','DIARIO_FIJO'),('C2','C2','DIARIO_FIJO');
-            INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G');
+            INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G'); UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='1900-01-01';
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');
             INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (1,1,0.04,'2026-01-01');
             INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');

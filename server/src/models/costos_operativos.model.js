@@ -4,17 +4,15 @@ const origenes = `
 WITH origenes AS (
  SELECT 'PEAJE:'||v.id_viaje clave,'PEAJE' concepto,v.fecha_inicio::date fecha,
  v.id_viaje,v.id_vehiculo,v.id_chofer,NULL::integer id_viatico_chofer,NULL::integer id_mantenimiento,
- COALESCE(sum(c.valor),0) estimado,NULL::numeric real_base,NULL::integer factura_base
+ COALESCE(sum(c.valor),0) estimado,CASE WHEN count(c.id_costo)>0 AND sum(c.valor)=0 THEN 0::numeric END real_base,NULL::integer factura_base
  FROM viaje v LEFT JOIN costo_viaje c ON c.id_viaje=v.id_viaje AND c.tipo_costo='PEAJE'
- WHERE (v.estado='REGISTRADO' AND c.id_costo IS NOT NULL)
+ WHERE ((v.estado='REGISTRADO' OR v.conservar_costos) AND c.id_costo IS NOT NULL)
  OR EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viaje=v.id_viaje AND r.estado='VIGENTE')
- OR EXISTS(SELECT 1 FROM gasto_clasificado g WHERE g.id_viaje=v.id_viaje AND g.tipo_gasto='PEAJE' AND g.estado='REGISTRADO')
  GROUP BY v.id_viaje
  UNION ALL
  SELECT 'VIATICO:'||vc.id_viatico_chofer,'VIATICO',vc.fecha,NULL,NULL,vc.id_chofer,vc.id_viatico_chofer,NULL,vc.total,NULL,NULL
- FROM viatico_chofer vc WHERE EXISTS(SELECT 1 FROM viaje v WHERE v.id_chofer=vc.id_chofer AND v.fecha_inicio=vc.fecha AND v.estado='REGISTRADO')
+ FROM viatico_chofer vc WHERE EXISTS(SELECT 1 FROM viaje v WHERE v.id_chofer=vc.id_chofer AND v.fecha_inicio=vc.fecha AND (v.estado='REGISTRADO' OR v.conservar_costos))
  OR EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE')
- OR EXISTS(SELECT 1 FROM gasto g WHERE g.id_viatico_chofer=vc.id_viatico_chofer AND g.estado='REGISTRADO')
  UNION ALL
  SELECT 'MANTENIMIENTO:'||m.id_mantenimiento,CASE WHEN m.clase='CORRECTIVO' THEN 'REPARACION' ELSE 'MANTENIMIENTO' END,
  m.fecha_inicio::date,NULL,m.id_vehiculo,NULL,NULL,m.id_mantenimiento,NULL,m.monto,m.id_factura_proveedor
@@ -24,33 +22,28 @@ WITH origenes AS (
  FROM remuneracion_chofer r
  UNION ALL
  SELECT 'COMBUSTIBLE:'||v.id_viaje,'COMBUSTIBLE',v.fecha_inicio::date,v.id_viaje,v.id_vehiculo,v.id_chofer,
- NULL,NULL,c.valor,c.valor,NULL FROM viaje v JOIN costo_viaje c USING(id_viaje)
- WHERE v.estado='REGISTRADO' AND c.tipo_costo='COMBUSTIBLE'
+ NULL,NULL,c.valor,c.valor,NULL FROM viaje v LEFT JOIN costo_viaje c ON c.id_viaje=v.id_viaje AND c.tipo_costo='COMBUSTIBLE'
+ WHERE (v.estado='REGISTRADO' OR v.conservar_costos)
 ), datos AS (
- SELECT o.*, v.placa,ch.nombre chofer,r.id_resolucion,r.motivo,r.id_factura_proveedor,
+ SELECT o.*, (SELECT estado FROM viaje WHERE id_viaje=o.id_viaje) estado_viaje, v.placa,ch.nombre chofer,r.id_resolucion,r.motivo,r.id_factura_proveedor,
  COALESCE(r.id_factura_proveedor,o.factura_base) factura,
  CASE WHEN r.id_resolucion IS NOT NULL THEN r.importe_real
- ELSE COALESCE(o.real_base,g.importe,
-   CASE WHEN o.estimado=0 AND (o.concepto='VIATICO' OR (o.concepto='PEAJE' AND EXISTS(
-     SELECT 1 FROM costo_viaje c WHERE c.id_viaje=o.id_viaje AND c.tipo_costo='PEAJE'
-   ))) THEN 0::numeric END) END importe_real,
+ ELSE o.real_base END importe_real,
  COALESCE(g.importe,0) desembolsado_directo,
  COALESCE((SELECT json_agg(vj.id_viaje ORDER BY vj.id_viaje) FROM viaje vj
-    WHERE vj.estado='REGISTRADO' AND vj.id_chofer=o.id_chofer AND vj.fecha_inicio=o.fecha),'[]') viajes
+    WHERE (vj.estado='REGISTRADO' OR vj.conservar_costos) AND vj.id_chofer=o.id_chofer AND vj.fecha_inicio=o.fecha),'[]') viajes
  FROM origenes o LEFT JOIN vehiculo v USING(id_vehiculo) LEFT JOIN chofer ch USING(id_chofer)
  LEFT JOIN costo_resolucion r ON r.estado='VIGENTE' AND
     ((o.concepto='PEAJE' AND r.id_viaje=o.id_viaje) OR (o.concepto='VIATICO' AND r.id_viatico_chofer=o.id_viatico_chofer))
  LEFT JOIN LATERAL (
- SELECT sum(g.monto) importe FROM gasto_clasificado g
- WHERE g.estado='REGISTRADO' AND (
- (o.concepto='VIATICO' AND g.id_viatico_chofer=o.id_viatico_chofer) OR
- (o.concepto='PEAJE' AND g.id_viaje=o.id_viaje AND g.tipo_gasto='PEAJE') OR
- (o.id_mantenimiento IS NOT NULL AND g.id_mantenimiento=o.id_mantenimiento))
+ SELECT sum(p.monto) importe FROM mantenimiento_pago p
+ WHERE p.estado='REGISTRADO' AND p.id_mantenimiento=o.id_mantenimiento
  ) g ON true
 ), listado AS (
  SELECT d.*,f.numero_factura, f.total total_factura,
  COALESCE(f.importe_pagado_previo,0)+COALESCE(p.pagado,0) pagado_factura,
- CASE WHEN concepto='COMBUSTIBLE' THEN 'CALCULADO'
+ CASE WHEN concepto='COMBUSTIBLE' AND estimado IS NULL THEN 'PENDIENTE_ESTIMACION'
+      WHEN concepto='COMBUSTIBLE' THEN 'CALCULADO'
       WHEN concepto='REMUNERACION' THEN 'AUTOMATICO'
       WHEN importe_real IS NULL THEN 'PENDIENTE_RESOLVER'
       WHEN importe_real=0 THEN 'SIN_COSTO'
@@ -68,7 +61,7 @@ const listar = async (f, client=pool) => (await client.query(origenes+`
  WHERE fecha BETWEEN $1::date AND $2::date
  AND ($3::text IS NULL OR situacion=$3)
  AND ($4::integer IS NULL OR id_vehiculo=$4 OR (id_vehiculo IS NULL AND EXISTS(
- SELECT 1 FROM viaje v WHERE v.estado='REGISTRADO' AND v.id_vehiculo=$4 AND v.id_chofer=listado.id_chofer AND v.fecha_inicio=listado.fecha)))
+ SELECT 1 FROM viaje v WHERE (v.estado='REGISTRADO' OR v.conservar_costos) AND v.id_vehiculo=$4 AND v.id_chofer=listado.id_chofer AND v.fecha_inicio=listado.fecha)))
  AND ($5::integer IS NULL OR id_chofer=$5)
  AND ($6::text IS NULL OR concepto=$6)
  ORDER BY listado.fecha DESC,clave`,[f.desde,f.hasta,f.situacion,f.id_vehiculo,f.id_chofer,f.concepto])).rows;
@@ -80,9 +73,9 @@ const anteriores = async (fecha,client=pool) => (await client.query(origenes+`SE
 const combustible = async (f,client=pool) => (await client.query(`
  WITH estimado AS (
  SELECT v.id_vehiculo,sum(c.valor) estimado FROM viaje v JOIN costo_viaje c USING(id_viaje)
- WHERE v.estado='REGISTRADO' AND c.tipo_costo='COMBUSTIBLE' AND v.fecha_inicio BETWEEN $1::date AND $2::date GROUP BY v.id_vehiculo
+ WHERE (v.estado='REGISTRADO' OR v.conservar_costos) AND c.tipo_costo='COMBUSTIBLE' AND v.fecha_inicio BETWEEN $1::date AND $2::date GROUP BY v.id_vehiculo
  ), real AS (
- SELECT id_vehiculo,sum(monto) adquirido FROM gasto WHERE estado='REGISTRADO' AND origen='COMBUSTIBLE'
+ SELECT id_vehiculo,sum(monto) adquirido FROM combustible_adquisicion WHERE estado='REGISTRADO'
  AND fecha BETWEEN $1::date AND $2::date GROUP BY id_vehiculo
  )
  SELECT v.id_vehiculo,v.placa,COALESCE(e.estimado,0) estimado,COALESCE(r.adquirido,0) adquirido,

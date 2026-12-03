@@ -78,6 +78,42 @@ test('Vigencias 055: altas intradía, costos diarios y selección de tarifas por
         assert.equal(historial[1].vigente_hasta,mod.vigente_desde);
         const cuarto = await registrar(2);
         assert.equal(cuarto.detalles[0].id_tarifa_capacidad,tc2.id_tarifa_capacidad);
+        const actor = await require('./helpers/authenticated-fetch').createAuthenticatedFetch(client);
+        const { updateViaje } = require('../src/services/viajes_edicion.service');
+        const payload = v => ({ fecha_inicio:v.fecha_inicio,id_vehiculo:v.id_vehiculo,id_chofer:v.id_chofer,version:v.version,
+            detalles:v.detalles.map(({id_detalle_viaje,id_gasolinera,id_terminal,id_producto_transportado,galones}) =>
+                ({id_detalle_viaje,id_gasolinera,id_terminal,id_producto_transportado,galones})),
+            tramos:v.tramos.map(({id_tramo_viaje,orden,id_trayecto})=>({id_tramo_viaje,orden,id_trayecto})) });
+        const editado = await updateViaje(primero.id_viaje,payload(primero),actor.idUsuario);
+        assert.equal(editado.instante_configuracion,primero.instante_configuracion);
+        assert.equal(editado.detalles[0].id_tarifa,t1.id_tarifa);
+        assert.equal(getCosto(editado,'COMBUSTIBLE').valor,'20.00');
+        assert.equal(getCosto(editado,'PEAJE').valor,'5.00');
+        // Una resolución existente permanece intacta al recalcular el mismo viaje.
+        const operativos = require('../src/services/costos_operativos.service');
+        const clave = `PEAJE:${primero.id_viaje}`;
+        await operativos.resolver({resolucion:'SIN_COSTO',motivo:'Ensayo sin desembolso',costos:[{clave}]},actor.idUsuario);
+        const resolucion = await operativos.consultar(clave);
+        await updateViaje(editado.id_viaje,payload(editado),actor.idUsuario);
+        const despues = await operativos.consultar(clave);
+        assert.equal(despues.id_resolucion,resolucion.id_resolucion);
+        assert.equal(despues.situacion,'SIN_COSTO');
+        // Simula una referencia heredada de 055 sin inventar una hora histórica.
+        // Fixture exclusiva del esquema de ensayo: representa una fila previa a 055.
+        // La API y el trigger ordinario no permiten convertir un viaje nuevo en legado.
+        await client.query('BEGIN');
+        await client.query('ALTER TABLE viaje DISABLE TRIGGER a00_viaje_instante_configuracion');
+        await client.query('UPDATE viaje SET instante_configuracion=NULL WHERE id_viaje=$1',[segundo.id_viaje]);
+        await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+        await client.query('ALTER TABLE viaje ENABLE TRIGGER a00_viaje_instante_configuracion');
+        await client.query('COMMIT');
+        const legado = await viajes.getViajeById(segundo.id_viaje);
+        const legadoEditado = await updateViaje(legado.id_viaje,payload(legado),actor.idUsuario);
+        assert.equal(legadoEditado.instante_configuracion,null);
+        assert.equal(legadoEditado.detalles[0].id_tarifa,legado.detalles[0].id_tarifa);
+        assert.equal(getCosto(legadoEditado,'COMBUSTIBLE').valor,getCosto(legado,'COMBUSTIBLE').valor);
+        assert.deepEqual((await client.query('SELECT total FROM viatico_chofer ORDER BY id_chofer')).rows.map(r=>r.total),['12.00','15.00']);
+        assert.deepEqual((await client.query('SELECT total FROM remuneracion_chofer ORDER BY id_chofer')).rows.map(r=>r.total),['35.00','40.00']);
         await assert.rejects(viaticos.update(v1.id_configuracion_viatico,{importe_diario:20}),{status:409});
         // La excepción histórica sigue disponible exclusivamente en SQL.
         const { rows: [hist] } = await client.query(`INSERT INTO configuracion_viatico(importe_diario,fecha_inicio,fecha_fin)

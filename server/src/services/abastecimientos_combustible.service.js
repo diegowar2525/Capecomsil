@@ -1,8 +1,7 @@
-const { facturaYPago } = require('./costos_operativos.service');
+const { facturaYPago } = require('./documento_operativo.service');
 const pool = require("../config/database");
 const abastecimientoCombustibleModel = require("../models/abastecimiento_combustible.model");
-const gastoModel = require("../models/gasto.model");
-const { validarReferencias } = require("./gastos.service");
+const { validarReferencias } = require("./referencias_operativas.service");
 const { lock } = require("../utils/transaction.lock");
 const {
     validateData,
@@ -42,20 +41,7 @@ const createAbastecimiento = async (data) => {
             ...data, fecha: datosValidados.fecha_hora,
             numero_factura: datosValidados.numero_comprobante
         }, [{ descripcion: 'Abastecimiento de combustible', importe: monto }]);
-        const gasto = await gastoModel.create(client, {
-            ...datosValidados,
-            fecha: datosValidados.fecha_hora.slice(0, 10),
-            origen: "COMBUSTIBLE",
-            monto,
-            descripcion: "Abastecimiento de combustible",
-            id_viaje: null,
-            id_viatico_chofer: null
-        });
-        const nuevo = await abastecimientoCombustibleModel.create(
-            client,
-            datosValidados,
-            gasto.id_gasto
-        );
+        const nuevo = await abastecimientoCombustibleModel.create(client, datosValidados);
         await client.query('INSERT INTO abastecimiento_factura VALUES($1,$2)',
             [nuevo.id_abastecimiento_combustible, factura.id_factura_proveedor]);
         const carga = await abastecimientoCombustibleModel.findById(
@@ -89,10 +75,10 @@ const anularAbastecimiento = async (id, data) => {
             await client.query('SELECT 1 FROM factura_proveedor WHERE id_factura_proveedor=$1 FOR UPDATE', [vinculo.id_factura_proveedor]);
             if ((await client.query("SELECT 1 FROM pago_proveedor WHERE id_factura_proveedor=$1 AND estado='REGISTRADO'", [vinculo.id_factura_proveedor])).rowCount)
                 throw createHttpError('Anule primero los pagos de la factura del abastecimiento', 409);
-            await gastoModel.anular(client, carga.id_gasto, motivo);
+            await abastecimientoCombustibleModel.anular(client, id, motivo);
             await client.query("UPDATE factura_proveedor SET estado='ANULADA',motivo_anulacion=$2,fecha_anulacion=CURRENT_TIMESTAMP WHERE id_factura_proveedor=$1", [vinculo.id_factura_proveedor, motivo]);
         }
-        if (!vinculo && !(await gastoModel.anular(client, carga.id_gasto, motivo))) {
+        if (!vinculo && !(await abastecimientoCombustibleModel.anular(client, id, motivo))) {
             throw createHttpError("El abastecimiento ya está anulado", 409);
         }
         const resultado = await abastecimientoCombustibleModel.findById(id, client);

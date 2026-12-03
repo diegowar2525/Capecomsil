@@ -82,9 +82,9 @@ test('Costos: resolución, factura, pagos, cero, duplicados y combustible sin re
    assert.equal((await service.listar(f)).rows.find(r=>r.clave===restantes[0].clave).situacion,'PENDIENTE_RESOLVER');
   }
   assert.equal((await pool.query("SELECT count(*) FROM information_schema.tables WHERE table_schema=current_schema() AND table_name='tipo_gasto'")).rows[0].count,'0');
-  const viajePeaje=(await pool.query("SELECT v.id_viaje FROM viaje v WHERE v.estado='REGISTRADO' AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viaje=v.id_viaje AND r.estado='VIGENTE') LIMIT 1")).rows[0];
+  const viajePeaje=(await pool.query("SELECT v.id_viaje FROM viaje v WHERE v.estado='REGISTRADO' LIMIT 1")).rows[0];
   assert.ok(viajePeaje);
-  await pool.query("UPDATE gasto SET estado='ANULADO',fecha_anulacion=now(),motivo_anulacion='Preparar caso de prueba' WHERE id_viaje=$1 AND origen='PEAJE' AND estado='REGISTRADO'",[viajePeaje.id_viaje]);
+  await pool.query("UPDATE costo_resolucion SET estado='ANULADA',fecha_anulacion=now(),motivo_anulacion='Preparar caso de prueba' WHERE id_viaje=$1 AND estado='VIGENTE'",[viajePeaje.id_viaje]);
   await pool.query("INSERT INTO costo_viaje(id_viaje,tipo_costo,valor) VALUES($1,'PEAJE',5) ON CONFLICT(id_viaje,tipo_costo) DO UPDATE SET valor=5",[viajePeaje.id_viaje]);
   const claveCero='PEAJE:'+viajePeaje.id_viaje;
   const model=require('../src/models/costos_operativos.model');
@@ -93,41 +93,43 @@ test('Costos: resolución, factura, pagos, cero, duplicados y combustible sin re
   const cero=await service.consultar(claveCero);
   assert.equal(cero.situacion,'SIN_COSTO');
   assert.equal(Number(cero.importe_real),0);
+  assert.notEqual(cero.importe_real,null);
   assert.equal(cero.id_resolucion,null);
   assert.equal((await service.listar({...f,situacion:'PENDIENTE_RESOLVER'})).rows.some(r=>r.clave===claveCero),false);
+  assert.equal((await service.listar({...f,situacion:'SIN_COSTO'})).rows.some(r=>r.clave===claveCero),true);
   assert.equal(await model.anteriores('2027-01-01'),anterioresConPeaje-1);
-  await assert.rejects(service.resolver({...datos,costos:[{clave:claveCero,importe:'5'}]},null),{status:409});
   // Si una edición genera un peaje positivo, vuelve a requerir resolución.
   await pool.query("UPDATE costo_viaje SET valor=5 WHERE id_viaje=$1 AND tipo_costo='PEAJE'",[viajePeaje.id_viaje]);
-  const peaje=(await service.listar(f)).rows.find(r=>r.concepto==='PEAJE'&&r.situacion==='PENDIENTE_RESOLVER');
+  const peaje=await service.consultar(claveCero);
+  assert.equal(peaje.situacion,'PENDIENTE_RESOLVER');
   assert.ok(peaje,'Debe existir un peaje pendiente para probar resolución sin catálogo');
   await service.resolver({...datos,numero_factura:'TEST-PEAJE-DIRECTO',costos:[{clave:peaje.clave,importe:'3.25'}]},null);
   const resuelto=await service.consultar(peaje.clave);
   assert.equal(Number(resuelto.importe_real),3.25);
   assert.equal(resuelto.situacion,'PENDIENTE_PAGO');
-  const gastoPeaje=(await pool.query("SELECT g.* FROM gasto g JOIN costo_resolucion r USING(id_gasto) WHERE r.id_viaje=$1 AND r.estado='VIGENTE'",[peaje.id_viaje])).rows[0];
-  assert.equal(gastoPeaje.origen,'PEAJE');
-  assert.equal(gastoPeaje.id_tipo_gasto,undefined);
+  const resolucionPeaje=(await pool.query("SELECT * FROM costo_resolucion WHERE id_viaje=$1 AND estado='VIGENTE'",[peaje.id_viaje])).rows[0];
+  assert.equal(Number(resolucionPeaje.importe_real),3.25);
+  assert.equal(resolucionPeaje.id_gasto,undefined);
+  assert.equal((await pool.query("SELECT count(*)::int n FROM gasto")).rows[0].n,1,'Resolver no crea gastos adicionales');
   await pool.query("UPDATE costo_viaje SET valor=0 WHERE id_viaje=$1 AND tipo_costo='PEAJE'",[peaje.id_viaje]);
   const conservado=await service.consultar(peaje.clave);
   assert.equal(Number(conservado.importe_real),3.25);
   assert.equal(conservado.situacion,'PENDIENTE_PAGO');
 
-  const viaticoPrueba=(await pool.query("SELECT vc.id_viatico_chofer FROM viatico_chofer vc WHERE EXISTS(SELECT 1 FROM viaje v WHERE v.id_chofer=vc.id_chofer AND v.fecha_inicio=vc.fecha AND v.estado='REGISTRADO') AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE') LIMIT 1")).rows[0];
+  const viaticoPrueba=(await pool.query("SELECT vc.id_viatico_chofer FROM viatico_chofer vc WHERE EXISTS(SELECT 1 FROM viaje v WHERE v.id_chofer=vc.id_chofer AND v.fecha_inicio=vc.fecha AND v.estado='REGISTRADO') LIMIT 1")).rows[0];
   assert.ok(viaticoPrueba);
   const idViatico=viaticoPrueba.id_viatico_chofer;
-  await pool.query("UPDATE gasto SET estado='ANULADO',fecha_anulacion=now(),motivo_anulacion='Prueba de viático cero' WHERE id_viatico_chofer=$1 AND estado='REGISTRADO'",[idViatico]);
+  await pool.query("UPDATE costo_resolucion SET estado='ANULADA',fecha_anulacion=now(),motivo_anulacion='Prueba de viático cero' WHERE id_viatico_chofer=$1 AND estado='VIGENTE'",[idViatico]);
   await pool.query("UPDATE viatico_chofer SET total=12 WHERE id_viatico_chofer=$1",[idViatico]);
   const pendientesAntes=await model.anteriores('2027-01-01');
   await pool.query("UPDATE viatico_chofer SET total=0 WHERE id_viatico_chofer=$1",[idViatico]);
   const claveViatico='VIATICO:'+idViatico;
   const viaticoCero=await service.consultar(claveViatico);
-  assert.equal(viaticoCero.situacion,'SIN_COSTO');
-  assert.equal(Number(viaticoCero.importe_real),0);
+  assert.equal(viaticoCero.situacion,'PENDIENTE_RESOLVER');
+  assert.equal(viaticoCero.importe_real,null);
   assert.equal(viaticoCero.id_resolucion,null);
-  assert.equal(await model.anteriores('2027-01-01'),pendientesAntes-1);
-  assert.equal((await service.listar({...f,situacion:'PENDIENTE_RESOLVER'})).rows.some(r=>r.clave===claveViatico),false);
-  await assert.rejects(service.resolver({...datos,costos:[{clave:claveViatico,importe:'5'}]},null),{status:409});
+  assert.equal(await model.anteriores('2027-01-01'),pendientesAntes);
+  assert.equal((await service.listar({...f,situacion:'PENDIENTE_RESOLVER'})).rows.some(r=>r.clave===claveViatico),true);
   await pool.query("UPDATE viatico_chofer SET total=12 WHERE id_viatico_chofer=$1",[idViatico]);
   assert.equal((await service.consultar(claveViatico)).situacion,'PENDIENTE_RESOLVER');
   await service.resolver({...datos,numero_factura:'TEST-VIATICO-CERO',costos:[{clave:claveViatico,importe:'6'}]},null);
@@ -142,7 +144,7 @@ test('Costos: resolución, factura, pagos, cero, duplicados y combustible sin re
    'El combustible aplica el estimado en ambas columnas y no exige resolver');
  } finally {
   pool.connect=connect;pool.query=query;await isolated.end();
-  await admin.query('SET search_path TO public');await admin.query('DROP SCHEMA '+schema+' CASCADE');
+  await admin.query('ROLLBACK');await admin.query('SET search_path TO public');await admin.query('DROP SCHEMA '+schema+' CASCADE');
   admin.release();await pool.end();
  }
 });

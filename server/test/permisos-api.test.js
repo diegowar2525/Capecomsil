@@ -33,7 +33,10 @@ test("Permisos: toda ruta operativa declara un permiso existente", () => {
         .filter((file) => file.endsWith(".routes.js") && file !== "auth.routes.js");
     assert.deepEqual(files.map((file) => file.replace(".routes.js", "")).sort(), Object.keys(mounts).sort());
     const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
-    const codes = new Set([...schema.matchAll(/\('([a-z_]+\.[a-z_]+)'/g)].map((match) => match[1]));
+    const codes = new Set(
+        [...schema.matchAll(/\((?:\d+,\s*)?'([a-z_]+\.[a-z_]+)'/g)]
+            .map(match => match[1])
+    );
     for (const file of files) {
         const router = require("../src/routes/" + file);
         for (const layer of router.stack.filter((item) => item.route)) {

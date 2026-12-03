@@ -56,7 +56,7 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
             INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('EDIT1',100),('EDIT2',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Uno','EDIT1','DIA_TRABAJADO'),('Dos','EDIT2','DIA_TRABAJADO');
-            INSERT INTO gasolinera(nombre) VALUES ('A'),('B'); INSERT INTO terminal(nombre) VALUES ('T');
+            INSERT INTO gasolinera(nombre) VALUES ('A'),('B'); UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='1900-01-01'; INSERT INTO terminal(nombre) VALUES ('T');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');
             INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio,fecha_fin)
             VALUES (1,1,0.10,'2026-01-01','2026-10-08'),(1,1,0.20,'2026-10-09',NULL),(2,1,0.30,'2026-01-01',NULL);
@@ -173,7 +173,7 @@ test("Edición HTTP: historial, tarifas entre fechas, recálculos, liquidaciones
         const resultados = await Promise.all([editar(payload(actual)), editar(payload(actual))]);
         assert.deepEqual(resultados.map((res) => res.status).sort(), [200, 409]);
         actual = await get();
-        assert.equal((await request("/gastos", "POST", { id_viaje: id, fecha: "2026-10-10", origen: "PEAJE", descripcion: "Peaje registrado", monto: "5" }, jefe)).status, 201);
+        await isolated.query("INSERT INTO costo_resolucion(id_viaje,estimado,importe_real,motivo) VALUES($1,5,0,'Prueba de protección histórica')",[id]);
         assert.equal((await editar({ ...payload(actual), id_vehiculo: 1 })).status, 409);
         const cancelados = await Promise.all([editar(payload(actual)), request(route + "/anular", "POST", { motivo: "Descartado" })]);
         assert.equal(cancelados[1].status, 200);

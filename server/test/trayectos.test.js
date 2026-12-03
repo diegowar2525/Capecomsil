@@ -55,7 +55,7 @@ test("Trayectos: CRUD HTTP e historial", async () => {
         assert.equal((await request("GET")).body.length, 1);
         assert.equal((await request("GET", "/abc")).status, 400);
         for (const method of ["GET", "PUT", "DELETE"]) assert.equal((await request(method, "/99999")).status, 404);
-        assert.equal((await request("POST", "", { ...data, id_terminal_destino: 999 })).status, 400);
+        assert.equal((await request("POST", "", { ...data, id_terminal_destino: 999 })).status, 409);
         assert.equal((await request("PUT", `/${id}`, { ...data, id_gasolinera_origen: 2 })).status, 200);
         assert.equal((await request("PUT", `/${id}`, data)).status, 200);
         const removable = await request("POST");

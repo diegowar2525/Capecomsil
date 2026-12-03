@@ -28,10 +28,10 @@ test('Geografía: migración conserva datos y relaciones protegen el historial',
         await client.query('BEGIN');
         await client.query('CREATE SCHEMA geografia_test_' + process.pid);
         await client.query('SET LOCAL search_path TO geografia_test_' + process.pid + ',public');
-        await client.query(fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8').split('-- Provincias y ciudades (031).')[0]);
+        await client.query(fs.readFileSync(path.join(__dirname,'../../database/schema.historico.sql'),'utf8').split('-- Provincias y ciudades (031).')[0]);
         await client.query("INSERT INTO terminal(nombre,ubicacion) VALUES ('Anterior','Dirección anterior')");
         await client.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/031_provincias_ciudades.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        await client.query(fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8').split('-- Marcas y modelos normalizados (032).')[1]);
+        await client.query(fs.readFileSync(path.join(__dirname,'../../database/schema.historico.sql'),'utf8').split('-- Marcas y modelos normalizados (032).')[1]);
         await client.query("INSERT INTO empresa(nombre) VALUES ('Empresa de prueba')");
         assert.equal((await terminal.findAll(client))[0].id_ciudad, null);
         const a = await provincia.create(validarProvincia({nombre:'Azuay'}),client);

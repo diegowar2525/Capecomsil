@@ -29,7 +29,7 @@ test("PRODUCTO: datos normalizados y límites", () => {
         assert.throws(() => validateData({ ...data, ...patch }), { status: 400 });
     }
     assert.equal(translateDatabaseError({ code: "23514", constraint: "producto_unidad_historial" }).status, 409);
-    assert.equal(translateDatabaseError({ code: "23514", constraint: "otra_restriccion" }), null);
+    assert.equal(translateDatabaseError({ code: "23514", constraint: "otra_restriccion" }).status, 400);
 });
 
 test("PRODUCTO: API y protección real en PostgreSQL, con rollback", async () => {

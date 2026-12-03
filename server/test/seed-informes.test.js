@@ -24,14 +24,14 @@ test("Seed: escenario económico reproducible y consumo entre cargas completas",
         const resumen = await informes.getResumen(filtros);
         assert.equal(resumen.cantidad_viajes,3);
         assert.equal(resumen.ingreso_transporte,"240.00");
-        assert.equal(resumen.costo_estimado_viajes,"125.50");
-        assert.equal(resumen.margen_estimado_viajes,"114.50");
-        assert.equal(resumen.gastos_registrados_periodo,"230.29");
+        assert.equal(resumen.costo_estimado_viajes,"183.00");
+        assert.equal(resumen.margen_estimado_viajes,"57.00");
+        assert.equal(resumen.gastos_registrados_periodo,"350.29");
         assert.equal(resumen.gastos_de_viajes_anulados,"4.00");
-        assert.equal(resumen.remuneracion_generada_sin_viajes,"70.00");
+        assert.equal(resumen.remuneracion_generada_sin_viajes,"35.00");
         assert.equal(resumen.gastos_sin_vehiculo,"39.00");
         const viajes = await informes.getViajes(filtros);
-        assert.equal(viajes.length,3);
+        assert.equal(viajes.length,4);
         assert.equal(viajes.filter(v=>v.fecha_inicio.startsWith("2026-10-05")).length,2);
         for (const v of viajes.filter(v=>v.fecha_inicio.startsWith("2026-10-05"))) {
             assert.equal(v.chofer_estimado,"17.50");
@@ -55,7 +55,7 @@ test("Seed: escenario económico reproducible y consumo entre cargas completas",
         assert.equal(cargas[0].consumo_referencia_galones_km,null);
         assert.equal(cargas[0].desviacion_porcentaje,null);
         assert.equal(cargas[1].estado_comparacion,"SIN_CARGA_INICIAL");
-        assert.equal((await client.query("SELECT count(*)::int n FROM gasto WHERE estado='ANULADO'")).rows[0].n,1);
+        assert.equal((await client.query("SELECT count(*)::int n FROM costo_resolucion WHERE estado='ANULADA'")).rows[0].n,1);
     } finally {
         pool.query = originalQuery;
         await client.query("ROLLBACK");

@@ -1,7 +1,7 @@
 const pool = require("../config/database");
 
 // El servicio selecciona la configuración vigente; NUMERIC conserva el redondeo monetario.
-const createCombustible = async (client, idViaje, config) => {
+const createCombustible = async (client, idViaje, config, kilometraje = null) => {
     await client.query(
         `
         INSERT INTO
@@ -19,13 +19,13 @@ const createCombustible = async (client, idViaje, config) => {
         SELECT
             $1,
             'COMBUSTIBLE',
-            round(round(sum(kilometros) * $3::numeric, 6) * $4::numeric, 2),
+            round(round(COALESCE($5::numeric,sum(kilometros)) * $3::numeric, 6) * $4::numeric, 2),
             'Combustible estimado del recorrido',
             $2,
-            sum(kilometros),
+            COALESCE($5::numeric,sum(kilometros)),
             $3,
             $4,
-            round(sum(kilometros) * $3::numeric, 6)
+            round(COALESCE($5::numeric,sum(kilometros)) * $3::numeric, 6)
         FROM
             tramo_viaje
         WHERE
@@ -35,7 +35,8 @@ const createCombustible = async (client, idViaje, config) => {
             idViaje,
             config.id_configuracion_combustible,
             config.consumo_galones_km,
-            config.precio_por_galon
+            config.precio_por_galon,
+            kilometraje
         ]
     );
 };
@@ -66,7 +67,7 @@ const removeViaticosDeViajesAnulados = async (client, idViaticoChofer) => {
         WHERE
             c.id_viaje = v.id_viaje
             AND c.id_viatico_chofer = $1
-            AND v.estado = 'ANULADO'
+            AND v.estado = 'ANULADO' AND NOT v.conservar_costos
     `,
         [idViaticoChofer]
     );
@@ -102,7 +103,7 @@ const asignarViaticoDiario = async (client, idChofer, fecha, diario, cantidadVia
                 WHERE
                     id_chofer = $1
                     AND fecha_inicio::date = $2
-                    AND estado = 'REGISTRADO'
+                    AND (estado = 'REGISTRADO' OR conservar_costos)
             ) v
         ON CONFLICT (id_viaje, tipo_costo) DO UPDATE
         SET

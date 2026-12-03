@@ -14,10 +14,10 @@ const remuneracionesService = require("../src/services/remuneraciones.service");
 const fecha = "2026-10-18";
 
 test("Costos: configuración ausente rechaza el registro antes de escribir", async (t) => {
-    const client = {};
+    const client = { query: async () => ({ rows: [{ instante: fecha + " 23:59:59.999999" }] }) };
     t.mock.method(combustibleModel, "findVigenteForShare", async (connection, dia) => {
         assert.equal(connection, client);
-        assert.equal(dia, fecha);
+        assert.equal(dia, fecha + " 23:59:59.999999");
         return null;
     });
     const combustible = t.mock.method(costoModel, "createCombustible", async () => {});
@@ -29,7 +29,7 @@ test("Costos: configuración ausente rechaza el registro antes de escribir", asy
 });
 
 test("Costos: comparte client y propaga fallos al dueño de la transacción", async (t) => {
-    const client = {};
+    const client = { query: async () => ({ rows: [{ instante: fecha + " 23:59:59.999999" }] }) };
     const config = { id_configuracion_combustible: 2, consumo_galones_km: "0.100001", precio_por_galon: "3.1030" };
     const calls = [];
     const error = new Error("Fallo al registrar peaje");
@@ -45,7 +45,7 @@ test("Costos: comparte client y propaga fallos al dueño de la transacción", as
 });
 
 function setupViatico(t, diario, cantidadViajes, config) {
-    const client = {};
+    const client = { query: async () => ({ rows: [{ instante: fecha + " 23:59:59.999999" }] }) };
     const calls = [];
     const stub = (model, method, value) => t.mock.method(model, method, async (...args) => {
         assert.equal(args[0], client, method);

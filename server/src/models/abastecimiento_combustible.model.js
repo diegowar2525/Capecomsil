@@ -4,26 +4,25 @@ const select = `
         SELECT
             a.*, v.placa, p.nombre AS nombre_proveedor,
             to_char(a.fecha_hora, 'YYYY-MM-DD') AS fecha_hora,
-            g.monto,
-            g.id_proveedor,
-            g.numero_comprobante,
-            g.estado,
-            g.motivo_anulacion,
-            to_char(g.fecha_anulacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_anulacion
+            a.monto,
+            a.id_proveedor,
+            a.numero_comprobante,
+            a.estado,
+            a.motivo_anulacion,
+            to_char(a.fecha_anulacion, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_anulacion
         FROM
             abastecimiento_combustible a
-            JOIN gasto g ON g.id_gasto = a.id_gasto
             JOIN vehiculo v ON v.id_vehiculo = a.id_vehiculo
-            LEFT JOIN proveedor p ON p.id_proveedor = g.id_proveedor
+            LEFT JOIN proveedor p ON p.id_proveedor = a.id_proveedor
     `;
 
 const findAll = async (filtros, client = pool) => {
     const result = await client.query(
         `${select}
-    WHERE ($1::int IS NULL OR a.id_vehiculo=$1) AND ($2::int IS NULL OR g.id_proveedor=$2)
+    WHERE ($1::int IS NULL OR a.id_vehiculo=$1) AND ($2::int IS NULL OR a.id_proveedor=$2)
     AND ($3::date IS NULL OR a.fecha_hora >= $3::date)
     AND ($4::date IS NULL OR a.fecha_hora < $4::date + INTERVAL '1 day')
-    AND ($5::text IS NULL OR g.estado=$5)
+    AND ($5::text IS NULL OR a.estado=$5)
     ORDER BY a.fecha_hora DESC,a.kilometraje_odometro DESC,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
         [
             filtros.id_vehiculo,
@@ -45,13 +44,13 @@ const findById = async (id, client = pool) => {
     return result.rows[0] ?? null;
 };
 
-const create = async (client, data, idGasto) => {
+const create = async (client, data) => {
     const result = await client.query(
         `
         INSERT INTO
             abastecimiento_combustible (
                 id_vehiculo,
-                id_gasto,
+                monto, id_proveedor, numero_comprobante,
                 fecha_hora,
                 kilometraje_odometro,
                 galones,
@@ -59,18 +58,18 @@ const create = async (client, data, idGasto) => {
                 observacion
             )
         VALUES
-            ($1, $2, $3, $4, $5, $6, $7)
+            ($1, $2, $8, $9, $3, $4, $5, $6, $7)
         RETURNING
             id_abastecimiento_combustible
     `,
         [
             data.id_vehiculo,
-            idGasto,
+            data.monto,
             data.fecha_hora,
             data.kilometraje_odometro,
             data.galones,
             data.tanque_lleno,
-            data.observacion
+            data.observacion, data.id_proveedor, data.numero_comprobante
         ]
     );
 
@@ -86,10 +85,9 @@ const validarOdometro = async (client, data) => {
                     1
                 FROM
                     abastecimiento_combustible a
-                    JOIN gasto g USING (id_gasto)
                 WHERE
                     a.id_vehiculo = $1
-                    AND g.estado = 'REGISTRADO'
+                    AND a.estado = 'REGISTRADO'
                     AND (
                         (
                             a.fecha_hora < $2::date
@@ -109,7 +107,11 @@ const validarOdometro = async (client, data) => {
     return result.rows[0].conflicto;
 };
 
-module.exports = {
+const anular = async (client,id,motivo) => (await client.query(`UPDATE abastecimiento_combustible
+ SET estado='ANULADO',fecha_anulacion=CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil',motivo_anulacion=$2
+ WHERE id_abastecimiento_combustible=$1 AND estado='REGISTRADO' RETURNING *`,[id,motivo])).rows[0];
+
+module.exports = { anular,
     findAll,
     findById,
     create,

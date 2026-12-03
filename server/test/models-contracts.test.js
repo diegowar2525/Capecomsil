@@ -31,7 +31,7 @@ test("Modelos: buscar por ID usa el client recibido y devuelve fila o null", asy
             const row = { id: 17, importe: "12.34", fecha: "2026-10-18" };
             rows = [row];
             assert.equal(await model.findById(17, client), row, name);
-            assert.equal(calls.length, 2, name);
+            assert.equal(calls.length, name === "factura_proveedor.model.js" ? 3 : 2, name);
             for (const call of calls) {
                 assert.match(call.sql, /\$1/, name);
                 assert.deepEqual(call.parameters, [17], name);

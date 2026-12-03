@@ -22,7 +22,7 @@ test("Remuneración diaria: calendario, centavos, concurrencia e importes histó
             VALUES (35,35,'2026-01-01');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Fijo','FIX','DIARIO_FIJO'),('Trabajado','DAY','DIA_TRABAJADO');
             INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('TEST',100);
-            INSERT INTO terminal(nombre) VALUES ('Terminal'); INSERT INTO gasolinera(nombre) VALUES ('Gasolinera');
+            INSERT INTO terminal(nombre) VALUES ('Terminal'); INSERT INTO gasolinera(nombre) VALUES ('Gasolinera'); UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='1900-01-01';
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');
             INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (1,1,0.035,'2026-01-01');
             INSERT INTO trayecto(nombre,id_terminal_origen,id_gasolinera_destino,kilometros) VALUES ('Prueba',1,1,10);`);
@@ -45,7 +45,7 @@ test("Remuneración diaria: calendario, centavos, concurrencia e importes histó
         const hora = fecha => { const h = (horarios.get(fecha) ?? 7) + 1; horarios.set(fecha,h); return String(h).padStart(2,'0'); };
         const viaje = (id, fecha, h = hora(fecha)) => request("/viajes", "POST", { id_vehiculo: 1, id_chofer: id, fecha_inicio: fecha,
             tramos: [{ orden: 1, id_trayecto: 1 }], detalles: [{ id_gasolinera: 1, id_terminal: 1, id_producto_transportado: 1, galones: "50" }] });
-        const anular = id => request(`/viajes/${id}/anular`, "POST", { motivo: "Prueba" });
+        const anular = id => request(`/viajes/${id}/anular`, "POST", { motivo: "Prueba sin costos", conservar_costos: false });
         for (const fecha of ["2026-10-11", "2026-10-12"]) {
             assert.equal((await request("/feriados", "POST", { fecha, descripcion: "Feriado de prueba" })).status, 201);
         }
@@ -86,13 +86,17 @@ test("Remuneración diaria: calendario, centavos, concurrencia e importes histó
         assert.equal((await request("/feriados", "POST", { fecha: "2026-10-13", descripcion: "Retroactivo" })).status,409);
         assert.equal((await request("/feriados/1", "DELETE")).status,409);
         const config={importe_diario:"35",adicional_dia_especial:"35",fecha_inicio:"2026-01-01",fecha_fin:"2026-12-31"};
-        assert.equal((await request("/configuraciones-remuneracion/1","PUT",{...config,importe_diario:"40"})).status,409);
-        assert.equal((await request("/configuraciones-remuneracion/1","PUT",config)).status,200);
-        assert.equal((await request("/configuraciones-remuneracion","POST",{...config,fecha_inicio:"2026-12-31",fecha_fin:null})).status,409);
-        assert.equal((await request("/configuraciones-remuneracion","POST",{...config,fecha_inicio:"2027-01-01",fecha_fin:null,importe_diario:"40"})).status,201);
+        const reemplazo = await request("/configuraciones-remuneracion/1","PUT",{...config,importe_diario:"40"});
+        assert.equal(reemplazo.status,200,JSON.stringify(reemplazo));
+        assert.notEqual(reemplazo.body.id_configuracion_remuneracion,1);
+        assert.equal((await request("/configuraciones-remuneracion/1","PUT",config)).status,409);
+        const nuevo = await request("/configuraciones-remuneracion","POST",{...config,fecha_inicio:"2027-01-01",importe_diario:"40"});
+        assert.equal(nuevo.status,201);
+        assert.equal(nuevo.body.fecha_inicio,(await isolated.query("SELECT timezone('America/Guayaquil',clock_timestamp())::date::text fecha")).rows[0].fecha);
         const configuraciones = await request("/configuraciones-remuneracion");
-        assert.equal(configuraciones.status, 200);
-        assert.deepEqual(configuraciones.body.map(r => r.fecha_inicio), ["2027-01-01", "2026-01-01"]);
+        assert.equal(configuraciones.status,200);
+        assert.equal(configuraciones.body.length,3);
+        assert.equal(configuraciones.body[1].vigente_hasta,nuevo.body.vigente_desde);
         const feriados = await request("/feriados");
         assert.equal(feriados.status, 200);
         assert.deepEqual(feriados.body.map(r => r.fecha), ["2026-10-12", "2026-10-11"]);

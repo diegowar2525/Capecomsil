@@ -15,12 +15,12 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date
             GROUP BY pr.id_proveedor,pr.nombre
         ), gastos AS (
-            SELECT * FROM gasto_clasificado
-            WHERE estado='REGISTRADO' AND fecha BETWEEN $1::date AND $2::date
+            SELECT *,tipo origen FROM costo_real_operativo
+            WHERE fecha BETWEEN $1::date AND $2::date
         ), conceptos AS (
-            SELECT 1 orden, 'Viáticos desembolsados' concepto, COALESCE(SUM(monto),0) importe FROM gastos WHERE origen='VIATICO'
+            SELECT 1 orden, 'Viáticos resueltos' concepto, COALESCE(SUM(monto),0) importe FROM gastos WHERE origen='VIATICO'
             UNION ALL SELECT 2, 'Remuneraciones calculadas', COALESCE(SUM(total),0) FROM remuneracion_chofer WHERE fecha BETWEEN $1::date AND $2::date
-            UNION ALL SELECT 3, 'Combustible registrado', COALESCE(SUM(monto),0) FROM gastos WHERE origen='COMBUSTIBLE'
+            UNION ALL SELECT 3, 'Combustible adquirido', COALESCE(SUM(monto),0) FROM gastos WHERE origen='COMBUSTIBLE'
             UNION ALL SELECT 4, 'Peajes registrados', COALESCE(SUM(monto),0) FROM gastos WHERE origen='PEAJE'
             UNION ALL SELECT 5, 'Gastos adicionales', COALESCE(SUM(monto),0) FROM gastos WHERE origen='OPERATIVO'
             UNION ALL SELECT 6, 'Mantenimientos y reparaciones', COALESCE(SUM(monto),0) FROM mantenimiento
@@ -35,9 +35,7 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
         ), caja AS (
             SELECT (SELECT COALESCE(SUM(p.monto),0) FROM pago p JOIN factura f USING(id_factura)
                 WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date) cobros,
-                (SELECT COALESCE(SUM(monto),0) FROM gastos g WHERE id_pago_proveedor IS NULL
- AND NOT EXISTS(SELECT 1 FROM costo_resolucion r WHERE r.id_gasto=g.id_gasto)
- AND NOT EXISTS(SELECT 1 FROM abastecimiento_factura af JOIN abastecimiento_combustible a USING(id_abastecimiento_combustible) WHERE a.id_gasto=g.id_gasto)) gastos_pagados,
+                (SELECT COALESCE(SUM(monto),0) FROM desembolso_directo WHERE fecha BETWEEN $1::date AND $2::date) gastos_pagados,
                 (SELECT COALESCE(SUM(p.monto),0) FROM pago_proveedor p JOIN factura_proveedor f USING(id_factura_proveedor)
                 WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date) pagos_proveedores
         ), cobertura AS (
@@ -49,6 +47,7 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
                     SELECT 1 FROM remuneracion_chofer r WHERE r.id_chofer=c.id_chofer AND r.fecha=d.fecha::date)) dias_pendientes
         )
         SELECT i.*, c.*, cobertura.*,
+            (SELECT count(*)::int FROM viaje v WHERE (v.estado='REGISTRADO' OR v.conservar_costos) AND v.fecha_inicio BETWEEN $1::date AND $2::date AND NOT EXISTS(SELECT 1 FROM costo_viaje cv WHERE cv.id_viaje=v.id_viaje AND cv.tipo_costo='COMBUSTIBLE')) combustibles_pendientes_estimacion,
             COALESCE((SELECT sum(galones) FROM produccion),0) galones,
             COALESCE((SELECT json_agg(produccion ORDER BY ingresos DESC,gasolinera) FROM produccion),'[]') produccion,
             COALESCE((SELECT json_agg(proveedores ORDER BY importe DESC,proveedor) FROM proveedores),'[]') proveedores, (SELECT SUM(importe) FROM conceptos) total_costos,

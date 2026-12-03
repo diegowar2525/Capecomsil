@@ -68,6 +68,8 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         `);
         await client.query(`
             ALTER TABLE detalle_viaje ADD COLUMN id_gasolinera int DEFAULT 1, ADD COLUMN galones numeric DEFAULT 10;
+            ALTER TABLE viaje ADD COLUMN conservar_costos boolean DEFAULT true;
+            CREATE TEMP TABLE costo_viaje(id_viaje int,tipo_costo text);
             ALTER TABLE gasto_clasificado ADD COLUMN id_gasto serial;
             ALTER TABLE gasto_clasificado ADD COLUMN nombre_tipo_gasto text DEFAULT 'Adicional';
             ALTER TABLE factura_proveedor ADD COLUMN id_proveedor int DEFAULT 1;
@@ -81,6 +83,10 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             ALTER TABLE liquidacion ADD COLUMN periodo_inicio date, ADD COLUMN periodo_fin date, ADD COLUMN total_liquidacion numeric;
             CREATE TEMP TABLE factura_liquidacion(id_factura int,id_liquidacion int);
         `);
+        await client.query(`CREATE TEMP VIEW costo_real_operativo AS
+         SELECT fecha,CASE WHEN tipo_gasto='PEAJE' THEN 'PEAJE' WHEN origen='OPERATIVO' THEN 'OPERATIVO' ELSE origen END tipo,monto
+         FROM gasto_clasificado WHERE estado='REGISTRADO' AND origen<>'MANTENIMIENTO';
+         CREATE TEMP VIEW desembolso_directo AS SELECT fecha,monto FROM gasto_clasificado WHERE estado='REGISTRADO' AND id_pago_proveedor IS NULL;`);
         const model = require('../src/models/resumen.model');
         const data = await model.mensual(validateMes({ mes: '2026-10' }), client);
         assert.equal(data.ingresos_viajes, '1700.00');

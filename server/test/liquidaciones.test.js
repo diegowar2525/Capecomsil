@@ -46,10 +46,10 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
         await admin.query("BEGIN");
         await admin.query(`CREATE SCHEMA ${schemaName}`);
         await admin.query(`SET LOCAL search_path TO ${schemaName},public`);
-        const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
+        const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.historico.sql"), "utf8");
         await admin.query(schema.split("-- Liquidaciones: consultas y borradores (permisos exclusivos del jefe).")[0]);
         await admin.query(`INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
-            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('LIQ',100);
+            INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('LIQ',100);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba','LIQ','DIA_TRABAJADO');
             INSERT INTO gasolinera(nombre) VALUES ('A'),('B'),('Sin entregas'); INSERT INTO terminal(nombre) VALUES ('T');
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón');
@@ -79,9 +79,10 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
         await admin.query(marcas.replace(/^BEGIN;\s*/,'').replace(/COMMIT;\s*$/,''));
         await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/036_liquidaciones_reapertura.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
         await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations/037_liquidaciones_recargos.sql'),'utf8').replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
-        for (const archivo of ['025_tipos_gasto.sql','029_origen_gastos_mantenimientos.sql','030_edicion_mantenimiento.sql','038_fechas_operativas.sql','041_empresas_facturacion_agrupada.sql','042_documentos_historicos.sql','043_bancos.sql']) {
+        for (const archivo of ['034_remuneraciones_automaticas.sql','025_tipos_gasto.sql','029_origen_gastos_mantenimientos.sql','030_edicion_mantenimiento.sql','038_fechas_operativas.sql','041_empresas_facturacion_agrupada.sql','042_documentos_historicos.sql','043_bancos.sql']) {
             await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations',archivo),'utf8').replace(/BEGIN;/,'').replace(/COMMIT;\s*$/,''));
         }
+        await admin.query(schema.slice(schema.indexOf('-- Nombres automáticos de trayectos (044).')));
         await admin.query("COMMIT");
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);

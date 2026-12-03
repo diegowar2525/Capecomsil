@@ -8,6 +8,10 @@ const {
 } = require("../controllers/mantenimientos.controller");
 
 const router = express.Router();
+router.post('/:id/pagos/:idPago/anular', exigirPermiso('gastos.anular'), async(req,res,next)=>{
+    try { res.json(await require('../services/pagos_mantenimiento.service').anularPago(req.params.id,req.params.idPago,req.body)); }
+    catch(e){next(e);}
+});
 router.put('/:id', exigirPermiso('mantenimientos.editar'), require('../controllers/mantenimientos_edicion.controller').updateMantenimiento);
 router.get('/:id/historial', exigirPermiso('mantenimientos.historial'), require('../controllers/mantenimientos_edicion.controller').getHistorial);
 router.post("/:id/pagos", exigirPermiso("mantenimientos.pagar"), require("../controllers/pagos_mantenimiento.controller").createPago);

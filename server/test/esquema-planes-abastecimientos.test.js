@@ -20,25 +20,24 @@ test("Esquema: planes independientes, cumplimiento único y gasto por abastecimi
             await client.query("RELEASE SAVEPOINT invalido");
         };
         assert.equal((await client.query("SELECT count(*)::int n FROM plan_mantenimiento_vehiculo")).rows[0].n, 16);
-        await client.query(`INSERT INTO mantenimiento(id_vehiculo,fecha_inicio,tipo,monto)
-            VALUES (1,'2026-10-16','Ambos servicios',100)`);
+        const mantenimiento = (await client.query(`INSERT INTO mantenimiento(id_vehiculo,fecha_inicio,tipo,monto,clase)
+            VALUES (1,'2026-10-16','Ambos servicios',100,'PREVENTIVO') RETURNING id_mantenimiento`)).rows[0].id_mantenimiento;
         await client.query(`INSERT INTO cumplimiento_plan_mantenimiento
             (id_mantenimiento,id_plan_mantenimiento_vehiculo,kilometraje_aplicado)
-            VALUES (1,1,80000),(1,2,80000)`);
+            VALUES (${mantenimiento},1,80000),(${mantenimiento},2,80000)`);
         await rechazar(`INSERT INTO cumplimiento_plan_mantenimiento
             (id_mantenimiento,id_plan_mantenimiento_vehiculo,kilometraje_aplicado)
-            VALUES (1,1,80000)`, "23505");
+            VALUES (${mantenimiento},1,80000)`, "23505");
         await rechazar("UPDATE plan_mantenimiento_vehiculo SET intervalo_km=0 WHERE id_plan_mantenimiento_vehiculo=1", "23514");
         await rechazar("DELETE FROM plan_mantenimiento_vehiculo WHERE id_plan_mantenimiento_vehiculo=1", "23503");
-        const idGasto = (await client.query("INSERT INTO gasto(id_vehiculo,origen,monto) VALUES (1,'COMBUSTIBLE',60) RETURNING id_gasto")).rows[0].id_gasto;
         const carga = `INSERT INTO abastecimiento_combustible
-            (id_vehiculo,id_gasto,fecha_hora,kilometraje_odometro,galones,tanque_lleno)
-            VALUES (1,${idGasto},'2026-10-16',80000,20,true)`;
+            (id_vehiculo,monto,fecha_hora,kilometraje_odometro,galones,tanque_lleno)
+            VALUES (1,60,'2026-10-16',80000,20,true)`;
         await client.query(carga);
-        await rechazar(carga, "23505");
         await rechazar("UPDATE abastecimiento_combustible SET galones=0", "23514");
         await rechazar("UPDATE abastecimiento_combustible SET kilometraje_odometro=-1", "23514");
-        await rechazar(`DELETE FROM gasto WHERE id_gasto=${idGasto}`, "23503");
+        await rechazar("UPDATE abastecimiento_combustible SET monto=0", "23514");
+        assert.equal((await client.query("SELECT count(*)::int n FROM gasto")).rows[0].n,1);
         assert.equal((await client.query("SELECT count(*)::int n FROM cumplimiento_plan_mantenimiento")).rows[0].n, 2);
     } finally {
         await client.query("ROLLBACK");

@@ -86,20 +86,23 @@ const findByIdForUpdate = async (client, id) => {
     return result.rows[0] ?? null;
 };
 
-const anular = async (client, id, motivo) => {
+const anular = async (client, id, motivo, conservarCostos = true, kilometrajeEfectivo = null) => {
     const result = await client.query(
         `
         UPDATE viaje
         SET
             estado = 'ANULADO',
             fecha_anulacion = CURRENT_TIMESTAMP,
-            motivo_anulacion = $2
+            motivo_anulacion = $2,
+            conservar_costos = $3,
+            kilometraje_efectivo = $4,
+            version = version + 1
         WHERE
             id_viaje = $1
         RETURNING
             *, fecha_inicio::text AS fecha_inicio
     `,
-        [id, motivo]
+        [id, motivo, conservarCostos, kilometrajeEfectivo]
     );
 
     return result.rows[0] ?? null;
@@ -158,7 +161,7 @@ const countRegistradosByChoferFecha = async (client, idChofer, fecha) => {
         WHERE
             id_chofer = $1
             AND fecha_inicio::date = $2
-            AND estado = 'REGISTRADO'
+            AND (estado = 'REGISTRADO' OR conservar_costos)
     `,
         [idChofer, fecha]
     );
@@ -176,7 +179,7 @@ const update = async (client, id, data) => {
 };
 
 const hasGastos = async (client, id) => {
-    const result = await client.query(`SELECT EXISTS(SELECT 1 FROM gasto WHERE id_viaje=$1) AS existe`, [id]);
+    const result = await client.query(`SELECT EXISTS(SELECT 1 FROM costo_resolucion WHERE id_viaje=$1) AS existe`, [id]);
     return result.rows[0].existe;
 };
 

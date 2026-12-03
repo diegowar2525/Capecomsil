@@ -4,7 +4,7 @@ const pool = require("../config/database");
 
 // Las agregaciones se hacen por separado para no multiplicar detalles, costos y gastos.
 const viajesPeriodo = `viajes_periodo AS (
-    SELECT * FROM viaje WHERE estado='REGISTRADO'
+    SELECT * FROM viaje WHERE (estado='REGISTRADO' OR conservar_costos)
     AND fecha_inicio >= $1::date AND fecha_inicio < $2::date + INTERVAL '1 day'
     AND ($3::int IS NULL OR id_vehiculo=$3)
 )`;
@@ -12,18 +12,18 @@ const viajesPeriodo = `viajes_periodo AS (
 const viajes = async (filtros, client = pool) => {
     const result = await client.query(
         `WITH ${viajesPeriodo}
-    SELECT v.id_viaje,v.id_vehiculo,ve.placa,v.id_chofer,
+    SELECT v.id_viaje,v.estado,v.conservar_costos,v.kilometraje_efectivo,v.id_vehiculo,ve.placa,v.id_chofer,
         to_char(v.fecha_inicio,'YYYY-MM-DD') AS fecha_inicio,
-        COALESCE(d.ingreso,0)::text AS ingreso_transporte,
+        CASE WHEN v.estado='REGISTRADO' THEN COALESCE(d.ingreso,0) ELSE 0 END::text AS ingreso_transporte,
         COALESCE(c.total,0)::text AS costo_estimado_total,
-        (COALESCE(d.ingreso,0)-COALESCE(c.total,0))::text AS margen_estimado,
-        c.combustible::text AS combustible_estimado,c.chofer::text AS chofer_estimado,
+        (CASE WHEN v.estado='REGISTRADO' THEN COALESCE(d.ingreso,0) ELSE 0 END-COALESCE(c.total,0))::text AS margen_estimado,
+        (c.combustible IS NULL) AS combustible_pendiente_estimacion,c.combustible::text AS combustible_estimado,c.chofer::text AS chofer_estimado,
         c.viatico::text AS viatico_estimado,c.peaje::text AS peaje_estimado,
-        COALESCE(g.total,0)::text AS gastos_directos_registrados,
-        COALESCE(r.importe_real,g.peaje)::text AS peaje_real_registrado,
-        (COALESCE(r.importe_real,g.peaje)-c.peaje)::text AS diferencia_peaje,
-        round((COALESCE(r.importe_real,g.peaje)-c.peaje)*100/NULLIF(c.peaje,0),2)::text AS diferencia_peaje_porcentaje,
-        CASE WHEN COALESCE(r.importe_real,g.peaje) IS NULL THEN 'PENDIENTE_RESOLVER'
+        COALESCE(r.importe_real,0)::text AS gastos_directos_registrados,
+        r.importe_real::text AS peaje_real_registrado,
+        (r.importe_real-c.peaje)::text AS diferencia_peaje,
+        round((r.importe_real-c.peaje)*100/NULLIF(c.peaje,0),2)::text AS diferencia_peaje_porcentaje,
+        CASE WHEN r.importe_real IS NULL THEN 'PENDIENTE_RESOLVER'
             WHEN c.peaje IS NULL THEN 'SIN_ESTIMACION' ELSE 'COMPARACION_PARCIAL' END AS estado_comparacion_peaje,
         NULL::text AS margen_real, count(*) OVER()::int AS total_registros
     FROM viajes_periodo v JOIN vehiculo ve USING(id_vehiculo)
@@ -33,8 +33,6 @@ const viajes = async (filtros, client = pool) => {
         sum(valor) FILTER (WHERE tipo_costo='CHOFER') chofer,
         sum(valor) FILTER (WHERE tipo_costo='VIATICO') viatico,
         sum(valor) FILTER (WHERE tipo_costo='PEAJE') peaje FROM costo_viaje WHERE id_viaje=v.id_viaje) c ON true
-    LEFT JOIN LATERAL (SELECT sum(monto) total,sum(monto) FILTER (WHERE tipo_gasto='PEAJE') peaje
-        FROM gasto_clasificado WHERE id_viaje=v.id_viaje AND estado='REGISTRADO') g ON true
     LEFT JOIN costo_resolucion r ON r.id_viaje=v.id_viaje AND r.estado='VIGENTE'
     ORDER BY v.fecha_inicio DESC,v.id_viaje DESC LIMIT $4 OFFSET $5`,
         [
@@ -52,14 +50,15 @@ const viajes = async (filtros, client = pool) => {
 const resumen = async (filtros, client = pool) => {
     const result = await client.query(
         `WITH ${viajesPeriodo},
-    gastos_periodo AS (SELECT * FROM gasto_clasificado WHERE estado='REGISTRADO' AND fecha BETWEEN $1 AND $2
+    gastos_periodo AS (SELECT *,tipo tipo_gasto FROM costo_real_operativo WHERE fecha BETWEEN $1 AND $2
         AND ($3::int IS NULL OR id_vehiculo=$3)),
     estimados AS (SELECT c.tipo_costo,sum(c.valor) monto FROM costo_viaje c JOIN viajes_periodo v USING(id_viaje) GROUP BY c.tipo_costo),
     reales AS (SELECT tipo_gasto,sum(monto) monto,count(*)::int cantidad FROM gastos_periodo GROUP BY tipo_gasto),
     conceptos AS (SELECT tipo_costo AS tipo FROM estimados UNION SELECT tipo_gasto FROM reales),
-    ingresos AS (SELECT COALESCE(sum(d.valor_transporte),0) total FROM detalle_viaje d JOIN viajes_periodo v USING(id_viaje)),
+    ingresos AS (SELECT COALESCE(sum(d.valor_transporte),0) total FROM detalle_viaje d JOIN viajes_periodo v USING(id_viaje) WHERE v.estado='REGISTRADO'),
     costos AS (SELECT COALESCE(sum(monto),0) total FROM estimados)
-    SELECT (SELECT count(*)::int FROM viajes_periodo) AS cantidad_viajes,
+    SELECT (SELECT count(*)::int FROM viajes_periodo WHERE estado='REGISTRADO') AS cantidad_viajes,
+        (SELECT count(*)::int FROM viajes_periodo v WHERE NOT EXISTS(SELECT 1 FROM costo_viaje c WHERE c.id_viaje=v.id_viaje AND c.tipo_costo='COMBUSTIBLE')) AS combustibles_pendientes_estimacion,
         ingresos.total::text AS ingreso_transporte,costos.total::text AS costo_estimado_viajes,
         (ingresos.total-costos.total)::text AS margen_estimado_viajes,
         (SELECT COALESCE(sum(monto),0)::text FROM gastos_periodo) AS gastos_registrados_periodo,
@@ -70,7 +69,7 @@ const resumen = async (filtros, client = pool) => {
         CASE WHEN $3::int IS NULL THEN (SELECT COALESCE(sum(r.total-COALESCE(a.total,0)),0)::text
             FROM remuneracion_chofer r LEFT JOIN LATERAL (SELECT sum(c.valor) total FROM costo_viaje c
                 JOIN viaje v USING(id_viaje) WHERE c.id_remuneracion_chofer=r.id_remuneracion_chofer
-                AND v.estado='REGISTRADO') a ON true WHERE r.fecha BETWEEN $1 AND $2)
+                AND (v.estado='REGISTRADO' OR v.conservar_costos)) a ON true WHERE r.fecha BETWEEN $1 AND $2)
             ELSE NULL END AS remuneracion_generada_sin_viajes,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('tipo',t.tipo,'estimado',e.monto::text,
             'gasto_registrado',r.monto::text,'cantidad_gastos',COALESCE(r.cantidad,0),
@@ -95,13 +94,13 @@ const viaticos = async (filtros, client = pool) => {
             ch.nombre,
             to_char(vc.fecha, 'YYYY-MM-DD') AS fecha,
             vc.total::text AS estimado,
-            COALESCE(r.importe_real,g.total)::numeric(14,2)::text AS gasto_real_registrado,
-            COALESCE(g.cantidad, 0) AS cantidad_gastos,
-            (COALESCE(r.importe_real,g.total) - vc.total)::text AS diferencia,
-            round((COALESCE(r.importe_real,g.total) - vc.total) * 100 / NULLIF(vc.total, 0), 2)::text AS diferencia_porcentaje,
+            r.importe_real::numeric(14,2)::text AS gasto_real_registrado,
+            CASE WHEN r.id_resolucion IS NULL THEN 0 ELSE 1 END AS cantidad_gastos,
+            (r.importe_real - vc.total)::text AS diferencia,
+            round((r.importe_real - vc.total) * 100 / NULLIF(vc.total, 0), 2)::text AS diferencia_porcentaje,
             CASE
                 WHEN r.importe_real=0 THEN 'SIN_COSTO'
-                WHEN g.total IS NULL AND r.id_resolucion IS NULL THEN 'PENDIENTE_RESOLVER'
+                WHEN r.id_resolucion IS NULL THEN 'PENDIENTE_RESOLVER'
                 ELSE 'REGISTRADO'
             END AS estado_comparacion,
             count(*) OVER ()::int AS total_registros
@@ -109,16 +108,6 @@ const viaticos = async (filtros, client = pool) => {
             viatico_chofer vc
             JOIN chofer ch USING (id_chofer)
             LEFT JOIN costo_resolucion r ON r.id_viatico_chofer=vc.id_viatico_chofer AND r.estado='VIGENTE'
-            LEFT JOIN LATERAL (
-                SELECT
-                    sum(monto) total,
-                    count(*)::int cantidad
-                FROM
-                    gasto
-                WHERE
-                    id_viatico_chofer = vc.id_viatico_chofer
-                    AND estado = 'REGISTRADO'
-            ) g ON true
         WHERE
             vc.fecha BETWEEN $1 AND $2
             AND (
@@ -145,13 +134,11 @@ const combustible = async (filtros, client = pool) => {
         WITH
             cargas AS (
                 SELECT
-                    a.*,
-                    g.monto
+                    a.*
                 FROM
                     abastecimiento_combustible a
-                    JOIN gasto g USING (id_gasto)
                 WHERE
-                    g.estado = 'REGISTRADO'
+                    a.estado = 'REGISTRADO'
                     AND (
                         $3::int IS NULL
                         OR a.id_vehiculo = $3
@@ -196,7 +183,7 @@ const combustible = async (filtros, client = pool) => {
                             viaje v
                         WHERE
                             v.id_vehiculo = a.id_vehiculo
-                            AND v.estado = 'REGISTRADO'
+                            AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
                             AND (v.fecha_inicio = a.inicio::date OR v.fecha_inicio = a.fecha_hora::date)
                     ) AS viajes_cruzan_limites
                 FROM
@@ -228,7 +215,7 @@ const combustible = async (filtros, client = pool) => {
                             AND c.tipo_costo = 'COMBUSTIBLE'
                         WHERE
                             v.id_vehiculo = a.id_vehiculo
-                            AND v.estado = 'REGISTRADO'
+                            AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
                             AND v.fecha_inicio > a.inicio::date
                             AND v.fecha_inicio < a.fecha_hora::date
                     ) t ON true

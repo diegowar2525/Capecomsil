@@ -6,9 +6,9 @@ const { validateData } = require('../src/utils/validators/tarifa.validators');
 const data = { id_gasolinera: 1, id_terminal: 1, valor_por_galon: '0.0350', fecha_inicio: '2026-01-01' };
 
 test('validación de fechas reales, precisión monetaria y tipos', () => {
-    assert.equal(validateData(data).fecha_fin, null);
+    assert.equal(Object.hasOwn(validateData(data), "fecha_fin"), false);
+    assert.equal(Object.hasOwn(validateData({ ...data, fecha_inicio: "2026-02-29", fecha_fin: "2025-12-31" }), "fecha_inicio"), false);
     for (const patch of [
-        { fecha_inicio: '2026-02-29' }, { fecha_fin: '2025-12-31' },
         { valor_por_galon: '0.03501' }, { valor_por_galon: -1 },
         { valor_por_galon: null }, { id_terminal: true },
         { estado: 'ACTIVO' }, { estado: 'false' }, { estado: null }, { estado: 0 }
@@ -31,7 +31,7 @@ test('PostgreSQL: períodos e historial (esquema aislado y rollback)', async () 
             await assert.rejects(client.query(sql), { code });
             await client.query('ROLLBACK TO SAVEPOINT invalid_case');
         };
-        await client.query("INSERT INTO gasolinera(nombre) VALUES ('Prueba'), ('Otra'); INSERT INTO terminal(nombre) VALUES ('Prueba')");
+        await client.query("INSERT INTO gasolinera(nombre) VALUES ('Prueba'), ('Otra'); UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='1900-01-01'; INSERT INTO terminal(nombre) VALUES ('Prueba')");
         await client.query(`INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio,fecha_fin,estado)
             VALUES (1,1,0.035,'2026-01-01','2026-08-31',false)`);
         await rejected(`INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio)
@@ -67,13 +67,14 @@ test('PostgreSQL: períodos e historial (esquema aislado y rollback)', async () 
         pool.query = client.query.bind(client);
         try {
             const created = await model.create(validateData({ ...data, id_gasolinera: 2 }));
-            assert.equal(created.fecha_inicio, '2026-01-01');
+            assert.equal(created.fecha_inicio, (await client.query("SELECT timezone('America/Guayaquil',clock_timestamp())::date::text AS fecha")).rows[0].fecha);
             assert.equal(created.valor_por_galon, '0.0350');
             assert.equal((await model.findById(created.id_tarifa)).estado, true);
             assert.ok((await model.findAll()).length >= 2);
             const updated = await model.update(created.id_tarifa, validateData({ ...data, id_gasolinera: 2, estado: false }));
-            assert.equal(updated.estado, false);
-            assert.equal((await model.remove(created.id_tarifa)).id_tarifa, created.id_tarifa);
+            assert.equal(updated.estado, true);
+            assert.ok(updated.vigente_hasta);
+            await assert.rejects(model.remove(created.id_tarifa), { status: 409 });
         } finally {
             pool.query = originalQuery;
         }

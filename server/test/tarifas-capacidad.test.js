@@ -10,7 +10,7 @@ const validators = require('../src/utils/validators/tarifa_capacidad.validators'
 test('Tarifas por capacidad: validación de cuatro capacidades, vigencias y campos estrictos', () => {
     const base = { id_gasolinera:1, capacidad_galones:8000,valor_por_galon:'0.1234',fecha_inicio:'2026-10-01' };
     for (const capacidad of [4000,6000,8000,10000]) assert.equal(validators.validateData({...base,capacidad_galones:capacidad}).capacidad_galones,capacidad);
-    for (const patch of [{capacidad_galones:5000},{valor_por_galon:-1},{fecha_fin:'2026-09-01'},{id_terminal:1},{estado:'true'}]) {
+    for (const patch of [{capacidad_galones:5000},{valor_por_galon:-1},{id_terminal:1},{estado:'true'}]) {
         assert.throws(()=>validators.validateData({...base,...patch}),{status:400});
     }
     assert.throws(()=>require('../src/utils/validators/modalidad_tarifa.validators').validateData({id_gasolinera:1,modalidad:'OTRA',fecha_inicio:'2026-10-01'}),{status:400});
@@ -26,9 +26,9 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         await admin.query('BEGIN');
         await admin.query(`CREATE SCHEMA ${name}`);
         await admin.query(`SET LOCAL search_path TO ${name},public`);
-        const schema=fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8');
+        const schema=fs.readFileSync(path.join(__dirname,'../../database/schema.historico.sql'),'utf8');
         await admin.query(schema.split('-- Modalidades históricas y tarifas por capacidad.')[0]);
-        await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('C4',4000),('C6',6000),('C8',8000),('C10',10000),('C5',5000);
+        await admin.query(`INSERT INTO vehiculo(placa,capacidad_galones) VALUES ('C4',4000),('C6',6000),('C8',8000),('C10',10000),('C5',5000);
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('Prueba capacidad','CAP','DIA_TRABAJADO');
             INSERT INTO gasolinera(nombre) VALUES ('Especial'),('Normal');
             INSERT INTO terminal(nombre) VALUES ('T1'),('T2');
@@ -55,9 +55,10 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         assert.equal((await admin.query('SELECT tarifa_aplicada FROM detalle_liquidacion WHERE id_liquidacion=1')).rows[0].tarifa_aplicada,'0.1000');
         const marcas = fs.readFileSync(path.join(__dirname,'../../database/migrations/032_marcas_modelos.sql'),'utf8');
         await admin.query(marcas.replace(/^BEGIN;\s*/,'').replace(/COMMIT;\s*$/,''));
-        for (const archivo of ['025_tipos_gasto.sql','029_origen_gastos_mantenimientos.sql','030_edicion_mantenimiento.sql','035_liquidaciones_preparadas.sql','036_liquidaciones_reapertura.sql','037_liquidaciones_recargos.sql','038_fechas_operativas.sql','028_facturas_cobros_cliente.sql','041_empresas_facturacion_agrupada.sql','042_documentos_historicos.sql']) {
+        for (const archivo of ['034_remuneraciones_automaticas.sql','025_tipos_gasto.sql','029_origen_gastos_mantenimientos.sql','030_edicion_mantenimiento.sql','035_liquidaciones_preparadas.sql','036_liquidaciones_reapertura.sql','037_liquidaciones_recargos.sql','038_fechas_operativas.sql','028_facturas_cobros_cliente.sql','041_empresas_facturacion_agrupada.sql','042_documentos_historicos.sql','043_bancos.sql']) {
             await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations',archivo),'utf8').replace(/BEGIN;/,'').replace(/COMMIT;\s*$/,''));
         }
+        await admin.query(schema.slice(schema.indexOf('-- Nombres automáticos de trayectos (044).')));
         await admin.query('COMMIT');
         pool.query=isolated.query.bind(isolated); pool.connect=isolated.connect.bind(isolated);
         const jefe=await createAuthenticatedFetch(isolated), operador=await createAuthenticatedFetch(isolated,'OPERADOR');
@@ -71,30 +72,42 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         assert.equal((await request('/modalidades-tarifa','POST',mode,operador)).status,403);
         assert.equal((await request('/modalidades-tarifa','POST',mode)).status,201);
         const history=(await request('/modalidades-tarifa?id_gasolinera=1')).body;
-        assert.equal(history.length,2); assert.equal(history[1].fecha_fin,'2026-09-30');
+        assert.equal(history.length,2); assert.equal(history[1].vigente_hasta,history[0].vigente_desde);
         assert.equal((await request('/modalidades-tarifa','POST',mode)).status,409);
         const rate=cap=>({id_gasolinera:1,capacidad_galones:cap,valor_por_galon:({4000:'.11',6000:'.12',8000:'.13',10000:'.14'})[cap].replace('.','0.'),fecha_inicio:'2026-10-01'});
         const ids={};
         for (const cap of [4000,6000,10000]) { const res=await request('/tarifas-capacidad','POST',rate(cap)); assert.equal(res.status,201,JSON.stringify(res.body)); ids[cap]=res.body.id_tarifa_capacidad; }
-        // Volver inmediatamente a terminal y capacidad conserva el período nuevo,
-        // incluso con tarifas configuradas y operaciones en el período anterior.
+        // Cada cambio inmediato crea otro período y conserva los anteriores,
+        // incluso con tarifas configuradas y operaciones históricas.
         for (const modalidad of ['POR_TERMINAL', 'POR_CAPACIDAD']) {
             const corrected = await request('/modalidades-tarifa', 'POST', { ...mode, modalidad });
             assert.equal(corrected.status, 201, JSON.stringify(corrected.body));
-            assert.equal(corrected.body.id_modalidad_tarifa, history[0].id_modalidad_tarifa);
+            assert.notEqual(corrected.body.id_modalidad_tarifa, history[0].id_modalidad_tarifa);
             const current = (await request('/modalidades-tarifa?id_gasolinera=1')).body;
-            assert.equal(current.length, 2);
-            assert.deepEqual(current[1], history[1]);
+            assert.equal(current.length, modalidad === 'POR_TERMINAL' ? 3 : 4);
+            assert.deepEqual(current.at(-1), history[1]);
         }
         assert.equal((await request('/tarifas-capacidad','POST',rate(8000),operador)).status,403);
         assert.equal((await request('/tarifas-capacidad','GET',undefined,operador)).status,200);
+        // Fechas históricas solo mediante SQL: las altas HTTP anteriores son inmediatas.
+        await isolated.query(`UPDATE modalidad_tarifa_gasolinera SET vigente_hasta='2026-10-01' WHERE id_modalidad_tarifa=$1;
+        `,[history[1].id_modalidad_tarifa]);
+        await isolated.query(`INSERT INTO modalidad_tarifa_gasolinera(id_gasolinera,modalidad,vigente_desde,vigente_hasta)
+            VALUES (1,'POR_CAPACIDAD','2026-10-01',$1)`,[history[0].vigente_desde]);
+        for (const cap of [4000,6000,10000]) {
+            const actual=(await isolated.query('SELECT vigente_desde::text FROM tarifa_capacidad WHERE id_tarifa_capacidad=$1',[ids[cap]])).rows[0];
+            const historica=await isolated.query(`INSERT INTO tarifa_capacidad(id_gasolinera,capacidad_galones,valor_por_galon,vigente_desde,vigente_hasta)
+                VALUES (1,$1,$2,'2026-10-01',$3) RETURNING id_tarifa_capacidad`,[cap,rate(cap).valor_por_galon,actual.vigente_desde]);
+            ids[cap]=historica.rows[0].id_tarifa_capacidad;
+        }
         const trip=(veh,day,terminal=1)=>({id_vehiculo:veh,id_chofer:1,fecha_inicio:`2026-10-${day}`,
             tramos:[{orden:1,id_trayecto:terminal===1?1:3}],detalles:[{id_terminal:terminal,id_gasolinera:1,id_producto_transportado:1,galones:'3000'}]});
         const missing=await request('/viajes','POST',trip(3,'03'));
-        assert.equal(missing.status,409); assert.match(missing.body.message,/8000/);
+        assert.equal(missing.status,409); assert.match(missing.body.message,/No existe tarifa vigente/);
         assert.equal((await request('/viajes','POST',trip(5,'05'))).status,409);
         const concurrent=await Promise.all([request('/tarifas-capacidad','POST',rate(8000)),request('/tarifas-capacidad','POST',rate(8000))]);
-        assert.deepEqual(concurrent.map(r=>r.status).sort(),[201,409]);
+        assert.deepEqual(concurrent.map(r=>r.status).sort(),[201,201]);
+        await isolated.query(`INSERT INTO tarifa_capacidad(id_gasolinera,capacidad_galones,valor_por_galon,vigente_desde,vigente_hasta) VALUES (1,8000,.13,'2026-10-01',$1)`,[concurrent.map(r=>r.body.vigente_desde).sort()[0]]);
         let first;
         for (const [veh,price] of [[1,'330.00'],[2,'360.00'],[3,'390.00'],[4,'420.00']]) {
             const res=await request('/viajes','POST',trip(veh,'0'+veh)); assert.equal(res.status,201,JSON.stringify(res.body));
@@ -114,8 +127,8 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         assert.equal(old.body.detalles[0].valor_transporte,'300.00');
         assert.equal((await request('/tarifas-capacidad/'+ids[4000],'PUT',{...rate(4000),valor_por_galon:'0.99'})).status,409);
         assert.equal((await request('/tarifas-capacidad/'+ids[4000],'DELETE')).status,409);
-        assert.equal((await request('/modalidades-tarifa','POST',{...mode,modalidad:'POR_TERMINAL',fecha_inicio:'2026-10-02'})).status,409);
-        assert.equal((await request('/modalidades-tarifa?id_gasolinera=1')).body.length,2);
+        assert.equal((await request('/modalidades-tarifa','POST',{...mode,modalidad:'POR_TERMINAL',fecha_inicio:'2026-10-02'})).status,201);
+        assert.equal((await request('/modalidades-tarifa?id_gasolinera=1')).body.length,6);
         const edit={...trip(2,'01'),version:first.version,motivo:'Cambio de vehículo',
             detalles:[{...trip(2,'01').detalles[0],id_detalle_viaje:first.detalles[0].id_detalle_viaje}],
             tramos:[{orden:1,id_trayecto:1,id_tramo_viaje:first.tramos[0].id_tramo_viaje}]};
@@ -137,37 +150,24 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
                 id_gasolinera: 3, modalidad, fecha_inicio: inicial.fecha_inicio
             });
             assert.equal(corregida.status, 201, JSON.stringify(corregida.body));
-            assert.equal(corregida.body.id_modalidad_tarifa, inicial.id_modalidad_tarifa);
+            assert.notEqual(corregida.body.id_modalidad_tarifa, inicial.id_modalidad_tarifa);
             assert.equal(corregida.body.fecha_inicio, inicial.fecha_inicio);
             assert.equal(corregida.body.modalidad, modalidad);
-            assert.equal((await request('/modalidades-tarifa?id_gasolinera=3')).body.length, 1);
+            assert.equal((await request('/modalidades-tarifa?id_gasolinera=3')).body.length, modalidad === 'POR_CAPACIDAD' ? 2 : 3);
         }
         await isolated.query("INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (3,1,.10,'2026-01-01')");
         assert.equal((await request('/modalidades-tarifa', 'POST', {
             id_gasolinera: 3, modalidad: 'POR_CAPACIDAD', fecha_inicio: inicial.fecha_inicio
         })).status, 201);
-        await isolated.query("UPDATE modalidad_tarifa_gasolinera SET fecha_fin='2026-09-30' WHERE id_gasolinera=3");
-        await isolated.query("INSERT INTO modalidad_tarifa_gasolinera(id_gasolinera,modalidad,fecha_inicio) VALUES (3,'POR_CAPACIDAD','2026-10-01')");
-        assert.equal((await request('/modalidades-tarifa?id_gasolinera=3')).body.length, 2);
-        await isolated.query("UPDATE tarifa SET fecha_fin='2026-09-30' WHERE id_gasolinera=3");
         const antes = (await request('/modalidades-tarifa?id_gasolinera=3')).body;
-        const reemplazo = await request('/modalidades-tarifa', 'POST', {
-            id_gasolinera: 3, modalidad: 'POR_TERMINAL', fecha_inicio: '2026-10-15'
-        });
-        assert.equal(reemplazo.status, 201, JSON.stringify(reemplazo.body));
-        assert.equal(reemplazo.body.id_modalidad_tarifa, antes[0].id_modalidad_tarifa);
-        assert.equal(reemplazo.body.fecha_inicio, antes[0].fecha_inicio);
-        assert.equal(reemplazo.body.fecha_fin, antes[0].fecha_fin);
-        const despues = (await request('/modalidades-tarifa?id_gasolinera=3')).body;
-        assert.equal(despues.length, 2);
-        assert.deepEqual(despues[1], antes[1]);
-        assert.equal(despues[0].modalidad, 'POR_TERMINAL');
-        await isolated.query("INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (3,1,.10,'2026-10-01')");
         await isolated.query("INSERT INTO liquidacion(id_gasolinera,periodo_inicio,periodo_fin) VALUES (3,'2026-10-01','2026-10-31')");
-        assert.equal((await request('/modalidades-tarifa', 'POST', {
-            id_gasolinera: 3, modalidad: 'POR_CAPACIDAD', fecha_inicio: '2026-10-01'
-        })).status, 409);
-        assert.deepEqual((await request('/modalidades-tarifa?id_gasolinera=3')).body, despues);
+        const reemplazo = await request('/modalidades-tarifa','POST', { id_gasolinera:3, modalidad:'POR_TERMINAL',fecha_inicio:'2026-10-15' });
+        assert.equal(reemplazo.status,201,JSON.stringify(reemplazo.body));
+        assert.notEqual(reemplazo.body.id_modalidad_tarifa,antes[0].id_modalidad_tarifa);
+        const despues=(await request('/modalidades-tarifa?id_gasolinera=3')).body;
+        assert.equal(despues.length,antes.length+1);
+        assert.equal(despues[1].vigente_hasta,despues[0].vigente_desde);
+        assert.deepEqual(despues.slice(2),antes.slice(1));
         await isolated.query('DELETE FROM liquidacion WHERE id_gasolinera=3');
         await isolated.query('DELETE FROM tarifa WHERE id_gasolinera=3');
         await isolated.query('DELETE FROM gasolinera WHERE id_gasolinera=3');

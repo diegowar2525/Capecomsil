@@ -48,7 +48,16 @@ const getViajeById = async (req, res, next) => {
 
 const anularViaje = async (req, res, next) => {
     try {
-        const resultado = await viajesService.anularViaje(req.params.id, req.body);
+        const resultado = await viajesService.anularViaje(req.params.id, req.body, req.auth.usuario.id_usuario);
+        return res.status(200).json(resultado);
+    } catch (error) {
+        next(error);
+    }
+};
+
+const actualizarCostosAnulado = async (req, res, next) => {
+    try {
+        const resultado = await viajesService.actualizarCostosAnulado(req.params.id, req.body, req.auth.usuario.id_usuario);
         return res.status(200).json(resultado);
     } catch (error) {
         next(error);
@@ -61,5 +70,6 @@ module.exports = {
     getViajes,
     getViajeById,
     anularViaje,
+    actualizarCostosAnulado,
     createViaje
 };

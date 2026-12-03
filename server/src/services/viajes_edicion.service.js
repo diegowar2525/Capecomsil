@@ -64,7 +64,7 @@ const updateViaje = async (id, data, idActor) => {
             }
         }
         if (viaje.id_vehiculo !== datosValidados.id_vehiculo && await viajeModel.hasGastos(client, idViaje)) {
-            throw createHttpError("No se puede cambiar el vehículo de un viaje con gastos vinculados", 409);
+            throw createHttpError("No se puede cambiar el vehículo de un viaje con resoluciones vinculadas", 409);
         }
         const mismaFecha = viaje.fecha_inicio === datosValidados.fecha_inicio;
         datosValidados.instante_configuracion = mismaFecha ? viaje.instante_configuracion

@@ -10,7 +10,7 @@ test('Bancos: migración sin alterar cobros, duplicados, inactivos e historial',
     const schema = 'bancos_test_' + process.pid;
     try {
         await c.query(`CREATE SCHEMA ${schema}; SET search_path TO ${schema},public`);
-        const sql = fs.readFileSync(path.join(__dirname, '../../database/schema.sql'), 'utf8');
+        const sql = fs.readFileSync(path.join(__dirname, '../../database/schema.historico.sql'), 'utf8');
         await c.query(sql.split('-- Bancos de cobros (043).')[0]);
         await c.query("INSERT INTO empresa(nombre) VALUES('Cliente de prueba')");
         const f = await createEnTransaccion(c, 'CLIENTE', { id_empresa: 1, numero_factura: 'BANCO-1',

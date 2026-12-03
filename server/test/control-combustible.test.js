@@ -33,7 +33,8 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   await assert.rejects(service.guardar(otro,{accion:'AJUSTAR',nivel_real:'0',motivo:'Sin apertura'},null),{status:409});
   await service.guardar(otro,{accion:'CONFIGURAR',capacidad_galones:'100',saldo_inicial:'100',fecha_inicio:'2026-01-01'},null);
   assert.equal(Number((await service.listar()).find(r=>r.id_vehiculo===otro).saldo),100);
-  const consumo=movimientos.find(m=>m.tipo==='CONSUMO ESTIMADO'&&!m.futuro);
+  const registrados=new Set((await pool.query("SELECT id_viaje FROM viaje WHERE estado='REGISTRADO'")).rows.map(v=>v.id_viaje));
+  const consumo=movimientos.find(m=>m.tipo==='CONSUMO ESTIMADO'&&!m.futuro&&registrados.has(m.referencia));
   assert.ok(consumo,'El seed debe incluir consumo de viajes');
   const antesAnular=Number((await service.listar()).find(r=>r.id_vehiculo===id).saldo);
   await require('../src/services/viajes.service').anularViaje(consumo.referencia,{motivo:'Prueba de devolución de consumo estimado'});
@@ -42,7 +43,7 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   await pool.query("INSERT INTO combustible_ajuste(id_vehiculo,fecha,saldo_anterior,nivel_real,motivo) VALUES($1,'2099-01-01',100,50,'Prueba futuro')",[otro]);
   assert.equal(Number((await service.listar()).find(r=>r.id_vehiculo===otro).saldo),100);
  }finally{
-  pool.connect=connect;pool.query=query;await isolated.end();await admin.query('SET search_path TO public');
+  pool.connect=connect;pool.query=query;await isolated.end();await admin.query('ROLLBACK');await admin.query('SET search_path TO public');
   await admin.query('DROP SCHEMA '+schema+' CASCADE');admin.release();await pool.end();
  }
 });

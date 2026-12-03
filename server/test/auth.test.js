@@ -23,7 +23,7 @@ test("Autenticación HTTP: instalación, cookies, CSRF, sesiones y cambio atómi
         await admin.query("BEGIN");
         await admin.query(`CREATE SCHEMA ${schema}`);
         await admin.query(`SET LOCAL search_path TO ${schema},public`);
-        const sql = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
+        const sql = fs.readFileSync(path.join(__dirname, "../../database/schema.historico.sql"), "utf8");
         // Aplicar realmente la migración 015 sobre el esquema anterior.
         await admin.query(sql.slice(0, sql.indexOf("-- Control persistente de intentos de autenticación.")));
         const migration = fs.readFileSync(path.join(__dirname, "../../database/migrations/015_autenticacion_intentos.sql"), "utf8");

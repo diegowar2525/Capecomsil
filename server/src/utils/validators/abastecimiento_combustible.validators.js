@@ -15,7 +15,7 @@ const validateData = (data) => {
         throw createHttpError("tanque_lleno debe ser true o false", 400);
     }
     if (data.id_gasto !== undefined) {
-        throw createHttpError("El gasto se genera automáticamente", 400);
+        throw createHttpError("El abastecimiento no se vincula a gastos", 400);
     }
     const galones = validateDecimal(data.galones, "galones", 8, 4);
     const monto = validateDecimal(data.monto, "monto", 12, 2);

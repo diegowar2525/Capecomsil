@@ -7,7 +7,7 @@ const movimientoModel = require("../models/movimiento_inventario.model");
 const productoModel = require("../models/producto.model");
 const facturaModel = require("../models/factura_proveedor.model");
 const pagoMantenimientoModel = require("../models/pago_mantenimiento.model");
-const gastoModel = require("../models/gasto.model");
+const pagoDirectoModel = require("../models/pago_mantenimiento.model");
 const { validateId } = require("../utils/validators/common.validators");
 const { validateMotivo } = require("../utils/validators/anulacion.validators");
 
@@ -48,7 +48,7 @@ const ejecutar = async (tipo, id, data) => {
             if (original.pago_directo_automatico) {
                 for (const gasto of await pagoMantenimientoModel.findByMantenimiento(id, client)) {
                     if (gasto.estado === 'REGISTRADO') {
-                        await gastoModel.anular(client, gasto.id_gasto, motivo);
+                        await pagoDirectoModel.anular(client, gasto.id_pago_mantenimiento, motivo);
                     }
                 }
             }

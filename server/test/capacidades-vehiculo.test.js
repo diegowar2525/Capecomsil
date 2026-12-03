@@ -6,13 +6,15 @@ test('Migración de capacidades conserva saldos; CRUD y SQL validan capacidades 
  const isolated=new Pool({...pool.options,password:pool.options.password,options:'-c search_path='+schema+',public'});
  try{
   await admin.query('CREATE SCHEMA '+schema);await admin.query('SET search_path TO '+schema+',public');
-  const sql=fs.readFileSync(path.join(__dirname,'../../database/schema.sql'),'utf8').split('-- Migración 050:')[0];
+  const sql=fs.readFileSync(path.join(__dirname,'../../database/schema.historico.sql'),'utf8').split('-- Migración 050:')[0];
   const seed=fs.readFileSync(path.join(__dirname,'../../database/seed.sql'),'utf8').replace(/\r\n/g,'\n')
    .replace(/-- Asignaciones de ejemplo[\s\S]*?COMMIT;/,'COMMIT;')
    .replace('INSERT INTO vehiculo (placa, capacidad_transporte)','INSERT INTO vehiculo (placa, capacidad_galones)')
    .replace('UPDATE vehiculo SET capacidad_combustible=100;','')
    .replace('INSERT INTO combustible_control(id_vehiculo,fecha_inicio,saldo_inicial)\n SELECT id_vehiculo,', 'INSERT INTO combustible_control(id_vehiculo,capacidad_galones,fecha_inicio,saldo_inicial)\n SELECT id_vehiculo,100,');
-  await admin.query(sql);await admin.query(seed);
+  await admin.query(sql);
+  for (const file of ['052_gastos_sin_categorias.sql','053_gastos_adicionales_sin_viaje.sql','056_costos_independientes.sql']) await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations',file),'utf8'));
+  await admin.query(seed);
   const before=(await admin.query('SELECT id_vehiculo,sum(galones)::text saldo FROM combustible_movimiento GROUP BY id_vehiculo ORDER BY id_vehiculo')).rows;
   await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/050_capacidades_vehiculo.sql'),'utf8'));
   assert.deepEqual((await admin.query('SELECT id_vehiculo,sum(galones)::text saldo FROM combustible_movimiento GROUP BY id_vehiculo ORDER BY id_vehiculo')).rows,before);

@@ -1,19 +1,16 @@
+const { facturaYPago } = require('./documento_operativo.service');
 
 const pool = require('../config/database');
 const model = require('../models/costos_operativos.model');
 const { lock } = require('../utils/transaction.lock');
 const { validateId, validateDate, validateDecimal, validateOptionalText } = require('../utils/validators/common.validators');
 const { createHttpError } = require('../utils/errors/http.error');
-const { createFacturaEnTransaccion } = require('./facturas_proveedor.service');
-const pagoModel = require('../models/pago_proveedor.model');
-const pagoValidator = require('../utils/validators/pago_proveedor.validators');
-const gastoModel = require('../models/gasto.model');
 
 const filtros = (q = {}) => {
   const desde = validateDate(q.desde), hasta = validateDate(q.hasta);
   if (desde > hasta) throw createHttpError('Rango de fechas inválido', 400);
   const situacion = q.situacion || null, concepto = q.concepto || null;
-  if (situacion && !['PENDIENTE_RESOLVER', 'PENDIENTE_PAGO', 'PAGADO', 'SIN_COSTO', 'AUTOMATICO', 'CALCULADO'].includes(situacion)) throw createHttpError('Situación inválida', 400);
+  if (situacion && !['PENDIENTE_RESOLVER', 'PENDIENTE_PAGO', 'PAGADO', 'SIN_COSTO', 'AUTOMATICO', 'CALCULADO', 'PENDIENTE_ESTIMACION'].includes(situacion)) throw createHttpError('Situación inválida', 400);
   if (concepto && !['PEAJE', 'VIATICO', 'MANTENIMIENTO', 'REPARACION', 'REMUNERACION', 'COMBUSTIBLE'].includes(concepto)) throw createHttpError('Concepto inválido', 400);
   return { desde, hasta, situacion, concepto, id_vehiculo: q.id_vehiculo ? validateId(q.id_vehiculo) : null, id_chofer: q.id_chofer ? validateId(q.id_chofer) : null };
 };
@@ -23,30 +20,6 @@ const listar = async q => {
     rows: await model.listar(f), pendientes_anteriores: await model.anteriores(f.desde),
     combustible: await model.combustible(f)
   };
-};
-const facturaYPago = async (client, data, lineas) => {
-  if (typeof data.pagado !== 'boolean') throw createHttpError('Indique si la factura está pagada', 400);
-  const factura = await createFacturaEnTransaccion(client, {
-    id_proveedor: data.id_proveedor, numero_factura: data.numero_factura, fecha_emision: data.fecha,
-    fecha_vencimiento: data.fecha_vencimiento || null,
-    detalles: lineas.map(l => ({
-      tipo_concepto: 'SERVICIO', descripcion: l.descripcion, cantidad: 1,
-      precio_unitario: l.importe, descuento: 0, porcentaje_impuesto: 0
-    }))
-  });
-  await client.query('UPDATE factura_proveedor SET importe_final_sin_desglose=true WHERE id_factura_proveedor=$1', [factura.id_factura_proveedor]);
-  // Los importes capturados son finales; no inventamos un desglose tributario.
-  if (data.pagado) {
-    const pago = pagoValidator.validateData({
-      id_factura_proveedor: factura.id_factura_proveedor,
-      fecha_pago: data.fecha_pago || data.fecha, monto: factura.total, forma_pago: data.forma_pago,
-      numero_cheque: data.numero_cheque || null, numero_comprobante: data.comprobante_pago || null,
-      observacion: 'Pago registrado al resolver el costo'
-    });
-    if (pago.fecha_pago < data.fecha) throw createHttpError('El pago no puede ser anterior a la factura', 400);
-    if (!await pagoModel.create(client, pago)) throw createHttpError('No se pudo registrar el pago', 409);
-  }
-  return factura;
 };
 const resolver = async (data, usuario) => {
   if (!data || !Array.isArray(data.costos) || !data.costos.length || data.costos.length > 100) throw createHttpError('Seleccione de 1 a 100 costos', 400);
@@ -72,18 +45,9 @@ const resolver = async (data, usuario) => {
       factura = await facturaYPago(client, data, costos.map(c => ({ descripcion: c.concepto + ' · ' + c.clave + ' · ' + c.fecha, importe: c.importe })));
     }
     for (const c of costos) {
-      let gasto;
-      if (factura) {
-        gasto = await gastoModel.create(client, {
-          id_viaje: c.id_viaje, id_viatico_chofer: c.id_viatico_chofer,
-          id_vehiculo: c.id_vehiculo, id_proveedor: factura.id_proveedor, fecha: data.fecha,
-          origen: c.concepto,
-          monto: c.importe, descripcion: 'Costo real ' + c.clave, numero_comprobante: data.numero_factura
-        });
-      }
-      await client.query(`INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,id_gasto,
-   estimado,importe_real,motivo,id_usuario) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [c.id_viaje, c.id_viatico_chofer, factura?.id_factura_proveedor, gasto?.id_gasto, c.estimado, c.importe, motivo, usuario]);
+      await client.query(`INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,
+   estimado,importe_real,motivo,id_usuario) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+        [c.id_viaje, c.id_viatico_chofer, factura?.id_factura_proveedor, c.estimado, c.importe, motivo, usuario]);
     }
     await client.query('COMMIT');
     return { message: 'Costos resueltos', id_factura_proveedor: factura?.id_factura_proveedor ?? null };
@@ -92,7 +56,7 @@ const resolver = async (data, usuario) => {
 const consultar = async clave => {
   const costo = await model.buscar(clave);
   if (!costo) throw createHttpError('Costo no encontrado', 404);
-  costo.historial = (await pool.query(`SELECT r.fecha_creacion,r.importe_real,r.motivo,r.estado,
+  costo.historial = (await pool.query(`SELECT r.fecha_creacion,r.importe_real,r.motivo,r.estado,r.fecha_anulacion,r.motivo_anulacion,r.historico,
   r.fecha_reapertura,r.motivo_reapertura,u.nombre usuario_reapertura
   FROM costo_resolucion r LEFT JOIN usuario u ON u.id_usuario=r.id_usuario_reapertura
   WHERE ($1::integer IS NOT NULL AND r.id_viaje=$1 AND $3='PEAJE')

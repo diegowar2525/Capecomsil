@@ -7,7 +7,7 @@ const mantenimientoModel = require('../models/mantenimiento.model');
 const edicionModel = require('../models/mantenimiento_edicion.model');
 const vehiculoModel = require('../models/vehiculo.model');
 const proveedorModel = require('../models/proveedor.model');
-const gastoModel = require('../models/gasto.model');
+const pagoDirectoModel = require('../models/pago_mantenimiento.model');
 const cumplimientoModel = require('../models/cumplimiento_plan_mantenimiento.model');
 const { getMantenimientoById } = require('./mantenimientos.service');
 const { registrarDesembolso } = require('./mantenimiento_facturacion.service');
@@ -49,7 +49,7 @@ const updateMantenimiento = async (id,data,idActor) => {
             throw createHttpError('El trabajo conserva pagos anteriores; no cambie sus referencias, fecha o importe',409);
         }
         if (actual.pago_directo_automatico) {
-            for (const pago of pagos) await gastoModel.anular(client,pago.id_gasto,'Sustituido por edición del mantenimiento');
+            for (const pago of pagos) await pagoDirectoModel.anular(client,pago.id_pago_mantenimiento,'Sustituido por edición del mantenimiento');
         }
         await edicionModel.update(client,id,datos);
         // Los materiales históricos se conservan; el inventario se ajusta manualmente.

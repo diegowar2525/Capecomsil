@@ -1,10 +1,11 @@
 const { exigirPermiso } = require("../middlewares/auth.middleware");
 const express = require("express");
-const { createViaje, getViajes, getViajeById, anularViaje, updateViaje, getHistorialViaje } = require("../controllers/viajes.controller");
+const { createViaje, getViajes, getViajeById, anularViaje, updateViaje, getHistorialViaje, actualizarCostosAnulado } = require("../controllers/viajes.controller");
 const router = express.Router();
 router.get("/", exigirPermiso("viajes.consultar"), getViajes);
 router.get("/:id", exigirPermiso("viajes.consultar"), getViajeById);
 router.post("/:id/anular", exigirPermiso("viajes.anular"), anularViaje);
+router.put('/:id/costos-anulacion', exigirPermiso('viajes.editar'), actualizarCostosAnulado);
 router.post("/", exigirPermiso("viajes.crear"), createViaje);
 router.put("/:id", exigirPermiso("viajes.editar"), updateViaje);
 router.get("/:id/historial", exigirPermiso("viajes.consultar"), getHistorialViaje);

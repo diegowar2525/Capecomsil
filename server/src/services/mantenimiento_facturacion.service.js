@@ -1,5 +1,5 @@
 const facturaModel = require('../models/factura_proveedor.model');
-const gastoModel = require('../models/gasto.model');
+const pagoDirectoModel = require('../models/pago_mantenimiento.model');
 const edicionModel = require('../models/mantenimiento_edicion.model');
 const { createFacturaEnTransaccion } = require('./facturas_proveedor.service');
 const { validateId } = require('../utils/validators/common.validators');
@@ -36,7 +36,7 @@ const prepararFactura = async (client,data) => {
 
 const registrarDesembolso = async (client,mantenimiento,comprobante) => {
     if (Number(mantenimiento.monto)>0) {
-        await gastoModel.create(client,{
+        await pagoDirectoModel.create(client,{
             origen:'MANTENIMIENTO',id_mantenimiento:mantenimiento.id_mantenimiento,
             id_vehiculo:mantenimiento.id_vehiculo,id_proveedor:mantenimiento.id_proveedor,
             fecha:mantenimiento.fecha_inicio.slice(0,10),monto:mantenimiento.monto,

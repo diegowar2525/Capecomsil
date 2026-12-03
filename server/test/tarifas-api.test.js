@@ -38,7 +38,7 @@ test('API: rutas, validación y traducción de errores', async (t) => {
         model.create = async () => { throw { code: '23503', constraint: 'fk_tarifa_terminal' }; };
         assert.equal((await request('POST')).status, 400);
         model.create = async () => {
-            throw { code: '23503', constraint: 'fk_otra_entidad', message: 'Detalle SQL privado' };
+            throw { code: 'XX000', constraint: 'fk_otra_entidad', message: 'Detalle SQL privado' };
         };
         const unknown = await request('POST');
         assert.equal(unknown.status, 500);

@@ -21,7 +21,7 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
             INSERT INTO proveedor(nombre) VALUES ('Combustible pruebas');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C','C','DIARIO_FIJO');
             INSERT INTO configuracion_viatico(importe_diario,fecha_inicio) VALUES (12,'2026-01-01');
-            INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G');
+            INSERT INTO terminal(nombre) VALUES ('T'); INSERT INTO gasolinera(nombre) VALUES ('G'); UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='1900-01-01';
             INSERT INTO producto_transportado(nombre,unidad_medida) VALUES ('Diesel','galón'),('Extra','galón');
             INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio) VALUES (1,1,1,'2026-01-01');
             INSERT INTO configuracion_remuneracion(importe_diario,adicional_dia_especial,fecha_inicio) VALUES (35,35,'2026-01-01');
@@ -49,15 +49,18 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         // Dos conceptos en el primer viaje; dos gastos de peaje: sus joins no deben multiplicar importes.
         const v1 = await viaje("02","08",[{...detalle,galones:"40"},{...detalle,id_producto_transportado:2,galones:"60"}]);
         const v2 = await viaje("02","10");
-        const gasto = async (patch) => req("/gastos","POST",{fecha:"2026-10-02",origen:"PEAJE",descripcion:"Peaje",monto:"3",...patch},201);
-        await gasto({id_viaje:v1.id_viaje});
-        await gasto({id_viaje:v1.id_viaje,monto:"4"});
-        const anulado = await gasto({id_viaje:v1.id_viaje,monto:"99"});
-        await req(`/gastos/${anulado.id_gasto}/anular`,"POST",{motivo:"Duplicado"});
+        let numero=0;
+        const resolver=async(clave,importe)=>req('/costos-operativos/resolver','POST',{
+          resolucion:'FACTURA',costos:[{clave,importe}],id_proveedor:1,numero_factura:'INF-'+(++numero),fecha:'2026-10-02',pagado:false
+        },201);
+        await resolver('PEAJE:'+v1.id_viaje,'7');
+        await isolated.query("INSERT INTO costo_resolucion(id_viaje,estimado,importe_real,historico,estado,motivo) VALUES($1,2,99,true,'ANULADA','Duplicado')",[v1.id_viaje]);
         const diario = (await isolated.query("SELECT id_viatico_chofer FROM viatico_chofer WHERE fecha='2026-10-02'")).rows[0].id_viatico_chofer;
-        await gasto({origen:"VIATICO",id_viatico_chofer:diario,monto:"6"});
-        await gasto({origen:"VIATICO",id_viatico_chofer:diario,monto:"8",fecha:"2026-11-01"});
-        await gasto({origen:"OPERATIVO",descripcion:"Compra adicional",monto:"11"});
+        const doc=await resolver('VIATICO:'+diario,'14');
+        for(const [fecha,monto] of [['2026-10-02','6'],['2026-11-01','8']]) await req('/pagos-proveedor','POST',{
+          id_factura_proveedor:doc.id_factura_proveedor,fecha_pago:fecha,monto,forma_pago:'EFECTIVO'
+        },201);
+        await req('/gastos','POST',{fecha:'2026-10-02',descripcion:'Compra adicional',monto:'11'},201);
         const carga = async (dia,odometro,galones,lleno=true,extra={}) => req("/abastecimientos-combustible","POST",{
             id_vehiculo:1,fecha_hora:`2026-10-${dia}`,kilometraje_odometro:String(odometro),galones:String(galones),
             monto:String(galones * 3),tanque_lleno:lleno,id_proveedor:1,pagado:true,forma_pago:"EFECTIVO",numero_comprobante:"F-"+dia+"-"+odometro,...extra
@@ -69,8 +72,8 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         const mensual = await req('/informes/resumen-mensual?mes=2026-10');
         assert.equal(mensual.ingresos_viajes, '150.00');
         assert.equal(mensual.cantidad_viajes, 2);
-        assert.equal(mensual.conceptos.find(c=>c.concepto==='Viáticos desembolsados').importe, '6.00');
-        assert.equal(mensual.conceptos.find(c=>c.concepto==='Combustible registrado').importe, '186.00');
+        assert.equal(mensual.conceptos.find(c=>c.concepto==='Viáticos resueltos').importe, '14.00');
+        assert.equal(mensual.conceptos.find(c=>c.concepto==='Combustible adquirido').importe, '186.00');
         assert.equal((await req('/informes/cuentas-por-cobrar')).cantidad_facturas, 0);
         await req('/informes/resumen-mensual?mes=incorrecto','GET',undefined,400);
         const filas = await req("/informes/viajes"+base);
@@ -92,8 +95,8 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         assert.equal(periodo.ingreso_transporte,"150.00");
         assert.equal(periodo.costo_estimado_viajes,"81.00");
         assert.equal(periodo.margen_estimado_viajes,"69.00");
-        assert.equal(periodo.gastos_registrados_periodo,"210.00");
-        assert.equal(periodo.conceptos.find(c=>c.tipo==="VIATICO").gasto_registrado,"6.00");
+        assert.equal(periodo.gastos_registrados_periodo,"218.00");
+        assert.equal(periodo.conceptos.find(c=>c.tipo==="VIATICO").gasto_registrado,"14.00");
         const consumo = await req("/informes/consumo-combustible?fecha_desde=2026-10-03&fecha_hasta=2026-10-03&id_vehiculo=1");
         assert.equal(consumo.length,1);
         assert.equal(consumo[0].id_abastecimiento_inicio,inicial.id_abastecimiento_combustible);
@@ -111,7 +114,7 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         assert.equal(historico[1].estado_comparacion,"SIN_CARGA_INICIAL");
         assert.equal(historico[1].consumo_real_galones_km,null);
         const cancelado = await viaje("04","08");
-        await gasto({id_viaje:cancelado.id_viaje,monto:"5"});
+        await resolver('PEAJE:'+cancelado.id_viaje,'5');
         await req(`/viajes/${cancelado.id_viaje}/anular`,"POST",{motivo:"Error"});
         await isolated.query("SELECT recalcular_remuneracion(1,'2026-10-05')");
         const actualizado = await req("/informes/resumen-economico"+base);
@@ -121,7 +124,7 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         assert.equal((await req("/informes/resumen-economico"+base+"&id_vehiculo=1")).remuneracion_generada_sin_viajes,null);
         const paginado = await req("/informes/viajes"+base+"&limit=1&offset=1");
         assert.equal(paginado.length,1);
-        assert.equal(paginado[0].total_registros,2);
+        assert.equal(paginado[0].total_registros,3);
         assert.deepEqual(await req("/informes/viajes"+base+"&id_vehiculo=2"),[]);
         assert.equal((await req("/informes/resumen-economico?fecha_desde=2025-01-01&fecha_hasta=2025-01-31")).cantidad_viajes,0);
         for (const q of ["", "?fecha_desde=2026-02-30&fecha_hasta=2026-03-01",

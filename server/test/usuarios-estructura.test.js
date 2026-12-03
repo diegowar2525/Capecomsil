@@ -10,6 +10,10 @@ const usuarioModel = require("../src/models/usuario.model");
 const sesionModel = require("../src/models/sesion.model");
 
 const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
+const schemaHistorico = fs.readFileSync(
+    path.join(__dirname, "../../database/schema.historico.sql"),
+    "utf8"
+);
 const migration = fs.readFileSync(
     path.join(__dirname, "../../database/migrations/014_usuarios_roles_permisos.sql"), "utf8"
 );
@@ -26,7 +30,9 @@ for (const mode of ["esquema nuevo", "migración 014"]) {
             if (mode === "esquema nuevo") {
                 await client.query(schema);
             } else {
-                await client.query(schema.slice(0, schema.indexOf(marker)));
+                await client.query(
+                    schemaHistorico.slice(0, schemaHistorico.indexOf(marker))
+                );
                 await client.query("INSERT INTO gasolinera(nombre) VALUES ('Dato previo')");
                 // Conservar la transacción exterior para revertir todos los objetos de prueba.
                 await client.query(migration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));

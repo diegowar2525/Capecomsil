@@ -37,7 +37,7 @@ test("Administración HTTP: ciclo de cuentas, historial atómico y último jefe 
         await admin.query("BEGIN");
         await admin.query(`CREATE SCHEMA ${schemaName}`);
         await admin.query(`SET LOCAL search_path TO ${schemaName},public`);
-        const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.sql"), "utf8");
+        const schema = fs.readFileSync(path.join(__dirname, "../../database/schema.historico.sql"), "utf8");
         await admin.query(schema.split("-- Historial administrativo de usuarios, sin credenciales.")[0]);
         const migration = fs.readFileSync(path.join(__dirname, "../../database/migrations/017_administracion_usuarios.sql"), "utf8");
         await admin.query(migration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
@@ -45,8 +45,7 @@ test("Administración HTTP: ciclo de cuentas, historial atómico y último jefe 
         await admin.query("ALTER TABLE usuario DROP COLUMN correo, DROP COLUMN imagen_url");
         const perfilMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/023_usuario_perfil.sql"), "utf8");
         await admin.query(perfilMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
-        const tarifasMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/024_tarifas_capacidad.sql"), "utf8");
-        await admin.query(tarifasMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
+        await admin.query(schema.slice(schema.indexOf('-- Edición de viajes y auditoría (etapa 5).')));
         await admin.query("COMMIT");
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);
