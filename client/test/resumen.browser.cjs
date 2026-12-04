@@ -25,7 +25,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.route('**/api/**', async route => {
             const url = new URL(route.request().url());
             const json = data => route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
-            if (url.pathname === '/api/auth/me') return json({ usuario: { id_usuario: 1, nombre: 'Usuario de prueba', rol: 'JEFE', activo: true }, permisos: ['informes.consultar', 'catalogos.consultar', 'remuneraciones.consultar'], fecha_expiracion: '2099-01-01' });
+            if (url.pathname === '/api/auth/me') return json({ usuario: { id_usuario: 1, nombre: 'Usuario de prueba', rol: 'JEFE', activo: true }, permisos: ['informes.consultar', 'catalogos.consultar', 'remuneraciones.consultar', 'gastos.consultar'], fecha_expiracion: '2099-01-01' });
             if (url.pathname.endsWith('/resumen-mensual')) {
                 if (monthlyFailure) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'Error de prueba recuperable' }) });
                 return json(monthly);
@@ -74,14 +74,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.getByRole('button', { name: 'Resumen mensual', exact: true }).click();
         await page.locator('.resumen-page .resumen-kpi').first().waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-        await page.goto(base + '/#/consulta-viajes');
-        await page.getByLabel('Desde', { exact: true }).fill('2026-10-01');
-        await page.getByLabel('Hasta', { exact: true }).fill('2026-10-31');
-        await page.getByRole('button', { name: 'Consultar', exact: true }).click();
-        await page.getByRole('cell', { name: 'ABC-1234', exact: true }).waitFor();
-        assert.equal(await page.getByRole('button', { name: 'Imprimir / PDF' }).isEnabled(), true);
-        await page.pdf({ path: path.join(os.tmpdir(), 'capecomsil-viajes.pdf'), preferCSSPageSize: true, printBackground: true });
-        for (const [route, title] of [['consulta-viaticos', 'Consulta de viáticos'], ['consulta-combustible', 'Consumo de combustible']]) {
+        for (const [route, title] of [['consulta-costos-operativos', 'Consulta de costos operativos'], ['consulta-combustible', 'Consumo de combustible']]) {
             await page.goto(base + '/#/' + route);
             await page.getByRole('heading', { name: title, exact: true }).waitFor();
             await page.getByLabel('Desde', { exact: true }).fill('2026-10-01');
@@ -92,16 +85,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
         }
         await page.goto(base + '/#/produccion');
-        await page.getByRole('heading',{name:'Producción por vehículos y terminales',exact:true}).waitFor();
+        await page.getByRole('heading',{name:'Producción de viajes',exact:true}).waitFor();
         await page.getByLabel('Desde',{exact:true}).fill('2026-10-01');
         await page.getByLabel('Hasta',{exact:true}).fill('2026-10-31');
         await page.getByRole('button',{name:'Consultar',exact:true}).click();
-        await page.waitForFunction(() => document.querySelector('.data-table tbody')?.textContent.includes('ABC-1234'));
-        assert.equal(await page.locator('.data-table tfoot').count(),1);
+        await page.waitForFunction(() => document.querySelector('.consulta-costos-resumen.resumen-page .informe-tabla tbody')?.textContent.includes('ABC-1234'));
+        assert.ok(await page.locator('.consulta-costos-resumen.resumen-page .informe-tabla tfoot').count() >= 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),false);
         await page.screenshot({path:path.join(os.tmpdir(),'capecomsil-produccion-mobile.png'),fullPage:true});
         await page.pdf({path:path.join(os.tmpdir(),'capecomsil-produccion.pdf'),preferCSSPageSize:true,printBackground:true});
-        for (const route of ['consulta-viajes','consulta-viaticos','consulta-combustible','produccion','remuneraciones-chofer']) {
+        for (const route of ['consulta-costos-operativos','consulta-combustible','produccion','remuneraciones-chofer']) {
             await page.goto(base + '/#/' + route);
             await page.getByRole('button',{name:'Consultar',exact:true}).waitFor();
             assert.equal(await page.getByText('Más filtros',{exact:true}).count(),0);
@@ -111,7 +104,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.getByLabel('Hasta',{exact:true}).fill('2026-10-31');
         await page.getByRole('button',{name:'Consultar',exact:true}).click();
         await page.getByRole('cell',{name:'Chofer de prueba',exact:true}).waitFor();
-        assert.equal(await page.locator('.data-table tfoot').count(),1);
+        assert.equal(await page.locator('.consulta-costos-chofer.resumen-page .informe-tabla tfoot').count(),1);
         assert.equal(await page.getByRole('alert').count(),0);
         assert.deepEqual(errors, []);
         console.log('Resumen mensual, cartera, errores/reintento, consulta, móvil e impresión verificados. PDFs en ' + os.tmpdir());

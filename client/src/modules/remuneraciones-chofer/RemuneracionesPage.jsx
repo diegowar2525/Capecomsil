@@ -20,6 +20,7 @@ const actions = declaredActions.map((action) => ({
 const definition = {
     totals: (data) => totalesConsulta('remuneraciones', data),
     Summary: RemuneracionesResumen,
+    showList: false,
     detailFields: [
         { name: 'importe_base', label: 'Importe base' },
         { name: 'importe_adicional', label: 'Adicional' },
