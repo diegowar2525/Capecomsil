@@ -68,3 +68,8 @@ export const combustibleColumns = [
         format: key === 'diferencia' ? diferencia : dinero
     }))
 ];
+
+// La consulta conserva todas las columnas originales.
+export const gestionColumns = columns
+    .filter(column => !['estado_viaje', 'diferencia'].includes(column.key))
+    .map(column => column.key === 'situacion' ? { ...column, table: true } : column);

@@ -57,3 +57,20 @@ test('Diferencias de costos y combustible comparten signos y tonos en filas y to
         assert.equal(column.format(null), '—');
     }
 });
+
+test('Gestión: las columnas analíticas se ocultan y la situación queda visible', async () => {
+    const { gestionColumns } = await import('../src/modules/costos-viaje/costos-operativos.columns.js');
+    assert.deepEqual(gestionColumns.map(c => c.key), ['fecha', 'concepto', 'placa', 'chofer', 'estimado', 'importe_real', 'situacion']);
+    assert.equal(gestionColumns.find(c => c.key === 'situacion').table, true);
+});
+
+test('Selección por páginas: máximo 10 costos distintos y deselección independiente', async () => {
+    const { seleccionarClavesCostos } = await import('../src/modules/costos-viaje/domain/costos-operativos.js');
+    const claves = Array.from({ length: 25 }, (_, i) => 'PEAJE:' + (i + 1));
+    const primera = seleccionarClavesCostos([], claves.slice(0, 5), true);
+    const segunda = seleccionarClavesCostos(primera, claves.slice(10), true);
+    assert.equal(segunda.length, 10);
+    assert.deepEqual(segunda.slice(0, 5), primera);
+    assert.deepEqual(seleccionarClavesCostos(segunda, claves.slice(10), false), primera);
+    assert.deepEqual(seleccionarClavesCostos(segunda, primera, true), segunda);
+});

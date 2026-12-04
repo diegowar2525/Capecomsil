@@ -74,3 +74,12 @@ export function seleccionCostos(rows, seleccion) {
     const seleccionados = disponibles.filter(row => claves.has(row.clave));
     return { disponibles, seleccionados, totalEstimado: sumar(seleccionados, 'estimado') };
 }
+
+export const MAX_COSTOS_RESOLUCION = 10;
+
+export function seleccionarClavesCostos(actual, claves, checked) {
+    const conjunto = new Set(claves);
+    return checked
+        ? [...new Set([...actual, ...claves])].slice(0, MAX_COSTOS_RESOLUCION)
+        : actual.filter(clave => !conjunto.has(clave));
+}

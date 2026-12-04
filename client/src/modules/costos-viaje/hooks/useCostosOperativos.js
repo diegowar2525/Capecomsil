@@ -11,7 +11,7 @@ export function useCostosOperativos() {
     const [f, actualizarFiltros] = useState({
         desde: periodo?.fecha_desde ?? hoy(),
         hasta: periodo?.fecha_hasta ?? hoy(),
-        situacion: periodo?.pendientes ? 'PENDIENTE_RESOLVER' : '',
+        situacion: !periodo || periodo.pendientes ? 'PENDIENTE_RESOLVER' : '',
         id_vehiculo: '',
         id_chofer: '',
         concepto: ''

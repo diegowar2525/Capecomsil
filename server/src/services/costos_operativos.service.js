@@ -21,8 +21,9 @@ const listar = async q => {
     combustible: await model.combustible(f)
   };
 };
+const listarConsulta = async q => model.listar(filtros(q));
 const resolver = async (data, usuario) => {
-  if (!data || !Array.isArray(data.costos) || !data.costos.length || data.costos.length > 100) throw createHttpError('Seleccione de 1 a 100 costos', 400);
+  if (!data || !Array.isArray(data.costos) || !data.costos.length || data.costos.length > 10) throw createHttpError('Seleccione de 1 a 10 costos', 400);
   if (!['FACTURA', 'SIN_COSTO'].includes(data.resolucion)) throw createHttpError('Resolución inválida', 400);
   const claves = data.costos.map(c => c?.clave);
   if (claves.some(k => typeof k !== 'string' || !/^(VIATICO|PEAJE):[1-9][0-9]*$/.test(k)) || new Set(claves).size !== claves.length) throw createHttpError('Costos inválidos o repetidos', 400);
@@ -78,4 +79,4 @@ const reabrir = async (clave, data, usuario) => {
     await client.query('COMMIT'); return { ok: true };
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 };
-module.exports = { listar, resolver, filtros, facturaYPago, consultar, reabrir };
+module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir };

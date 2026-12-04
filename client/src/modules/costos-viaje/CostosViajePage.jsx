@@ -1,24 +1,24 @@
-import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
 import { CostosFiltros } from './components/CostosFiltros.jsx';
 import { useCostosOperativos } from './hooks/useCostosOperativos.js';
 import { dinero } from '../resumen/domain/resumen.js';
 import {
     hoy,
     seleccionCostos,
-    resumirCostos
+    seleccionarClavesCostos,
+    MAX_COSTOS_RESOLUCION
 } from './domain/costos-operativos.js';
-import { columns, combustibleColumns } from './costos-operativos.columns.js';
+import { gestionColumns } from './costos-operativos.columns.js';
 import { ejecutarCosto } from './services/costos-operativos.api.js';
-import { CostosImpresion } from './components/CostosImpresion.jsx';
 
 import { useMemo } from 'react';
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
-import { DataTable } from '../../components/DataTable/DataTable.jsx';
+import { Listado } from '../../components/Listado/Listado.jsx';
+import { CatalogoPaginacion } from '../../components/CatalogoConectado/CatalogoPaginacion.jsx';
+import { useCatalogoFiltros } from '../../hooks/useCatalogoFiltros.js';
 import { CatalogoModal } from '../../components/CatalogoConectado/CatalogoModal.jsx';
 import { RowActions } from '../../components/RowActions/RowActions.jsx';
 import { accionesCosto } from './costos.actions.js';
 import { catalogoCosto } from './costos.catalogo.jsx';
-import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
 import { useAuth } from '../auth/hooks/useAuth.js';
 
 export function CostosViajePage() {
@@ -26,7 +26,6 @@ export function CostosViajePage() {
     const {
         f,
         setF,
-        consulta,
         data,
         error,
         loading,
@@ -38,20 +37,31 @@ export function CostosViajePage() {
         setDialog,
         catalogos,
         rows,
-        totals,
-        fuelTotals,
         cambio,
         recargar
     } = useCostosOperativos();
     const puedeResolver =
         permisos.includes('gastos.crear') && permisos.includes('compras.crear');
-    const { disponibles, seleccionados, totalEstimado } = seleccionCostos(rows, seleccion);
     const modoSeleccion = puedeResolver && seleccionando;
-    const costosVisibles = modoSeleccion ? disponibles : rows;
-    const totalesVisibles = modoSeleccion
-        ? resumirCostos({ rows: disponibles }).totals
-        : totals;
+    const costosVisibles = modoSeleccion ? rows.filter(r => r.situacion === 'PENDIENTE_RESOLVER') : rows;
+    const state = useCatalogoFiltros(costosVisibles, gestionColumns, 'clave', [], {}, undefined, {
+        initialOrder: 'desc',
+        compare: (a, b) => a.fecha.localeCompare(b.fecha) || a.clave.localeCompare(b.clave, 'es', { numeric: true })
+    });
+    const { disponibles, seleccionados, totalEstimado } = seleccionCostos(state.visible, seleccion);
     const cancelarSeleccion = () => { setSeleccion([]); setSeleccionando(false); };
+    const reset = () => {
+        state.reset();
+        setF({ desde: hoy(), hasta: hoy(), situacion: '', concepto: '', id_vehiculo: '', id_chofer: '' });
+    };
+    const cambiarFiltro = (event) => { state.setPage(1); cambio(event); };
+    const cambiarBusqueda = (value) => { cancelarSeleccion(); state.setSearch(value); };
+    const MAX_COSTOS = MAX_COSTOS_RESOLUCION;
+    const pendientesPagina = state.pagination.rows.filter(r => r.situacion === 'PENDIENTE_RESOLVER');
+    const clavesPagina = pendientesPagina.map(r => r.clave);
+    const haySeleccionPagina = clavesPagina.some(k => seleccion.includes(k));
+    const seleccionarGrupo = (checked) =>
+        setSeleccion(actual => seleccionarClavesCostos(actual, clavesPagina, checked));
     const modal = useMemo(
         () =>
             dialog
@@ -61,34 +71,27 @@ export function CostosViajePage() {
     );
     const abrirResolver = (items) =>
         setDialog({ type: 'resolver', rows: items });
-    const fuel = (
-        <section className="costos-combustible-panel">
-            <h2>Estimado de viajes vs. combustible adquirido</h2>
-            <NotasDetalle texto="La diferencia incluye combustible que queda en el tanque o fue comprado en otro período, no mide por sí sola un exceso de consumo." />
-            <TablaInforme
-                columns={combustibleColumns}
-                rows={data?.combustible ?? []}
-                totals={fuelTotals}
-            />
-        </section>
-    );
     return (
         <section className="costos-operativos">
             <PageHeader
                 title="Costos operativos"
-                subtitle="Estimaciones, importes reales y seguimiento de pagos. Los viáticos son diarios por chofer y se distribuyen entre sus viajes."
+                subtitle="Gestión, resolución y seguimiento de los costos de operación."
             />
             <CostosFiltros
-                {...{ f, cambio, catalogos }}
+                {...{ f, catalogos, rows: costosVisibles, loading, error, recargar, reset }}
+                cambio={cambiarFiltro}
+                state={{ ...state, setSearch: cambiarBusqueda }}
+                disabled={Boolean(dialog)}
             />
-            {error && <p role="alert">{error}</p>}
+
             {rows.some(r => r.situacion === 'PENDIENTE_ESTIMACION') && (
-                <p role="status">Hay combustible pendiente de estimación. Los totales calculados son parciales; un importe pendiente no equivale a cero.</p>
+                <p role="status">Hay combustible pendiente de estimación. Un importe pendiente no equivale a cero.</p>
             )}
             {data?.pendientes_anteriores > 0 && (
                 <button
                     className="btn btn-outline"
                     onClick={() => {
+                        state.setPage(1);
                         const previo = {
                             ...f,
                             desde: '1900-01-01',
@@ -102,30 +105,76 @@ export function CostosViajePage() {
                 </button>
             )}
             {puedeResolver && (
-                <div className={`resumen-toolbar${seleccionando ? ' costos-seleccion' : ''}`}>
-                    {!seleccionando ? (
-                        <button type="button" className="btn btn-outline"
+                <div className={`resumen-toolbar${modoSeleccion ? ' costos-seleccion' : ''}`}>
+                    {!modoSeleccion ? (
+                        <button
+                            type="button"
+                            className="btn btn-outline"
                             disabled={loading || !!error || !disponibles.length}
-                            onClick={() => { setSeleccion([]); setSeleccionando(true); }}>
+                            onClick={() => {
+                                setSeleccion([]);
+                                state.setPage(1);
+                                setSeleccionando(true);
+                            }}
+                        >
                             Seleccionar costos
                         </button>
-                    ) : <>
-                        <span role="status" className="costos-seleccion__resumen">
-                            {seleccionados.length} seleccionados · Total estimado: {dinero(totalEstimado)}
-                        </span>
-                        <button type="button" className="btn btn-outline" disabled={loading || !!error || !disponibles.length}
-                            onClick={() => setSeleccion(seleccionados.length === disponibles.length ? [] : disponibles.map(r => r.clave))}>
-                            {seleccionados.length === disponibles.length && disponibles.length ? 'Deseleccionar todos' : 'Seleccionar todos los disponibles'}
-                        </button>
-                        <button type="button" className="btn btn-primary" disabled={!seleccionados.length || loading || !!error}
-                            onClick={() => abrirResolver(seleccionados)}>
-                            Resolver seleccionados ({seleccionados.length})
-                        </button>
-                        <button type="button" className="btn btn-outline" onClick={cancelarSeleccion}>Cancelar</button>
-                    </>}
+                    ) : (
+                        <>
+                            <span
+                                role="status"
+                                className="costos-seleccion__resumen"
+                            >
+                                {seleccionados.length} de {MAX_COSTOS} seleccionados
+                                {' · '}
+                                Total estimado: {dinero(totalEstimado)}
+                            </span>
+
+                            <button
+                                type="button"
+                                className="btn btn-outline"
+                                disabled={
+                                    loading ||
+                                    !!error ||
+                                    !pendientesPagina.length ||
+                                    seleccionados.length >= MAX_COSTOS ||
+                                    clavesPagina.every(k => seleccion.includes(k))
+                                }
+                                onClick={() => seleccionarGrupo(true)}
+                            >
+                                Seleccionar página (hasta 10)
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn btn-outline"
+                                disabled={loading || !!error || !haySeleccionPagina}
+                                onClick={() => seleccionarGrupo(false)}
+                            >
+                                Deseleccionar página
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={!seleccionados.length || loading || !!error}
+                                onClick={() => abrirResolver(seleccionados)}
+                            >
+                                Resolver seleccionados ({seleccionados.length})
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn btn-outline"
+                                onClick={cancelarSeleccion}
+                            >
+                                Cancelar
+                            </button>
+                        </>
+                    )}
                 </div>
             )}
-            <DataTable
+            <Listado
                 columns={[
                     ...(modoSeleccion
                         ? [
@@ -140,30 +189,19 @@ export function CostosViajePage() {
                                                 'Seleccionar ' + r.clave
                                             }
                                             type="checkbox"
-                                            disabled={loading || !!error}
+                                            disabled={loading || !!error || (!seleccion.includes(r.clave) && seleccion.length >= MAX_COSTOS)}
                                             checked={seleccion.includes(
                                                 r.clave
                                             )}
                                             onChange={(e) =>
-                                                setSeleccion(
-                                                    e.target.checked
-                                                        ? [
-                                                            ...seleccion,
-                                                            r.clave
-                                                        ]
-                                                        : seleccion.filter(
-                                                            (k) =>
-                                                                k !==
-                                                                r.clave
-                                                        )
-                                                )
+                                                setSeleccion(actual => seleccionarClavesCostos(actual, [r.clave], e.target.checked))
                                             }
                                         />
                                     ) : null
                             }
                         ]
                         : []),
-                    ...columns,
+                    ...gestionColumns,
                     {
                         key: 'actions',
                         label: 'Acciones',
@@ -187,28 +225,14 @@ export function CostosViajePage() {
                         )
                     }
                 ]}
-                data={costosVisibles}
-                totals={totalesVisibles}
+                data={state.pagination.rows}
+                pagination={<CatalogoPaginacion state={state} disabled={Boolean(dialog)} />}
+                error={error}
                 rowKey="clave"
                 loading={loading}
                 onRowClick={(r) => setDialog({ type: 'detail', id: r.clave })}
             />
 
-            {data && !loading && (
-                <>
-                    <NotasDetalle texto="Sin costo = $0. Pendiente de resolver = importe real todavía desconocido. Peajes y viáticos en $0 se establecen automáticamente sin costo." />
-                    {fuel}
-                    <CostosImpresion
-                        consulta={consulta}
-                        catalogos={catalogos}
-                        rows={rows}
-                        totals={totals}
-                        combustible={data.combustible ?? []}
-                        fuelTotals={fuelTotals}
-                        disabled={Boolean(error)}
-                    />
-                </>
-            )}
             {modal && (
                 <CatalogoModal
                     key={dialog.type + ':' + (dialog.id ?? 'batch')}

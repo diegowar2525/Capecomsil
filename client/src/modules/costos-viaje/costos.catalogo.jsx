@@ -18,6 +18,7 @@ const conceptosCosto = {
 const detailColumns = [
     ['fecha', 'Fecha'],
     ['concepto', 'Concepto'],
+    ['estado_viaje', 'Estado del viaje'],
     ['placa', 'Vehículo'],
     ['chofer', 'Chofer'],
     ['estimado', 'Estimado'],
