@@ -48,7 +48,7 @@ export function CatalogoConectado({ definition, controller }) {
     const allowed = (action, row) =>
         accionDisponible({ ...action, permission: permissionFor(action) }, row, permisos);
     const canEdit = registro && (!definition.canEdit || definition.canEdit(registro));
-    const filterState = useCatalogoFiltros(data, columns, rowKey, filters, definition.initialFilters, definition.transformFilterChange);
+    const filterState = useCatalogoFiltros(data, columns, rowKey, filters, definition.initialFilters, definition.transformFilterChange, definition.orderOptions);
     const [dialog, setDialog] = useState(() => {
         const request = definition.openOnLoad;
         const action = request && (request.action === 'create'
@@ -192,6 +192,7 @@ export function CatalogoConectado({ definition, controller }) {
                         toolbar={
                             <CatalogoFiltros
                                 title={page.title}
+                                orderKeyLabel={definition.orderOptions?.label}
                                 data={data}
                                 filters={filters}
                                 state={filterState}

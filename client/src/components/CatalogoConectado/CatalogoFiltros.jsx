@@ -30,7 +30,7 @@ function FilterField({ filter, data, state, id }) {
                     value={state.values[filter.name] ?? ''}
                     onChange={(event) => state.change(filter.name, event.target.value)}
                 >
-                    <option value="">Todos</option>
+                    <option value="">{filter.allLabel ?? 'Todos'}</option>
                     {opcionesFiltro(filter, data).map((option) => (
                         <option key={option.value} value={option.value}>
                             {option.label}
@@ -51,15 +51,16 @@ export function CatalogoFiltros({
     error,
     refreshDisabled,
     onRefresh,
-    showClearFilters = true
+    showClearFilters = true,
+    orderKeyLabel = 'ID'
 }) {
     const id = useId();
-    const primary = filters.filter((filter) => filter.name === 'estado');
-    const additional = filters.filter((filter) => filter.name !== 'estado');
+    const primary = filters.filter((filter) => filter.primary ?? filter.name === 'estado');
+    const additional = filters.filter((filter) => !(filter.primary ?? filter.name === 'estado'));
     const additionalCount = additional.filter(
         (filter) => state.values[filter.name] !== undefined && state.values[filter.name] !== ''
     ).length;
-    const orderLabel = `Orden actual: ID ${state.order === 'asc' ? 'ascendente' : 'descendente'}. Cambiar a ${state.order === 'asc' ? 'descendente' : 'ascendente'}`;
+    const orderLabel = `Orden actual: ${orderKeyLabel} ${state.order === 'asc' ? 'ascendente' : 'descendente'}. Cambiar a ${state.order === 'asc' ? 'descendente' : 'ascendente'}`;
     return (
         <div className="catalogo-filtros" role="group" aria-label={`Filtros de ${title}`}>
             <div className="catalogo-filtros-toolbar">

@@ -15,7 +15,7 @@ test('Paginación: filtra y ordena antes de cortar, ajusta página al eliminar y
     const page = paginarCatalogo(filtered, 2, 10);
     assert.equal(page.total, 27);
     assert.equal(page.totalPages, 3);
-    assert.deepEqual(page.rows.map((row) => row.id), [21, 23, 25, 27, 29, 31, 33, 35, 37, 39]);
+    assert.deepEqual(page.rows.map((row) => row.id), [33, 31, 29, 27, 25, 23, 21, 19, 17, 15]);
     assert.deepEqual([page.from, page.to], [11, 20]);
     const last = paginarCatalogo(rows.slice(0, 20), 6, 10);
     assert.equal(last.currentPage, 2);
@@ -33,22 +33,23 @@ test('Filtros avanzados: límites inclusivos, cero, valores nulos y presencia de
         { name: 'foto', field: 'imagen_url', operator: 'presence' }
     ];
     const run = (values) => filtrarOrdenarCatalogo(rows, { ...config, filters, values }).map((row) => row.id);
-    assert.deepEqual(run({ min: '0', max: '10.50' }), [1, 2]);
+    assert.deepEqual(run({ min: '0', max: '10.50' }), [2, 1]);
     assert.deepEqual(run({ max: '0' }), [1]);
     assert.deepEqual(run({ min: '11', max: '10' }), []);
-    assert.deepEqual(run({ foto: 'false' }), [1, 3]);
+    assert.deepEqual(run({ foto: 'false' }), [3, 1]);
     assert.deepEqual(run({ foto: 'true' }), [2]);
 });
 
-test('Catálogos: ID numérico ascendente por defecto, descendente opcional sin mutar los datos', () => {
-    assert.deepEqual(filtrarOrdenarCatalogo(data, config).map((row) => row.id), [1, 2, 10]);
+test('Catálogos: ID numérico descendente por defecto, ascendente opcional sin mutar los datos', () => {
+    assert.deepEqual(filtrarOrdenarCatalogo(data, config).map((row) => row.id), [10, 2, 1]);
+    assert.deepEqual(filtrarOrdenarCatalogo(data, { ...config, order: 'asc' }).map((row) => row.id), [1, 2, 10]);
     assert.deepEqual(filtrarOrdenarCatalogo(data, { ...config, order: 'desc' }).map((row) => row.id), [10, 2, 1]);
     assert.deepEqual(data.map((row) => row.id), [2, 10, 1]);
 });
 
 test('Filtros: combinación exacta de estado y marca, búsqueda sin acentos y conjunto vacío', () => {
     assert.deepEqual(filtrarOrdenarCatalogo(data, { ...config, values: { estado: 'false' }, search: 'DIESEL' }).map((row) => row.id), [2]);
-    assert.deepEqual(filtrarOrdenarCatalogo(data, { ...config, values: { estado: 'true', marca: 'A' } }).map((row) => row.id), [1, 10]);
+    assert.deepEqual(filtrarOrdenarCatalogo(data, { ...config, values: { estado: 'true', marca: 'A' } }).map((row) => row.id), [10, 1]);
     assert.deepEqual(filtrarOrdenarCatalogo(data, { ...config, values: { estado: 'false', marca: 'A' } }), []);
     assert.equal(filtrarOrdenarCatalogo(data, { ...config, values: { estado: '', marca: '' } }).length, 3);
 });
@@ -70,4 +71,10 @@ test('Todos los catálogos conectados declaran filtros de estado reutilizados', 
         } else assert.equal(filters[0], filtroEstado);
         assert.equal(new Set(filters.map((filter) => filter.name)).size, filters.length);
     }
+});
+
+test('Ordenamiento personalizado para claves de costos y fechas', () => {
+    const rows = [{clave:'PEAJE:10',fecha:'2026-01-01'}, {clave:'PEAJE:2',fecha:'2026-01-01'}, {clave:'VIATICO:1',fecha:'2026-02-01'}];
+    const compare = (a,b) => a.fecha.localeCompare(b.fecha) || a.clave.localeCompare(b.clave,'es',{numeric:true});
+    assert.deepEqual(filtrarOrdenarCatalogo(rows,{columns:[],rowKey:'clave',order:'desc',compare}).map(r=>r.clave), ['VIATICO:1','PEAJE:10','PEAJE:2']);
 });
