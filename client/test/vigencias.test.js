@@ -14,9 +14,9 @@ test('Vigencias: inicio incluido, fin excluido y futuro abierto, con microsegund
     assert.equal(estadoVigencia({ fecha_inicio: '2026-12-01' }, ahora), 'Sin información');
 });
 
-test('Presentación civil conserva hora y precisión independientemente de zona local', () => {
-    assert.equal(mostrarInstante('2026-12-01 00:00:00.000001'), '01/12/2026 00:00:00.000001');
-    assert.equal(mostrarInstante('2026-12-01T23:59:59'), '01/12/2026 23:59:59');
+test('Presentación civil muestra fecha y hora hasta minutos sin desplazar el día', () => {
+    assert.equal(mostrarInstante('2026-12-01 00:00:00.000001'), '01/12/2026 · 00:00');
+    assert.equal(mostrarInstante('2026-12-01T23:59:59'), '01/12/2026 · 23:59');
     const columns = columnasVigencia([{ key: 'estado' }, { key: 'fecha_inicio' }]);
     assert.equal(columns.find(c => c.key === 'vigente_hasta').renderDetail({ vigente_hasta: null }), 'Sin fecha de fin');
 });

@@ -29,7 +29,7 @@ test('Consulta y acciones conservan formularios, botones y fechas legibles', asy
             columns: [{ key: 'inicio', label: 'Inicio', type: 'datetime-local' }, { key: 'fecha', label: 'Fecha', type: 'date' }],
             registro: { inicio: '2026-01-01T00:00:00', fecha: '2026-12-01' }
         }));
-        assert.match(dates, /01\/01\/2026 00:00:00/);
+        assert.match(dates, /01\/01\/2026 · 00:00<\/dd>/);
         assert.match(dates, /01\/12\/2026/);
         assert.doesNotMatch(dates, /2026-01-01T/);
     } finally {
