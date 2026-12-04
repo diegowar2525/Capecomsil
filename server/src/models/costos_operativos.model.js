@@ -72,14 +72,16 @@ const anteriores = async (fecha,client=pool) => (await client.query(origenes+`SE
  WHERE fecha<$1::date AND situacion IN ('PENDIENTE_RESOLVER','PENDIENTE_PAGO')`,[fecha])).rows[0].cantidad;
 const combustible = async (f,client=pool) => (await client.query(`
  WITH estimado AS (
- SELECT v.id_vehiculo,sum(c.valor) estimado FROM viaje v JOIN costo_viaje c USING(id_viaje)
- WHERE (v.estado='REGISTRADO' OR v.conservar_costos) AND c.tipo_costo='COMBUSTIBLE' AND v.fecha_inicio BETWEEN $1::date AND $2::date GROUP BY v.id_vehiculo
+ SELECT v.id_vehiculo,sum(c.valor) estimado,count(*) FILTER (WHERE c.valor IS NULL)::int pendientes_estimacion
+ FROM viaje v LEFT JOIN costo_viaje c ON c.id_viaje=v.id_viaje AND c.tipo_costo='COMBUSTIBLE'
+ WHERE (v.estado='REGISTRADO' OR v.conservar_costos) AND v.fecha_inicio BETWEEN $1::date AND $2::date GROUP BY v.id_vehiculo
  ), real AS (
  SELECT id_vehiculo,sum(monto) adquirido FROM combustible_adquisicion WHERE estado='REGISTRADO'
  AND fecha BETWEEN $1::date AND $2::date GROUP BY id_vehiculo
  )
- SELECT v.id_vehiculo,v.placa,COALESCE(e.estimado,0) estimado,COALESCE(r.adquirido,0) adquirido,
- COALESCE(r.adquirido,0)-COALESCE(e.estimado,0) diferencia
+ SELECT v.id_vehiculo,v.placa,CASE WHEN e.id_vehiculo IS NULL THEN 0 ELSE e.estimado END estimado,
+ COALESCE(r.adquirido,0) adquirido,COALESCE(e.pendientes_estimacion,0) pendientes_estimacion,
+ CASE WHEN COALESCE(e.pendientes_estimacion,0)=0 THEN COALESCE(r.adquirido,0)-COALESCE(e.estimado,0) END diferencia
  FROM vehiculo v LEFT JOIN estimado e USING(id_vehiculo) LEFT JOIN real r USING(id_vehiculo)
  WHERE ($3::int IS NULL OR v.id_vehiculo=$3) AND (e.id_vehiculo IS NOT NULL OR r.id_vehiculo IS NOT NULL)
  ORDER BY v.placa`,[f.desde,f.hasta,f.id_vehiculo])).rows;

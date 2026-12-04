@@ -32,3 +32,11 @@ test('Sesión conserva permisos y rechaza respuestas incompletas', async () => {
         await assert.rejects(consultarSesion(), /sesión válida/);
     } finally { globalThis.fetch = original; }
 });
+
+test('Consulta de costos exige permisos de informes y gastos', () => {
+    const route = { path: '/consulta-costos-operativos' };
+    assert.equal(puedeVerRuta(route, []), false);
+    assert.equal(puedeVerRuta(route, ['informes.consultar']), false);
+    assert.equal(puedeVerRuta(route, ['gastos.consultar']), false);
+    assert.equal(puedeVerRuta(route, ['informes.consultar', 'gastos.consultar']), true);
+});

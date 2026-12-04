@@ -27,8 +27,7 @@ const groups = {
         'informes',
         'resumen',
         'dashboard',
-        'consulta-viajes',
-        'consulta-viaticos',
+        'consulta-costos-operativos',
         'consulta-combustible'
     ],
     liquidaciones: ['liquidaciones'],
@@ -46,5 +45,5 @@ export const routePermissions = Object.fromEntries(
     )
 );
 export const puedeVerRuta = (route, permisos) =>
-    !routePermissions[route.path] ||
-    permisos.includes(routePermissions[route.path]);
+    (route.path !== '/consulta-costos-operativos' || permisos.includes('gastos.consultar')) &&
+    (!routePermissions[route.path] || permisos.includes(routePermissions[route.path]));

@@ -1,0 +1,95 @@
+.consulta-costos-resumen {
+    margin-top: .75rem;
+}
+.consulta-costos-periodo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .75rem;
+    background: var(--report-month-bg);
+    border-bottom: 1px solid var(--report-border);
+    color: var(--report-text-secondary);
+}
+.consulta-costos-periodo strong {
+    color: var(--report-value);
+}
+.consulta-costos-resumen .resumen-kpis {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.consulta-costos-resumen .consulta-costos-tablas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.consulta-costos-resumen .consulta-costos-tablas > :first-child {
+    grid-column: auto;
+}
+.consulta-costos-resumen .consulta-costos-vehiculos {
+    grid-column: 1 / -1;
+}
+@media screen and (max-width: 1200px) {
+    .consulta-costos-resumen .resumen-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .consulta-costos-resumen .consulta-costos-tablas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media screen and (max-width: 540px) {
+    .consulta-costos-resumen .resumen-kpis {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+@media print {
+    .consulta-costos-resumen .resumen-mes-contenido {
+        padding: 0;
+    }
+    .consulta-costos-resumen .resumen-kpis {
+        break-inside: avoid;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .consulta-costos-resumen .consulta-costos-tablas {
+        gap: 2mm;
+    }
+    .consulta-costos-resumen .resumen-panel h2 {
+        padding: 1mm 1.5mm;
+        margin: 0;
+        break-after: avoid;
+    }
+    .consulta-costos-resumen .resumen-panel {
+        overflow: visible;
+    }
+    .consulta-costos-resumen .informe-tabla-scroll {
+        overflow: visible;
+    }
+    .consulta-costos-resumen .consulta-costos-tablas .informe-tabla {
+        font-size: 8pt;
+    }
+    .consulta-costos-resumen .consulta-costos-tablas .informe-tabla th,
+    .consulta-costos-resumen .consulta-costos-tablas .informe-tabla td {
+        padding: 1.2mm 1.5mm;
+    }
+}
+
+/* El resumen general imprime ocho indicadores; esta consulta solo tiene cinco. */
+@media print {
+    .informe-impresion .resumen-periodo-print.consulta-costos-resumen .resumen-kpis {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .informe-impresion .resumen-periodo-print.consulta-costos-resumen .resumen-panel h2 {
+        margin: 0;
+        padding: 1mm 1.5mm;
+    }
+}
+
+@media screen and (min-width: 1201px) {
+    .consulta-costos-resumen.consulta-costos-cuatro .resumen-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media print {
+    .informe-impresion .resumen-periodo-print.consulta-costos-cuatro .resumen-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

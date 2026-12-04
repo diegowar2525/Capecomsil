@@ -3,7 +3,8 @@ import { EmpresasPage } from '../modules/empresas/EmpresasPage.jsx';
 import { ProduccionPage } from '../modules/produccion/ProduccionPage.jsx';
 import { PerfilPage } from '../modules/perfil/PerfilPage.jsx';
 import { TarifasCapacidadPage } from '../modules/tarifas-capacidad/TarifasCapacidadPage.jsx';
-import { ConsultaViajesPage, ConsultaViaticosPage, ConsultaCombustiblePage } from '../modules/informes/ConsultasInformesPage.jsx';
+import { ConsultaCombustiblePage } from '../modules/informes/ConsultasInformesPage.jsx';
+import { ConsultaCostosOperativosPage } from '../modules/informes/ConsultaCostosOperativosPage.jsx';
 import { ResumenPage } from '../modules/resumen/ResumenPage.jsx';
 import { InventarioPage } from '../modules/inventario/InventarioPage.jsx';
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
@@ -75,8 +76,7 @@ export const routes = [
     { path: '/abastecimientos-combustible', label: 'Abastecimientos de combustible', section: 'Operaciones', Component: AbastecimientosPage },
     { path: '/remuneraciones-chofer', label: 'Remuneraciones de choferes', section: 'Consultas e informes', Component: RemuneracionesPage },
     { path: '/informes', label: 'Resumen', Component: ResumenPage },
-    { path: '/produccion', label: 'Producción por vehículos y terminales', section: 'Consultas e informes', Component: ProduccionPage },
-    { path: '/consulta-viajes', label: 'Consulta de viajes', section: 'Consultas e informes', Component: ConsultaViajesPage },
-    { path: '/consulta-viaticos', label: 'Consulta de viáticos', section: 'Consultas e informes', Component: ConsultaViaticosPage },
+    { path: '/produccion', label: 'Producción de viajes', section: 'Consultas e informes', Component: ProduccionPage },
+    { path: '/consulta-costos-operativos', label: 'Consulta de costos operativos', section: 'Consultas e informes', Component: ConsultaCostosOperativosPage },
     { path: '/consulta-combustible', label: 'Consumo de combustible', section: 'Consultas e informes', Component: ConsultaCombustiblePage },
 ];

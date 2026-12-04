@@ -26,11 +26,11 @@ const colores = {
     'Facturas pendientes': 'violeta', 'Empresas con deuda': 'azul'
 };
 
-export function Kpis({ items, estados = {} }) {
+export function Kpis({ items, estados = {}, configuracion = {} }) {
     return <div className="resumen-kpis">{items.map(([label, value, action]) => {
-        const Icon = iconos[label] ?? FileText;
+        const Icon = configuracion[label]?.icon ?? iconos[label] ?? FileText;
         const estado = estados[label];
-        const color = estado?.color === 'rojo' || label === 'Resultado del mes' ? estado?.color ?? colores[label] : colores[label];
+        const color = configuracion[label]?.color ?? (estado?.color === 'rojo' || label === 'Resultado del mes' ? estado?.color ?? colores[label] : colores[label]);
         const Tag = action?.href ? 'a' : action?.onClick ? 'button' : 'div';
         return <Tag className={`resumen-kpi${action ? ' resumen-kpi-atajo' : ''}${color ? ` resumen-kpi--${color}` : ''}`} key={label}
             {...(action?.href ? { href: action.href } : action?.onClick ? { type: 'button', onClick: action.onClick } : {})}
@@ -59,7 +59,7 @@ export function MensualContenido({ data, compact = false }) {
             'Pendiente por cobrar': Number(data.cobros_pendientes) > 0 ? { color: 'amarillo', texto: 'Pendiente de cobro' } : undefined,
             'Costos por resolver': Number(data.costos_por_resolver) > 0 ? { color: 'amarillo', texto: 'Requiere atención' } : undefined
         }} items={[
-            ['Ingresos por viajes', ingresoVisual(data.ingresos_viajes), link('/consulta-viajes', 'Consultar ingresos de los viajes del mes')], ['Costos y gastos', salidaVisual(data.total_costos), costs],
+            ['Ingresos por viajes', ingresoVisual(data.ingresos_viajes), link('/produccion', 'Consultar ingresos de los viajes del mes')], ['Costos y gastos', salidaVisual(data.total_costos), costs],
             ['Resultado del mes', importeVisual(data.resultado)], ['Total cobrado', ingresoVisual(data.cobros), link('/pagos', 'Ver cobros registrados en el mes')], ['Pendiente por cobrar', pendienteVisual(data.cobros_pendientes), link('/resumen', 'Ver saldo actual de las facturas emitidas en el mes', { vista: 'cuentas' })], ['Galones transportados', Number(data.galones ?? 0).toLocaleString('es-EC'), link('/produccion', 'Ver producción del mes')], ['Viajes', data.cantidad_viajes, link('/viajes', 'Ver viajes registrados con inicio en el mes')], ['Costos por resolver', data.costos_por_resolver ?? 0, link('/costos-viaje', 'Ver costos pendientes de resolver del mes', { situacion: 'PENDIENTE_RESOLVER' })]
         ]} />
         {data.costos_por_resolver > 0 && <NotasDetalle items={[<>{data.costos_por_resolver} costos por resolver · Estimado {dinero(data.estimado_por_resolver)}. No se descuentan hasta registrar su importe real.</>]} />}

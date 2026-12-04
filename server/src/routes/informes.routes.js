@@ -12,4 +12,23 @@ router.get("/resumen-economico", exigirPermiso("informes.consultar"), controller
 router.get("/viaticos", exigirPermiso("informes.consultar"), controller.getViaticos);
 router.get("/consumo-combustible", exigirPermiso("informes.consultar"), controller.getCombustible);
 
+router.get('/combustible-costos', exigirPermiso('informes.consultar'), async (req, res, next) => {
+    try {
+        const { fecha_desde, fecha_hasta, id_vehiculo } = require('../utils/validators/informe.validators').validateFiltros(req.query);
+        res.json(await require('../models/costos_operativos.model').combustible({
+            desde: fecha_desde, hasta: fecha_hasta, id_vehiculo
+        }));
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.get('/costos-operativos', exigirPermiso('informes.consultar'), exigirPermiso('gastos.consultar'), async (req, res, next) => {
+    try {
+        res.json(await require('../services/costos_operativos.service').listarConsulta(req.query));
+    } catch (error) {
+        next(error);
+    }
+});
+
 module.exports = router;

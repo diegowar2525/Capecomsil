@@ -1,14 +1,13 @@
-import '../../styles/modules/produccion.css';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { fields } from './produccion.fields.js';
 import { columns } from './produccion.columns.js';
 import { api } from './services/produccion.api.js';
 import { totales } from './domain/produccion.js';
-import { ProduccionResumen, ProduccionDesgloses } from './components/ProduccionResumen.jsx';
+import { ProduccionResumen } from './components/ProduccionResumen.jsx';
 const definition = {
     page: {
-        title: 'Producción por vehículos y terminales',
-        subtitle: 'Ingresos, galones y margen estimado por vehículo. Períodos de hasta 366 días.'
+        title: 'Producción de viajes',
+        subtitle: 'Producción, ingresos y costos estimados por vehículo y terminal. Períodos de hasta 366 días.'
     },
     rowKey: 'id_vehiculo',
     fields: [],
@@ -18,10 +17,9 @@ const definition = {
     showClearFilters: false,
     permissionResource: 'informes',
     api,
-    paginationAfterFooter: true,
+    showList: false,
     totals: totales,
-    Summary: ProduccionResumen,
-    Footer: ProduccionDesgloses
+    Summary: ProduccionResumen
 };
 export function ProduccionPage() {
     return <ConsultaCatalogo definition={definition} fields={fields} />;

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 
 const icons = {
-    '/produccion': ChartNoAxesCombined, '/resumen': ChartNoAxesCombined, '/consulta-viajes': Route, '/consulta-viaticos': Utensils, '/consulta-combustible': Gauge,
+    '/produccion': ChartNoAxesCombined, '/resumen': ChartNoAxesCombined, '/consulta-costos-operativos': Calculator, '/consulta-combustible': Gauge,
     '/empresas': Building2, '/ciudades': MapPin, '/provincias': MapPinned,
     '/vehiculos': Truck, '/choferes': ContactRound, '/gasolineras': Fuel,
     '/terminales': Warehouse, '/productos': Droplets, '/proveedores': Handshake,
