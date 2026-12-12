@@ -24,13 +24,16 @@ test('Distingue cero conocido, ausencia de registros, subtotal parcial e importe
     const r = consolidarCostos(rows);
     const peaje = r.conceptos.rows.find(x => x.concepto === 'Peajes');
     assert.deepEqual(peaje.importe_real, { valor: 0, parcial: true, desconocidos: 1 });
-    assert.equal(peaje.diferencia, null);
+    assert.equal(peaje.diferencia, -8);
+    assert.equal(peaje.diferenciaParcial, true);
     assert.equal(r.vehiculos.rows[0].PEAJE.parcial, true);
     assert.equal(r.vehiculos.rows[0].REPARACION.valor, 0);
-    assert.equal(r.conceptos.totals.diferencia, null);
+    assert.equal(r.conceptos.totals.diferencia, -8);
+    assert.equal(r.conceptos.totals.diferenciaParcial, true);
     const desconocido = consolidarCostos([rows[1]]);
     assert.equal(desconocido.vehiculos.rows[0].PEAJE.valor, null);
     assert.equal(desconocido.conceptos.totals.importe_real.valor, null);
+    assert.equal(desconocido.conceptos.totals.diferencia, null);
 });
 test('Conserva costos sin asociación y conceptos nuevos en total general', () => {
     const r = consolidarCostos([
@@ -51,7 +54,8 @@ test('Desglose específico: viáticos por chofer y peajes por vehículo sin dupl
     assert.equal(v.totals.registros, 2);
     assert.equal(v.totals.importe_real.valor, 12);
     assert.equal(v.totals.importe_real.parcial, true);
-    assert.equal(v.totals.diferencia, null);
+    assert.equal(v.totals.diferencia, 0);
+    assert.equal(v.totals.diferenciaParcial, true);
     assert.equal(v.totals.pendientes, 1);
     const p = desglosarConcepto(rows, 'PEAJE');
     assert.equal(p.porChofer, false);

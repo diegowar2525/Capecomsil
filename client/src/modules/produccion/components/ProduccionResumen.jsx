@@ -1,7 +1,7 @@
-import '../../../styles/modules/consulta-costos.css';
 import { Banknote, Receipt, Calculator, Truck, Droplets, CircleAlert, ClipboardList } from 'lucide-react';
-import { Kpis } from '../../resumen/components/ResumenContenido.jsx';
-import { InformeImpresion, TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { Kpis } from '../../../components/Kpis/Kpis.jsx';
+import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { ingresoVisual, salidaVisual, importeVisual } from '../../../domain/importeVisual.js';
 import { mostrarFecha } from '../../../domain/fechas.js';
@@ -50,9 +50,8 @@ export function ProduccionResumen({ data, params, options, loading, error }) {
                 '* indica costo parcial por estimaciones faltantes de combustible. El margen se omite mientras falten estimaciones.']),
         'El porcentaje de ingresos corresponde al conjunto consultado.'
     ];
-    const contenido = print => <section className={`consulta-costos-resumen consulta-costos-cuatro ${print ? 'resumen-periodo-print' : 'resumen-page resumen-panel'}`}>
-        {print ? <h2 className="resumen-mes-titulo">{criteria}</h2> : <header className="consulta-costos-periodo"><strong>{periodo}</strong><span>{criteria}</span></header>}
-        <div className="resumen-mes-contenido">
+    return (
+        <InformeConsulta title={title} periodo={periodo} criterios={criteria} className="consulta-costos-cuatro">
             <Kpis items={items} configuracion={configuracion} />
             <section className="resumen-panel"><h2>Producción por vehículo</h2><TablaInforme columns={mainColumns} rows={data} totals={totals} /></section>
             {!terminal && totals.anulados > 0 && <section className="resumen-panel"><h2>Costos conservados de viajes anulados</h2>
@@ -62,10 +61,6 @@ export function ProduccionResumen({ data, params, options, loading, error }) {
             <section className="resumen-panel"><h2>Ingresos por placa y terminal</h2><TablaInforme columns={matrixColumns} rows={cruce.rows} totals={matrixTotals} /></section>
             <section className="resumen-panel"><h2>Gasolineras atendidas</h2><TablaInforme columns={[{ key: 'placa', label: 'Placa' }, { key: 'gasolineras', label: 'Gasolineras' }]} rows={data.filter(r => r.entregas > 0)} /></section>
             <NotasDetalle items={notas} />
-        </div>
-    </section>;
-    return <>
-        <InformeImpresion title={title} subtitle={periodo} inlineHeading orientation="landscape" generatedAt={new Date().toLocaleString('sv-SE', { timeZone: 'America/Guayaquil' })}>{contenido(true)}</InformeImpresion>
-        {contenido(false)}
-    </>;
+        </InformeConsulta>
+    );
 }

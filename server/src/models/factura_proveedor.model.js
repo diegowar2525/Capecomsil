@@ -17,7 +17,11 @@ const camposPago = `(f.importe_pagado_previo+pagos.total_pagado)::text AS total_
 
 const findAll = async (client = pool) => {
     const result = await client.query(
-        `SELECT f.*, pr.nombre AS nombre_proveedor, ${camposPago} FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor ${resumenPagos} ORDER BY f.id_factura_proveedor DESC`
+        `SELECT f.*, m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo,
+            pr.nombre AS nombre_proveedor, ${camposPago}
+        FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor
+        LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
+        ${resumenPagos} ORDER BY f.id_factura_proveedor DESC`
     );
 
     return result.rows;
@@ -26,7 +30,8 @@ const findAll = async (client = pool) => {
 const findById = async (id, client = pool) => {
     const result = await client.query(
         `
-        SELECT f.*, pr.nombre AS nombre_proveedor, ${camposPago}, COALESCE((
+        SELECT f.*, m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo,
+            pr.nombre AS nombre_proveedor, ${camposPago}, COALESCE((
             SELECT jsonb_agg(to_jsonb(d) || jsonb_build_object(
                 'cantidad', d.cantidad::text, 'precio_unitario', d.precio_unitario::text,
                 'descuento', d.descuento::text, 'subtotal', d.subtotal::text,
@@ -36,7 +41,9 @@ const findById = async (id, client = pool) => {
                 ORDER BY d.id_detalle_factura_proveedor)
             FROM detalle_factura_proveedor d WHERE d.id_factura_proveedor = f.id_factura_proveedor
         ), '[]'::jsonb) AS detalles
-        FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor ${resumenPagos} WHERE f.id_factura_proveedor = $1
+        FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor
+        LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
+        ${resumenPagos} WHERE f.id_factura_proveedor = $1
     `,
         [id]
     );

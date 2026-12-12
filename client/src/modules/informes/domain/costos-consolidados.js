@@ -1,3 +1,5 @@
+import { diferenciaCostos } from './diferencia-costos.js';
+
 // Los importes se acumulan en centavos. Un importe ausente nunca se convierte en cero.
 export const conceptosCosto = {
     COMBUSTIBLE: 'Combustible',
@@ -35,8 +37,7 @@ function resumir(rows) {
         registros: rows.length,
         estimado: importe(estimado),
         importe_real: importe(real),
-        diferencia: estimado.desconocidos || real.desconocidos
-            ? null : (real.centavos - estimado.centavos) / 100,
+        ...diferenciaCostos(rows, 'importe_real'),
         incompletos: rows.filter(r => r.estimado == null || r.importe_real == null).length
     };
 }

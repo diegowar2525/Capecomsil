@@ -22,7 +22,6 @@ export function useResumen(view, desde, hasta) {
                 meses.push(...await Promise.all(periodo.slice(i, i + 3).map(async mes =>
                     ({
                         ...await resumenApi.mensual(mes, abort.signal),
-                        cobros_pendientes: (await resumenApi.cuentas(abort.signal, mes, mes)).total_pendiente,
                         mes
                     }))));
             }

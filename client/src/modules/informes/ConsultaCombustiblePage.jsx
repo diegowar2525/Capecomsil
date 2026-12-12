@@ -1,9 +1,9 @@
-import '../../styles/modules/consulta-costos.css';
 import { Calculator, Receipt, Droplets, Gauge, CircleAlert } from 'lucide-react';
-import { Kpis } from '../resumen/components/ResumenContenido.jsx';
+import { Kpis } from '../../components/Kpis/Kpis.jsx';
 import { dinero } from '../resumen/domain/resumen.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
-import { InformeImpresion, TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
+import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
 import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
 import { mostrarFecha } from '../../domain/fechas.js';
 import { excesoVisual } from '../../domain/importeVisual.js';
@@ -34,9 +34,8 @@ function Resumen({ params, options, data, loading, error }) {
     const m = medicion.totals, c = costos.totals;
     const periodo = `Del ${mostrarFecha(params.fecha_desde)} al ${mostrarFecha(params.fecha_hasta)}`;
     const criterios = params.id_vehiculo ? 'Vehículo: ' + (options?.id_vehiculo?.find(r => String(r.value) === String(params.id_vehiculo))?.label ?? params.id_vehiculo) : 'Todos los vehículos';
-    const contenido = print => <section className={`consulta-costos-resumen ${print ? 'resumen-periodo-print' : 'resumen-page resumen-panel'}`}>
-        {print ? <h2 className="resumen-mes-titulo">{criterios}</h2> : <header className="consulta-costos-periodo"><strong>{periodo}</strong><span>{criterios}</span></header>}
-        <div className="resumen-mes-contenido">
+    return (
+        <InformeConsulta title={title} periodo={periodo} criterios={criterios}>
             <Kpis configuracion={{
                 'Estimado de viajes': { icon: Calculator, color: 'violeta' },
                 'Combustible adquirido': { icon: Receipt, color: 'naranja' },
@@ -66,14 +65,8 @@ function Resumen({ params, options, data, loading, error }) {
                 'Las tasas son ponderadas por kilómetros, no promedios de tasas individuales.',
                 'Real comparable y referencia usan únicamente intervalos comparables con estimaciones de viajes suficientes y sin viajes en fechas límite ambiguas.'
             ]} />
-        </div>
-    </section>;
-    return <>
-        <InformeImpresion title={title} subtitle={periodo} orientation="landscape" inlineHeading generatedAt={new Date().toLocaleString('sv-SE', { timeZone: 'America/Guayaquil' })}>
-            {contenido(true)}
-        </InformeImpresion>
-        {contenido(false)}
-    </>;
+        </InformeConsulta>
+    );
 }
 const fields = actions.find(r => r.id === 'consumo-combustible').fields;
 const definition = {

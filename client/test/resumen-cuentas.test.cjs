@@ -25,7 +25,29 @@ const assert = require('node:assert/strict');
         assert.ok(html.includes('Pagado antes del período migrado'));
         assert.ok(!html.includes('Liquidaciones por gasolinera'));
 
-        const { mesesPeriodo, totalesPeriodo } = await server.ssrLoadModule('/src/modules/resumen/domain/resumen.js');
+        const { filtrarCuentas, mesesPeriodo, totalesPeriodo } = await server.ssrLoadModule('/src/modules/resumen/domain/resumen.js');
+        const conPagadas = { ...data, clientes: [data.clientes[0], {
+            id_empresa: 2, empresa: 'PLUMAROL', facturas: [
+                { id_factura: 244, numero_factura: '244', valor_neto: '25.50', cobrado: '25.50', saldo: '0.00' },
+                { id_factura: 245, numero_factura: '245', valor_neto: '40.00', cobrado: '5.00', saldo: '35.00', vencida: true }
+            ]
+        }], saldos_a_favor: [{ id_empresa: 2, empresa: 'PLUMAROL', importe: '5.00' }] };
+        const pagadas = filtrarCuentas(conPagadas, '2', 'pagada');
+        assert.equal(pagadas.total_abonado, 25.5);
+        assert.equal(pagadas.total_pendiente, 0);
+        assert.equal(pagadas.cantidad_facturas, 0);
+        assert.equal(pagadas.cantidad_facturas_periodo, 1);
+        assert.equal(pagadas.saldos_a_favor.length, 1);
+        const vencidas = filtrarCuentas(conPagadas, '2', 'vencida');
+        assert.equal(vencidas.total_vencido, 35);
+        assert.deepEqual(vencidas.saldos_a_favor, []);
+        assert.equal(filtrarCuentas(conPagadas, '', 'pendiente').cantidad_facturas, 2);
+        for (const print of [false, true]) {
+            const filtrado = renderToStaticMarkup(React.createElement(CuentasContenido, { data: pagadas, print }));
+            assert.match(filtrado, /PLUMAROL/);
+            assert.match(filtrado, />244</);
+            assert.doesNotMatch(filtrado, /MAXFUEL|>245</);
+        }
         assert.deepEqual(mesesPeriodo('2025-12', '2026-02'), ['2025-12', '2026-01', '2026-02']);
         assert.throws(() => mesesPeriodo('2026-02', '2026-01'));
         assert.throws(() => mesesPeriodo('', '2026-01'));

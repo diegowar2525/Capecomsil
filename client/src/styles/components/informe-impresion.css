@@ -19,12 +19,6 @@
     .informe-impresion:has(.consulta-impresion) .informe-pie { margin-top: 3mm; padding-top: 2mm; }
 }
 
-.informe-print-button {
-    display: inline-flex;
-    align-items: center;
-    gap: .55rem;
-}
-
 .informe-tabla-scroll {
     overflow-x: auto;
     max-width: 100%;

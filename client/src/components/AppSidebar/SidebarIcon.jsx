@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 
 const icons = {
+    '/dashboard': ChartNoAxesCombined, '/resumen-periodo': FileText, '/cuentas-por-cobrar': Wallet,
     '/produccion': ChartNoAxesCombined, '/resumen': ChartNoAxesCombined, '/consulta-costos-operativos': Calculator, '/consulta-combustible': Gauge,
     '/empresas': Building2, '/ciudades': MapPin, '/provincias': MapPinned,
     '/vehiculos': Truck, '/choferes': ContactRound, '/gasolineras': Fuel,
@@ -16,6 +17,7 @@ const icons = {
     '/mantenimiento': Wrench, '/planes-mantenimiento': CalendarCheck,
     '/abastecimientos-combustible': Fuel, '/facturacion': Receipt, '/pagos': Wallet,
     '/facturas-proveedores': FileText, '/pagos-proveedores': CreditCard,
+    '/prestamos-mechita': Wallet,
     '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
     '/tarifas': Calculator, '/tarifas-capacidad': Gauge,
     '/configuraciones-viatico': Utensils, '/configuraciones-remuneracion': CircleDollarSign,

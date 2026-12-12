@@ -1,3 +1,5 @@
+import { diferenciaCostos } from './diferencia-costos.js';
+
 // Una fila por chofer; las fechas se cuentan como días por chofer, no días del calendario global.
 function importe(rows, key) {
     let centavos = 0, desconocidos = 0;
@@ -20,7 +22,7 @@ export function consolidarCostosChofer(tipo, rows) {
         const estimado = importe(registros, 'estimado');
         const real = importe(registros, 'gasto_real_registrado');
         return { dias, estimado, real,
-            diferencia: estimado.desconocidos || real.desconocidos ? null : Math.round((real.valor - estimado.valor) * 100) / 100,
+            ...diferenciaCostos(registros, 'gasto_real_registrado'),
             pendientes: real.desconocidos };
     };
     const grupos = new Map();

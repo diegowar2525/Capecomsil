@@ -5,7 +5,8 @@ import { PerfilPage } from '../modules/perfil/PerfilPage.jsx';
 import { TarifasCapacidadPage } from '../modules/tarifas-capacidad/TarifasCapacidadPage.jsx';
 import { ConsultaCombustiblePage } from '../modules/informes/ConsultasInformesPage.jsx';
 import { ConsultaCostosOperativosPage } from '../modules/informes/ConsultaCostosOperativosPage.jsx';
-import { ResumenPage } from '../modules/resumen/ResumenPage.jsx';
+import { CuentasPorCobrarPage, ResumenPage, ResumenPeriodoPage } from '../modules/resumen/ResumenPage.jsx';
+import { DashboardPage } from '../modules/resumen/DashboardPage.jsx';
 import { InventarioPage } from '../modules/inventario/InventarioPage.jsx';
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
 import { PlanesMantenimientoPage } from '../modules/planes-mantenimiento/PlanesMantenimientoPage.jsx';
@@ -13,7 +14,6 @@ import { FeriadosPage } from '../modules/feriados/FeriadosPage.jsx';
 import { ConfiguracionesPeajePage } from '../modules/configuraciones-peaje-trayecto/ConfiguracionesPeajePage.jsx';
 import { ConfiguracionesCombustiblePage } from '../modules/configuraciones-combustible/ConfiguracionesCombustiblePage.jsx';
 import { ConfiguracionesRemuneracionPage } from '../modules/configuraciones-remuneracion/ConfiguracionesRemuneracionPage.jsx';
-import { ConfiguracionesViaticoPage } from '../modules/configuraciones-viatico/ConfiguracionesViaticoPage.jsx';
 import { ProductosInventarioPage } from '../modules/productos-inventario/ProductosInventarioPage.jsx';
 import { CategoriasProductoPage } from '../modules/categorias-producto/CategoriasProductoPage.jsx';
 import { TrayectosPage } from '../modules/trayectos/TrayectosPage.jsx';
@@ -44,7 +44,9 @@ export const routes = [
     { path: '/terminales', label: "Terminales de Carga", section: "Catálogos", Component: TerminalesPage },
     { path: '/perfil', label: 'Mi perfil', Component: PerfilPage },
     { path: '/resumen', label: 'Resumen', Component: ResumenPage },
-    { path: '/dashboard', label: 'Resumen', Component: ResumenPage },
+    { path: '/dashboard', label: 'Panel de inicio', Component: DashboardPage },
+    { path: '/resumen-periodo', label: 'Resumen por período', section: 'Consultas e informes', Component: ResumenPeriodoPage },
+    { path: '/cuentas-por-cobrar', label: 'Cuentas por cobrar', section: 'Consultas e informes', Component: CuentasPorCobrarPage },
     { path: '/viajes', label: "Viajes", section: "Operaciones", Component: Viajes },
     { path: '/control-combustible', label: 'Vehículos / Tanqueros', Component: VehiculosPage },
     { path: '/costos-viaje', label: "Costos operativos", section: "Operaciones", Component: CostosViajePage },
@@ -53,6 +55,7 @@ export const routes = [
     { path: '/facturacion', label: "Facturación Clientes", section: "Finanzas y Facturación", Component: FacturacionPage },
     { path: '/pagos', label: "Cobros a clientes", section: "Finanzas y Facturación", Component: PagosPage },
     { path: '/facturas-proveedores', label: "Facturas Proveedores", section: "Finanzas y Facturación", Component: FacturasProveedoresPage },
+    { path: '/prestamos-mechita', label: 'Préstamos a Mechita', section: 'Finanzas y Facturación', Component: PrestamosMechitaPage },
     { path: '/pagos-proveedores', label: "Pagos Proveedores", section: "Finanzas y Facturación", Component: PagosProveedoresPage },
     { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
     { path: '/vehiculos', label: "Vehículos / Tanqueros", section: "Catálogos", Component: VehiculosPage },
@@ -61,16 +64,16 @@ export const routes = [
     { path: '/proveedores', label: "Proveedores", section: "Catálogos", Component: ProveedoresPage },
     { path: '/tarifas', label: 'Tarifas por gasolinera y terminal de carga', section: 'Configuración', Component: TarifasPage },
     { path: '/tarifas-capacidad', label: 'Tarifas por capacidad', section: 'Configuración', Component: TarifasCapacidadPage },
-    { path: '/trayectos', label: 'Peajes y trayectos', section: 'Configuración', Component: TrayectosPage },
+    { path: '/trayectos', label: 'Trayectos, peajes y viáticos', section: 'Configuración', Component: TrayectosPage },
     { path: '/provincias', label: 'Provincias', section: 'Catálogos', Component: ProvinciasPage },
     { path: '/ciudades', label: 'Ciudades', section: 'Catálogos', Component: CiudadesPage },
     { path: '/inventario', label: 'Inventario', section: 'Inventario', Component: InventarioPage },
     { path: '/productos-inventario', label: 'Productos de inventario', section: 'Inventario', Component: ProductosInventarioPage },
     { path: '/categorias-producto', label: 'Categorías de productos', section: 'Inventario', Component: CategoriasProductoPage },
-    { path: '/configuraciones-viatico', label: 'Viáticos', section: 'Configuración', Component: ConfiguracionesViaticoPage },
+    { path: '/configuraciones-viatico', label: 'Historial de peajes y viáticos', Component: ConfiguracionesPeajePage },
     { path: '/configuraciones-remuneracion', label: 'Configuración de remuneración', section: 'Configuración', Component: ConfiguracionesRemuneracionPage },
     { path: '/configuraciones-combustible', label: 'Configuración de combustible', section: 'Configuración', Component: ConfiguracionesCombustiblePage },
-    { path: '/configuraciones-peaje-trayecto', label: 'Historial de peajes', section: 'Consultas e informes', Component: ConfiguracionesPeajePage },
+    { path: '/configuraciones-peaje-trayecto', label: 'Historial de peajes y viáticos', section: 'Consultas e informes', Component: ConfiguracionesPeajePage },
     { path: '/feriados', label: 'Feriados', section: 'Configuración', Component: FeriadosPage },
     { path: '/planes-mantenimiento', label: 'Planes de mantenimiento', section: 'Operaciones', Component: PlanesMantenimientoPage },
     { path: '/abastecimientos-combustible', label: 'Abastecimientos de combustible', section: 'Operaciones', Component: AbastecimientosPage },
@@ -80,3 +83,4 @@ export const routes = [
     { path: '/consulta-costos-operativos', label: 'Consulta de costos operativos', section: 'Consultas e informes', Component: ConsultaCostosOperativosPage },
     { path: '/consulta-combustible', label: 'Consumo de combustible', section: 'Consultas e informes', Component: ConsultaCombustiblePage },
 ];
+import { PrestamosMechitaPage } from '../modules/facturas-proveedores/PrestamosMechitaPage.jsx';

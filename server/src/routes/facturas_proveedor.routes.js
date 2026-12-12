@@ -7,7 +7,8 @@ const {
     getRecepciones,
     getPendientesRecepcion,
     getFacturaProveedorById,
-    createFacturaProveedor
+    createFacturaProveedor,
+    createPrestamoMechita
 } = require("../controllers/facturas_proveedor.controller");
 
 const router = express.Router();
@@ -17,6 +18,7 @@ router.get("/:id", exigirPermiso("compras.consultar"), getFacturaProveedorById);
 router.get("/:id/recepciones", exigirPermiso("recepciones.consultar"), getRecepciones);
 router.get("/:id/pendientes-recepcion", exigirPermiso("recepciones.consultar"), getPendientesRecepcion);
 router.post("/", exigirPermiso("compras.crear"), createFacturaProveedor);
+router.post("/prestamos-mechita", exigirPermiso("compras.crear"), createPrestamoMechita);
 router.post("/:id/anular", exigirPermiso("compras.anular"), anularFacturaProveedor);
 
 module.exports = router;

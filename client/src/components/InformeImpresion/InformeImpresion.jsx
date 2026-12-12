@@ -52,8 +52,8 @@ export function InformeImpresion({ title, subtitle, generatedAt, children, disab
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [autoPrint, disabled]);
     return <>
-        {(!autoPrint || error) && <button type="button" className="btn btn-outline informe-print-button" disabled={disabled || printing} onClick={() => print()}>
-            <Printer size={18} aria-hidden="true" />{printing ? 'Preparando…' : 'Imprimir / PDF'}
+        {(!autoPrint || error) && <button type="button" className="btn-icon btn-icon-print informe-print-button" title="Imprimir / PDF" aria-label="Imprimir / PDF" aria-busy={printing} disabled={disabled || printing} onClick={() => print()}>
+            <Printer size={18} aria-hidden="true" />
         </button>}
         {error && <p role="alert">{error}</p>}
         {!disabled && createPortal(<article className={`informe-impresion${orientation === 'landscape' ? ' informe-impresion-horizontal' : ''}`} aria-hidden="true">

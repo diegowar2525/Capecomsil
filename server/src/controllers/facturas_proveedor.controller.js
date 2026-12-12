@@ -27,6 +27,14 @@ const createFacturaProveedor = async (req, res, next) => {
     }
 };
 
+const createPrestamoMechita = async (req, res, next) => {
+    try {
+        return res.status(201).json(await facturasProveedorService.createFacturaProveedor(req.body, true));
+    } catch (error) {
+        next(error);
+    }
+};
+
 const getRecepciones = async (req, res, next) => {
     try {
         const resultado = await facturasProveedorService.getRecepciones(req.params.id);
@@ -63,5 +71,6 @@ module.exports = {
     getPendientesRecepcion,
     getFacturasProveedor,
     getFacturaProveedorById,
-    createFacturaProveedor
+    createFacturaProveedor,
+    createPrestamoMechita
 };

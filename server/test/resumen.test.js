@@ -78,8 +78,18 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         `);
         await client.query(`
             ALTER TABLE factura ADD COLUMN historico boolean DEFAULT false, ADD COLUMN importe_pagado_previo numeric DEFAULT 0,
-                ADD COLUMN archivo_origen text, ADD COLUMN hoja_origen text, ADD COLUMN fila_origen int;
-            ALTER TABLE pago ADD COLUMN numero_comprobante text;
+                ADD COLUMN archivo_origen text, ADD COLUMN hoja_origen text, ADD COLUMN fila_origen int,
+                ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp;
+            UPDATE factura SET estado='REGISTRADA' WHERE estado='PENDIENTE';
+            ALTER TABLE pago ADD COLUMN id_pago serial, ADD COLUMN numero_comprobante text, ADD COLUMN fecha_anulacion timestamp;
+            CREATE TEMP TABLE saldo_favor_cliente_historico(id_pago int,monto numeric);
+            ALTER TABLE factura_proveedor ADD COLUMN fecha_emision date DEFAULT '2026-10-01', ADD COLUMN total numeric DEFAULT 100,
+                ADD COLUMN importe_pagado_previo numeric DEFAULT 0, ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp;
+            CREATE TEMP TABLE prestamo_mechita(id_factura_proveedor int PRIMARY KEY,tipo_prestamo_mechita text,mes_sueldos date);
+            INSERT INTO prestamo_mechita VALUES (1,'SUELDOS','2026-10-01'),(2,'OTROS',NULL);
+            ALTER TABLE pago_proveedor ADD COLUMN fecha_anulacion timestamp;
+            CREATE TEMP TABLE chofer_periodos_trabajo AS SELECT id_chofer,fecha_inicio_trabajo fecha_inicio,fecha_fin_trabajo fecha_fin
+                FROM chofer WHERE fecha_inicio_trabajo IS NOT NULL;
             ALTER TABLE liquidacion ADD COLUMN periodo_inicio date, ADD COLUMN periodo_fin date, ADD COLUMN total_liquidacion numeric;
             CREATE TEMP TABLE factura_liquidacion(id_factura int,id_liquidacion int);
         `);
@@ -94,9 +104,12 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(Number(data.galones),30);
         assert.equal(data.produccion[0].viajes,2);
         assert.equal(data.produccion[0].entregas,3);
-        assert.equal(Number(data.proveedores[0].importe),50);
-        assert.equal(data.total_costos, '270.00');
-        assert.equal(data.resultado, '1430.00');
+        assert.deepEqual(data.proveedores.map(({ proveedor, importe }) => [proveedor, Number(importe)]),
+            [['Mechita · Sueldos', 30], ['Mechita · Otros préstamos', 20]]);
+        assert.equal(Number(data.sueldos_estimados), 60);
+        assert.equal(Number(data.sueldos_pagados), 30);
+        assert.equal(data.total_costos, '240.00');
+        assert.equal(data.resultado, '1460.00');
         assert.equal(data.cobros, '100.00');
         assert.equal(data.gastos_pagados, '110.00');
         assert.equal(data.desembolsos, '160.00'); // 30 reflejado en gasto y pago se cuenta una sola vez.
@@ -111,6 +124,13 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(cuentas.clientes[0].facturas[1].vencida, false);
         const octubre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-10' }));
         assert.equal(octubre.total_pendiente, '800.00'); // Incluye los abonos de noviembre.
+        await client.query("UPDATE factura_proveedor SET importe_pagado_previo=40,fecha_corte='2026-11-15' WHERE id_factura_proveedor=1");
+        const cierre = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
+        assert.equal(Number(cierre.cobros_pendientes), 1000); // Excluye el cobro de noviembre.
+        assert.equal(Number(cierre.proveedores_total_cierre), 200);
+        assert.equal(Number(cierre.proveedores_pagado_cierre), 50);
+        assert.equal(Number(cierre.proveedores_pendiente_cierre), 110);
+        assert.equal(Number(cierre.proveedores_inciertos), 40);
         const rango = await model.cuentasPorCobrar(client, validateCuentas({ desde: '2026-10', hasta: '2026-11' }));
         assert.equal(rango.total_pendiente, '800.00');
         const noviembre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-11' }));

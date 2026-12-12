@@ -52,7 +52,7 @@ export function Sidebar({
     isMobile
 }) {
     const { permisos } = useAuth();
-    const resumenActivo = ['/resumen', '/dashboard', '/informes'].includes(activePath);
+    const resumenActivo = activePath === '/dashboard';
     return (
         <aside
             id="app-sidebar"
@@ -64,7 +64,7 @@ export function Sidebar({
             inert={isMobile && !isOpen}
         >
             <div className="sidebar-brand">
-                <a className="sidebar-brand-title" href="#/resumen" onClick={onClose}
+                <a className="sidebar-brand-title" href="#/dashboard" onClick={onClose}
                     aria-label="Capecomsil S.A — Ir al resumen"
                     aria-current={resumenActivo ? 'page' : undefined}>
                     Capecomsil S.A
@@ -83,9 +83,9 @@ export function Sidebar({
             <SidebarPerfil activePath={activePath} onClose={onClose} />
 
             <nav className="sidebar-nav">
-                {permisos.includes('informes.consultar') && <a href="#/resumen" onClick={onClose}
+                {permisos.includes('informes.consultar') && <a href="#/dashboard" onClick={onClose}
                     className={`sidebar-link ${resumenActivo ? 'active' : ''}`} aria-current={resumenActivo ? 'page' : undefined}>
-                    <SidebarIcon path="/resumen" /><span className="sidebar-link-label">Resumen</span>
+                    <SidebarIcon path="/dashboard" /><span className="sidebar-link-label">Panel de inicio</span>
                 </a>}
                 {groups.map((group) => (
                     <SidebarGroup

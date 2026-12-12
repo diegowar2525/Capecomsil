@@ -11,10 +11,10 @@ export function useRouteHash() {
 
 const getLocation = () => {
     const path = window.location.hash.slice(1).split('?')[0].replace(/\/+$/, '');
-    return path || '/resumen';
+    return path || '/dashboard';
 };
 
 // Rutas hash: funcionan al recargar incluso en hosting estático sin reescrituras.
 export function useLocation() {
-    return useSyncExternalStore(subscribe, getLocation, () => '/resumen');
+    return useSyncExternalStore(subscribe, getLocation, () => '/dashboard');
 }

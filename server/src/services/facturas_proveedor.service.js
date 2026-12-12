@@ -6,7 +6,8 @@ const productoModel = require("../models/producto.model");
 const pool = require("../config/database");
 const facturaProveedorModel = require("../models/factura_proveedor.model");
 const { validateData } = require("../utils/validators/factura_proveedor.validators");
-const { validateId } = require("../utils/validators/common.validators");
+const { validateId, validateOptionalText, validateDecimal } = require("../utils/validators/common.validators");
+const { validateMes } = require("../utils/validators/resumen.validators");
 const { validateMotivo } = require("../utils/validators/anulacion.validators");
 const { createHttpError } = require("../utils/errors/http.error");
 
@@ -92,11 +93,13 @@ const createFacturaEnTransaccion = async (client, data) => {
     };
 };
 
-const createFacturaProveedor = async (data) => {
+const createFacturaProveedor = async (data, prestamoMechita = false) => {
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
-        const resultado = await createFacturaEnTransaccion(client, data);
+        const resultado = prestamoMechita
+            ? await createPrestamoMechitaEnTransaccion(client, data)
+            : await createFacturaEnTransaccion(client, data);
         await client.query("COMMIT");
         return resultado;
     } catch (error) {
@@ -109,6 +112,34 @@ const createFacturaProveedor = async (data) => {
         client.release();
     }
 };
+
+async function createPrestamoMechitaEnTransaccion(client, data) {
+    const tipo = data?.tipo_prestamo_mechita;
+    if (!['SUELDOS', 'OTROS'].includes(tipo)) throw createHttpError('Selecciona el destino del préstamo', 400);
+    const motivo = validateOptionalText(data.motivo, 'motivo', 200);
+    if (!motivo) throw createHttpError('Ingresa el motivo del préstamo', 400);
+    const importe = validateDecimal(data.importe, 'importe', 10, 2);
+    if (Number(importe) <= 0) throw createHttpError('El importe debe ser positivo', 400);
+    const mes = tipo === 'SUELDOS' ? validateMes({ mes: data.mes_sueldos }).fecha_desde : null;
+    const { rows } = await client.query("SELECT id_proveedor FROM proveedor WHERE upper(btrim(nombre))='MECHITA'");
+    if (rows.length !== 1) throw createHttpError('Debe existir un único proveedor llamado Mechita', 409);
+
+    const factura = await createFacturaEnTransaccion(client, {
+        id_proveedor: rows[0].id_proveedor,
+        numero_factura: data.numero_factura,
+        fecha_emision: data.fecha_emision,
+        fecha_vencimiento: data.fecha_vencimiento,
+        detalles: [{
+            tipo_concepto: 'SERVICIO', descripcion: motivo, cantidad: 1,
+            precio_unitario: importe, descuento: 0, porcentaje_impuesto: 0
+        }]
+    });
+    const { rows: [clasificacion] } = await client.query(`
+        INSERT INTO prestamo_mechita (id_factura_proveedor,tipo_prestamo_mechita,mes_sueldos,respaldo_prestamo)
+        VALUES ($1,$2,$3,$4) RETURNING tipo_prestamo_mechita, mes_sueldos, respaldo_prestamo
+    `, [factura.id_factura_proveedor, tipo, mes, motivo]);
+    return { ...factura, ...clasificacion };
+}
 const getRecepciones = async (id) => {
     const factura = await getFacturaProveedorById(id);
     return await recepcionCompraModel.findByFactura(factura.id_factura_proveedor);

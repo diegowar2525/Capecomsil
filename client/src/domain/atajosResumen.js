@@ -1,10 +1,15 @@
+export function limitesMes(mes) {
+    if (!/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(mes ?? '')) return null;
+    const [year, month] = mes.split('-').map(Number);
+    const ultimo = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return { fecha_desde: `${mes}-01`, fecha_hasta: `${mes}-${ultimo}` };
+}
+
 export function periodoDesdeHash(hash = window.location.hash) {
     const query = new URLSearchParams(hash.split('?')[1] ?? '');
     const mes = query.get('mes');
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes ?? '') || Number(mes.slice(0, 4)) < 1900 || Number(mes.slice(0, 4)) > 2199) return null;
-    const [year, month] = mes.split('-').map(Number);
-    const ultimo = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    return { mes, fecha_desde: `${mes}-01`, fecha_hasta: `${mes}-${ultimo}`, cuentas: query.get('vista') === 'cuentas', pendientes: query.get('situacion') === 'PENDIENTE_RESOLVER' };
+    const limites = limitesMes(mes);
+    return limites && { mes, ...limites, cuentas: query.get('vista') === 'cuentas', pendientes: query.get('situacion') === 'PENDIENTE_RESOLVER' };
 }
 
 export function filtrosMes(hash) {

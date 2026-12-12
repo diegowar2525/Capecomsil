@@ -1,7 +1,8 @@
+import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { importeVisual, ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useRef } from 'react';
-import { ArrowUpRight, Banknote, Receipt, Calculator, Wallet, Clock, Droplets, Truck, ClipboardList, FileText, Building2, CircleAlert } from 'lucide-react';
+import { Banknote, Receipt, Calculator, Wallet, Clock, FileText, Building2, CircleAlert } from 'lucide-react';
 import { useAuth } from '../../auth/hooks/useAuth.js';
 import { puedeVerRuta } from '../../../app/routePermissions.js';
 import { enlaceMes } from '../../../domain/atajosResumen.js';
@@ -11,8 +12,8 @@ import { dinero, columnasConceptos, columnasClientes, columnasFacturas, movimien
 const iconos = {
     'Ingresos por viajes': Banknote, 'Costos y gastos': Receipt,
     'Resultado del mes': Calculator, 'Total cobrado': Wallet,
-    'Pendiente por cobrar': Clock, 'Galones transportados': Droplets,
-    'Viajes': Truck, 'Costos por resolver': ClipboardList,
+    'Por cobrar al cierre': Clock, 'Total a pagar a proveedores': FileText,
+    'Pagado a proveedores al cierre': Wallet, 'Por pagar al cierre': Clock,
     'Total por cobrar': Wallet, 'Saldo vencido': CircleAlert,
     'Facturas pendientes': FileText, 'Empresas con deuda': Building2
 };
@@ -20,28 +21,31 @@ const iconos = {
 const colores = {
     'Ingresos por viajes': 'verde', 'Costos y gastos': 'naranja',
     'Resultado del mes': 'violeta', 'Total cobrado': 'verde',
-    'Pendiente por cobrar': 'verde', 'Galones transportados': 'amarillo',
-    'Viajes': 'azul', 'Costos por resolver': 'naranja',
+    'Por cobrar al cierre': 'verde', 'Total a pagar a proveedores': 'azul',
+    'Pagado a proveedores al cierre': 'violeta', 'Por pagar al cierre': 'naranja',
     'Total por cobrar': 'verde', 'Saldo vencido': 'violeta',
     'Facturas pendientes': 'violeta', 'Empresas con deuda': 'azul'
 };
 
-export function Kpis({ items, estados = {}, configuracion = {} }) {
-    return <div className="resumen-kpis">{items.map(([label, value, action]) => {
-        const Icon = configuracion[label]?.icon ?? iconos[label] ?? FileText;
-        const estado = estados[label];
-        const color = configuracion[label]?.color ?? (estado?.color === 'rojo' || label === 'Resultado del mes' ? estado?.color ?? colores[label] : colores[label]);
-        const Tag = action?.href ? 'a' : action?.onClick ? 'button' : 'div';
-        return <Tag className={`resumen-kpi${action ? ' resumen-kpi-atajo' : ''}${color ? ` resumen-kpi--${color}` : ''}`} key={label}
-            {...(action?.href ? { href: action.href } : action?.onClick ? { type: 'button', onClick: action.onClick } : {})}
-            title={action?.title}>
-            <span className="resumen-kpi-cabecera"><span className="resumen-kpi-icono"><Icon size={20} aria-hidden="true" /></span><span>{label}</span></span>
-            <strong>{value}</strong>
-            {estado && <span className="resumen-kpi-estado">{estado.texto}</span>}
-            {action && <ArrowUpRight className="resumen-kpi-flecha" size={16} aria-hidden="true" />}
-        </Tag>;
-    })}</div>;
+const criterioCierre = 'El cierre considera las facturas emitidas en cada mes y los abonos hasta su último día. Un rango indica pagos históricos cuya fecha exacta se desconoce.';
+
+function importeCierre(valor, diferencia, formato = pendienteVisual) {
+    if (valor == null) return '—';
+    return Number(diferencia) > 0
+        ? `${dinero(valor)} – ${dinero(Number(valor) + Number(diferencia))}`
+        : formato(valor);
 }
+
+function KpisResumen({ items, estados }) {
+    const configuracion = Object.fromEntries(items.map(([label]) => {
+        const colorEstado = estados[label]?.color;
+        const color = colorEstado === 'rojo' || label === 'Resultado del mes'
+            ? colorEstado ?? colores[label] : colores[label];
+        return [label, { icon: iconos[label], color }];
+    }));
+    return <Kpis items={items} estados={estados} configuracion={configuracion} />;
+}
+
 export function MensualContenido({ data, compact = false }) {
     const { permisos } = useAuth();
     const desglose = useRef(null);
@@ -54,13 +58,16 @@ export function MensualContenido({ data, compact = false }) {
         }
     };
     return <>
-        <Kpis estados={{
+        <KpisResumen estados={{
             'Resultado del mes': Number(data.resultado) < 0 ? { color: 'rojo', texto: 'Pérdida' } : Number(data.resultado) > 0 ? { color: 'verde', texto: 'Resultado positivo' } : undefined,
-            'Pendiente por cobrar': Number(data.cobros_pendientes) > 0 ? { color: 'amarillo', texto: 'Pendiente de cobro' } : undefined,
-            'Costos por resolver': Number(data.costos_por_resolver) > 0 ? { color: 'amarillo', texto: 'Requiere atención' } : undefined
+            'Por cobrar al cierre': Number(data.cobros_pendientes) > 0 ? { color: 'amarillo', texto: 'Pendiente de cobro' } : undefined
         }} items={[
             ['Ingresos por viajes', ingresoVisual(data.ingresos_viajes), link('/produccion', 'Consultar ingresos de los viajes del mes')], ['Costos y gastos', salidaVisual(data.total_costos), costs],
-            ['Resultado del mes', importeVisual(data.resultado)], ['Total cobrado', ingresoVisual(data.cobros), link('/pagos', 'Ver cobros registrados en el mes')], ['Pendiente por cobrar', pendienteVisual(data.cobros_pendientes), link('/resumen', 'Ver saldo actual de las facturas emitidas en el mes', { vista: 'cuentas' })], ['Galones transportados', Number(data.galones ?? 0).toLocaleString('es-EC'), link('/produccion', 'Ver producción del mes')], ['Viajes', data.cantidad_viajes, link('/viajes', 'Ver viajes registrados con inicio en el mes')], ['Costos por resolver', data.costos_por_resolver ?? 0, link('/costos-viaje', 'Ver costos pendientes de resolver del mes', { situacion: 'PENDIENTE_RESOLVER' })]
+            ['Resultado del mes', importeVisual(data.resultado)], ['Total cobrado', ingresoVisual(data.cobros), link('/pagos', 'Ver cobros registrados en el mes')],
+            ['Por cobrar al cierre', importeCierre(data.cobros_pendientes, data.cobros_inciertos)],
+            ['Total a pagar a proveedores', importeCierre(data.proveedores_total_cierre, 0, dinero)],
+            ['Pagado a proveedores al cierre', importeCierre(data.proveedores_pagado_cierre, data.proveedores_inciertos, dinero)],
+            ['Por pagar al cierre', importeCierre(data.proveedores_pendiente_cierre, data.proveedores_inciertos)]
         ]} />
         {data.costos_por_resolver > 0 && <NotasDetalle items={[<>{data.costos_por_resolver} costos por resolver · Estimado {dinero(data.estimado_por_resolver)}. No se descuentan hasta registrar su importe real.</>]} />}
         <div className="resumen-tablas-mes">
@@ -74,11 +81,19 @@ export function MensualContenido({ data, compact = false }) {
             }} />
             </section>
             <section ref={desglose} tabIndex={-1} className="resumen-panel resumen-desglose-destino"><h2>Costos y gastos del mes</h2><TablaInforme fillHeight columns={[...columnasConceptos, { key: 'porcentaje', label: '% del costo', numeric: true, format: value => `${value.toFixed(2)}%` }]} rows={data.conceptos.map(row => ({ ...row, porcentaje: Number(data.total_costos) ? Number(row.importe) * 100 / Number(data.total_costos) : 0 }))} totals={{ importe: data.total_costos }} /></section>
-            <section className="resumen-panel"><h2>Pagos por proveedor</h2><TablaInforme fillHeight columns={[
+            <section className="resumen-panel"><h2>Pagos a proveedores</h2><TablaInforme fillHeight columns={[
                 { key: 'proveedor', label: 'Proveedor' }, { key: 'importe', label: 'Pagado', numeric: true, format: salidaVisual },
                 { key: 'porcentaje', label: '% de pagos', numeric: true, format: value => `${value.toFixed(2)}%` }
             ]} rows={(data.proveedores ?? []).map(row => ({ ...row, porcentaje: Number(data.pagos_proveedores) ? Number(row.importe) * 100 / Number(data.pagos_proveedores) : 0 }))} totals={{ importe: data.pagos_proveedores }} /></section>
         </div>
+        {data.sueldos_estimados != null && <section className="resumen-panel resumen-dinero-horizontal">
+            <h2>Mechita · Sueldos del período</h2>
+            <TablaInforme columns={[
+                { key: 'sueldos_estimados', label: 'Sueldos estimados', numeric: true, format: dinero },
+                { key: 'sueldos_por_pagar', label: 'Compromisos registrados', numeric: true, format: dinero },
+                { key: 'sueldos_pagados', label: 'Pagado a Mechita a la fecha', numeric: true, format: dinero }
+            ]} rows={[data]} />
+        </section>}
         <section className="resumen-panel resumen-dinero-horizontal">
             <h2>Dinero cobrado y pagado en {nombreMes(data.mes)}</h2>
             <TablaInforme columns={movimientos(data).map((item, index) => ({ key: `movimiento_${index}`, label: item.concepto, numeric: true, format: index === 0 ? ingresoVisual : index === 4 ? importeVisual : salidaVisual }))}
@@ -91,8 +106,9 @@ export function MensualContenido({ data, compact = false }) {
     </>;
 }
 export function CuentasContenido({ data, print = false, desde = '', hasta = '' }) {
+    const saldosAFavor = data.saldos_a_favor ?? [];
     return <>
-        <Kpis estados={{
+        <KpisResumen estados={{
             'Total por cobrar': Number(data.total_pendiente) > 0 ? { color: 'amarillo', texto: 'Pendiente de cobro' } : undefined,
             'Saldo vencido': Number(data.total_vencido) > 0 ? { color: 'rojo', texto: 'Vencido' } : undefined,
             'Facturas pendientes': Number(data.cantidad_facturas) > 0 ? { color: 'amarillo', texto: 'Pendientes' } : undefined,
@@ -102,9 +118,20 @@ export function CuentasContenido({ data, print = false, desde = '', hasta = '' }
             ['Facturas pendientes', data.cantidad_facturas], ['Empresas con deuda', data.cantidad_clientes]
         ]} />
         <section className="resumen-panel"><h2>Saldo por empresa</h2>
-            <TablaInforme columns={columnasClientes} rows={data.clientes} totals={{ saldo: data.total_pendiente, vencido: data.total_vencido, cantidad_facturas: data.cantidad_facturas }} empty="No hay facturas pendientes de cobro." />
+            <TablaInforme columns={columnasClientes} rows={data.clientes} totals={{
+                neto_facturas: data.total_neto, cobrado: data.total_abonado,
+                saldo: data.total_pendiente, vencido: data.total_vencido,
+                cantidad_facturas: data.cantidad_facturas_periodo ?? data.cantidad_facturas
+            }} empty="No hay facturas vigentes en el período." />
         </section>
-        <NotasDetalle items={[<>Saldo actual de las facturas vigentes{desde && hasta ? (desde === hasta ? ' emitidas en ' + nombreMes(desde) : ' emitidas entre ' + nombreMes(desde) + ' y ' + nombreMes(hasta)) : ' de todos los períodos'}: neto cobrable menos cobros registrados y pagos previos reconocidos.</>, 'Los abonos no se reparten entre gasolineras.', 'Incluye abonos parciales; excluye anulaciones.', 'Una factura sin fecha de vencimiento no se marca como vencida.']} />
+        {saldosAFavor.length > 0 && <section className="resumen-panel"><h2>Saldos a favor de clientes</h2>
+            <TablaInforme columns={[
+                { key: 'empresa', label: 'Empresa' },
+                { key: 'importe', label: 'Saldo a favor', numeric: true, format: ingresoVisual }
+            ]} rows={saldosAFavor} />
+            <NotasDetalle items={['Estos cobros excedentes están pendientes de aplicar a facturas.']} />
+        </section>}
+        <NotasDetalle items={[<>Saldo actual de las facturas vigentes{desde && hasta ? (desde === hasta ? ' emitidas en ' + nombreMes(desde) : ' emitidas entre ' + nombreMes(desde) + ' y ' + nombreMes(hasta)) : ' de todos los períodos'}. El saldo descuenta los cobros registrados y pagos previos reconocidos.</>, 'La tabla incluye facturas pagadas y pendientes. Las tarjetas de deuda cuentan las que tienen saldo.', 'Los abonos no se reparten entre gasolineras.', 'Una factura sin fecha de vencimiento no se marca como vencida.']} />
         {data.clientes.map(cliente => print ? <section key={cliente.id_empresa}>
             <h3>{cliente.empresa} · Pendiente: {pendienteVisual(cliente.saldo)}</h3><FacturasEmpresa facturas={cliente.facturas} print={print} />
         </section> : <details className="resumen-panel resumen-cliente" key={cliente.id_empresa}>
@@ -154,8 +181,10 @@ const columnasPeriodo = [
     { key: 'cantidad_viajes', label: 'Viajes', numeric: true },
     { key: 'galones', label: 'Galones', numeric: true },
     ...[['ingresos_viajes', 'Ingresos'], ['total_costos', 'Costos y gastos'],
-    ['resultado', 'Resultado'], ['cobros_pendientes', 'Pendiente por cobrar'], ['cobros', 'Total cobrado'], ['desembolsos', 'Desembolsos']]
-        .map(([key, label]) => ({ key, label, numeric: true, format: ['total_costos', 'desembolsos'].includes(key) ? salidaVisual : key === 'cobros_pendientes' ? pendienteVisual : importeVisual }))
+    ['resultado', 'Resultado'], ['cobros', 'Total cobrado'], ['desembolsos', 'Desembolsos']]
+        .map(([key, label]) => ({ key, label, numeric: true, format: ['total_costos', 'desembolsos'].includes(key) ? salidaVisual : importeVisual })),
+    { key: 'cobros_pendientes', label: 'Por cobrar al cierre', numeric: true, format: (value, row) => importeCierre(value, row.cobros_inciertos) },
+    { key: 'proveedores_pendiente_cierre', label: 'Por pagar al cierre', numeric: true, format: (value, row) => importeCierre(value, row.proveedores_inciertos) }
 ];
 
 export function PeriodoContenido({ data, print = false }) {
@@ -176,6 +205,7 @@ export function PeriodoContenido({ data, print = false }) {
             <h2>Totales del período</h2>
             <TablaInforme columns={columnasPeriodo} rows={data.meses} totals={data.totales} />
         </section>
+        <NotasDetalle texto={criterioCierre} />
         {print && <NotasDetalle texto={criterioMensual} />}
     </div>;
 }

@@ -13,9 +13,11 @@ test('Viáticos: conserva cero, pendientes y totales parciales por chofer', () =
     assert.equal(r.rows[0].real.parcial, true);
     assert.equal(r.totals.dias, 3);
     assert.equal(r.totals.real.valor, 15);
-    assert.equal(r.totals.diferencia, null);
+    assert.equal(r.totals.diferencia, -9);
+    assert.equal(r.totals.diferenciaParcial, true);
     assert.equal(r.totals.pendientes, 1);
     assert.equal(r.rows[1].diferencia, 3);
+    assert.equal(r.rows[1].diferenciaParcial, false);
 });
 test('Remuneraciones: suma importes sin confundir remuneración distribuida con pagos', () => {
     const r = consolidarCostosChofer('remuneraciones', [

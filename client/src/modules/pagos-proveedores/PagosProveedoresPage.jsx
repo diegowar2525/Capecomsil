@@ -32,5 +32,10 @@ const definition = {
     permissionResource: 'pagos_proveedor'
 };
 export function PagosProveedoresPage() {
-    return <CatalogoConectado definition={definition} controller={usePagosProveedores()} />;
+    const factura = new URLSearchParams(window.location.hash.split('?')[1]).get('factura');
+    const preseleccion = /^[1-9]\d*$/.test(factura ?? '') ? {
+        openOnLoad: { action: 'create' },
+        initial: registro => registro.id_pago_proveedor ? registro : { ...registro, id_factura_proveedor: factura }
+    } : {};
+    return <CatalogoConectado definition={{ ...definition, ...preseleccion }} controller={usePagosProveedores()} />;
 }

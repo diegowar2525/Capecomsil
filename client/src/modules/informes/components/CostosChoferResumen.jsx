@@ -1,11 +1,11 @@
-import '../../../styles/modules/consulta-costos.css';
 import { Calculator, ClipboardList, Receipt, CircleAlert, Wallet } from 'lucide-react';
-import { Kpis } from '../../resumen/components/ResumenContenido.jsx';
+import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { dinero } from '../../resumen/domain/resumen.js';
-import { InformeImpresion, TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { mostrarFecha } from '../../../domain/fechas.js';
-import { excesoVisual } from '../../../domain/importeVisual.js';
+import { diferenciaCostoVisual } from '../domain/diferencia-costo-visual.js';
 import { consolidarCostosChofer } from '../domain/costos-chofer-consolidados.js';
 
 const formato = cell => cell?.valor == null ? '—' : dinero(cell.valor) + (cell.parcial ? ' *' : '');
@@ -14,7 +14,7 @@ const comunes = [{ key: 'nombre', label: 'Chofer' }, { key: 'dias', label: 'Día
 const columnas = {
     remuneraciones: [...comunes, monto('total', 'Remuneración total'), monto('costo_asignado', 'Distribuido en viajes'), monto('costo_sin_asignar', 'Sin distribuir en viajes')],
     viaticos: [...comunes, monto('estimado', 'Estimado'), monto('real', 'Real conocido'),
-        { key: 'diferencia', label: 'Diferencia', numeric: true, format: excesoVisual },
+        { key: 'diferencia', label: 'Diferencia', numeric: true, format: diferenciaCostoVisual },
         { key: 'pendientes', label: 'Pendientes', numeric: true }]
 };
 
@@ -31,7 +31,7 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
     const t = resumen.totals;
     const items = viaticos ? [
         ['Días registrados', t.dias], ['Estimado', formato(t.estimado)], ['Real conocido', formato(t.real)],
-        ['Diferencia', excesoVisual(t.diferencia)], ['Pendientes', t.pendientes]
+        ['Diferencia', diferenciaCostoVisual(t.diferencia, t)], ['Pendientes', t.pendientes]
     ] : [
         ['Días registrados', t.dias], ['Remuneración total', formato(t.total)],
         ['Distribuido en viajes', formato(t.costo_asignado)], ['Sin distribuir en viajes', formato(t.costo_sin_asignar)]
@@ -51,15 +51,14 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
         '— indica importe desconocido; * indica subtotal parcial de importes conocidos.',
         ...(viaticos ? [
             'El desembolso se atribuye al día del viático, aunque se registre después.',
-            'Pendiente de resolver no equivale a cero. La diferencia solo se calcula cuando todos los importes son conocidos.'
+            'La diferencia compara solo los registros con estimado y real. El asterisco indica que quedaron costos fuera de la comparación.'
         ] : [
             'La remuneración total incluye los importes distribuidos en viajes y los que aún no se han distribuido.',
             'La remuneración calculada no representa un pago efectuado.'
         ])
     ];
-    const contenido = print => <section className={`consulta-costos-resumen consulta-costos-chofer ${!viaticos ? 'consulta-costos-cuatro' : ''} ${print ? 'resumen-periodo-print' : 'resumen-page resumen-panel'}`}>
-        {print ? <h2 className="resumen-mes-titulo">{criterios}</h2> : <header className="consulta-costos-periodo"><strong>{periodo}</strong><span>{criterios}</span></header>}
-        <div className="resumen-mes-contenido">
+    return (
+        <InformeConsulta title={title} periodo={periodo} criterios={criterios} className={viaticos ? 'consulta-costos-chofer' : 'consulta-costos-chofer consulta-costos-cuatro'} printDisabled={printDisabled}>
             <Kpis items={items} configuracion={configuracion} />
             <section className="resumen-panel">
                 <h2>{viaticos ? 'Viáticos por chofer' : 'Remuneraciones por chofer'}</h2>
@@ -67,13 +66,6 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
             </section>
             <NotasDetalle items={notas} />
             {avisos}
-        </div>
-    </section>;
-    return <>
-        <InformeImpresion title={title} subtitle={periodo} orientation="landscape" inlineHeading
-            generatedAt={new Date().toLocaleString('sv-SE', { timeZone: 'America/Guayaquil' })} disabled={printDisabled}>
-            {contenido(true)}
-        </InformeImpresion>
-        {contenido(false)}
-    </>;
+        </InformeConsulta>
+    );
 }
