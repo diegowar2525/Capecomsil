@@ -5,6 +5,16 @@
     margin-bottom: 16px;
 }
 
+.catalogo-filtro-rango { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.catalogo-filtro-rango-limites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.catalogo-filtro-rango-limites .form-group { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px; }
+.catalogo-filtro-rango-limites .numeric-input__error { grid-column: 2; overflow-wrap: anywhere; }
+.catalogo-filtro-rango-limites .numeric-input .form-control { padding-inline: 6px; }
+.catalogo-filtro-rango-limites .numeric-input--money .form-control { padding-inline-start: 1.25rem; }
+.catalogo-filtro-rango-limites .numeric-input--unit .form-control { padding-inline-end: 2rem; }
+.catalogo-filtro-rango-limites .numeric-input__prefix { left: 6px; }
+.catalogo-filtro-rango-limites .numeric-input__suffix { right: 6px; font-size: .75rem; }
+
 .catalogo-filtros .form-control,
 .catalogo-filtros .form-select {
     width: 100%;

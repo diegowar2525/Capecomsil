@@ -2,7 +2,7 @@ import { RecorridoDetalle } from './components/RecorridoDetalle.jsx';
 import { filtrosMes } from '../../domain/atajosResumen.js';
 import { useAsignacionChofer } from '../../hooks/useAsignacionChofer.js';
 import { cambiarVehiculoChofer } from '../../domain/choferHabitual.js';
-import { filters } from './viajes.filters.js';
+import { filters, opcionesCombustibles } from './viajes.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { ViajeOperacionForm } from './components/ViajeOperacionForm.jsx';
 import { columns } from './viajes.columns.js';
@@ -66,7 +66,7 @@ export function Viajes() {
                           label: r.nombre
                       }))
                   }
-                : f
+                : f.name === 'combustible' ? { ...f, options: opcionesCombustibles(controller.data) } : f
         )
     };
     return (

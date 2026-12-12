@@ -11,6 +11,7 @@ const vehiculoModel = require("../models/vehiculo.model");
 const proveedorModel = require("../models/proveedor.model");
 const { validateId } = require("../utils/validators/common.validators");
 const { validateData } = require("../utils/validators/mantenimiento.validators");
+const { prepararTrabajo } = require("../models/tipo_trabajo_mantenimiento.model");
 
 const getMantenimientos = async () => {
     return await mantenimientoModel.findAll();
@@ -38,7 +39,7 @@ const createMantenimiento = async (data) => {
     try {
         await client.query("BEGIN");
         await lock(client);
-        const datosValidados = validateData(await facturacionService.prepararFactura(client, data));
+        const datosValidados = validateData(await facturacionService.prepararFactura(client, await prepararTrabajo(client, data)));
         if (!(await vehiculoModel.findByIdForShare(client, datosValidados.id_vehiculo))) {
             throw createHttpError("El vehículo indicado no existe", 400);
         }

@@ -1,8 +1,9 @@
 const pool = require("../config/database");
-const select = `SELECT t.*, e.nombre AS nombre_empresa, c.id_provincia, c.nombre AS ciudad, p.nombre AS provincia, vigente.modalidad_actual, vigente.modalidad_vigente_desde
+const select = `SELECT t.*, e.nombre AS nombre_empresa, c.id_provincia, c.nombre AS ciudad, p.nombre AS provincia,
+        vigente.id_modalidad_tarifa, vigente.modalidad_actual, vigente.modalidad_vigente_desde
     FROM gasolinera t LEFT JOIN empresa e USING(id_empresa) LEFT JOIN ciudad c USING(id_ciudad) LEFT JOIN provincia p USING(id_provincia)
     LEFT JOIN LATERAL (
-        SELECT m.modalidad AS modalidad_actual, m.vigente_desde::text AS modalidad_vigente_desde
+        SELECT m.id_modalidad_tarifa, m.modalidad AS modalidad_actual, m.vigente_desde::text AS modalidad_vigente_desde
         FROM modalidad_tarifa_gasolinera m
         WHERE m.id_gasolinera = t.id_gasolinera
           AND tsrange(m.vigente_desde, m.vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())

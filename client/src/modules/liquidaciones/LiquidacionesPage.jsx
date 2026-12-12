@@ -25,6 +25,9 @@ const names = {
 };
 const actions = declaredActions.map((action) => ({
     ...action,
+    ...(action.id === 'available' && { fields: action.fields.map(field => field.type === 'date'
+        ? { ...field, type: 'month', min: '1900-01', max: '2199-12', label: field.name === 'periodo_inicio' ? 'Desde el mes' : 'Hasta el mes' }
+        : field) }),
     query: action.id === 'available',
     permission: action.permission ?? `liquidaciones.${names[action.id] ?? 'consultar'}`
 }));

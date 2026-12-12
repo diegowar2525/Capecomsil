@@ -73,7 +73,8 @@ const updateViaje = async (id, data, idActor) => {
         datosValidados.instante_consulta = datosValidados.instante_configuracion
             ?? await instanteParaFecha(client, datosValidados.fecha_inicio);
         const { recorrido, tarifas } = await preparacionService.preparar(client, datosValidados, anterior.tramos,
-            mismaFecha, anterior.detalles, mismaFecha && viaje.id_vehiculo === datosValidados.id_vehiculo);
+            mismaFecha, anterior.detalles, mismaFecha && viaje.id_vehiculo === datosValidados.id_vehiculo,
+            mismaFecha && viaje.instante_configuracion != null);
         // Se comprueba el estado final: fecha y tarifa pueden cambiar juntas de vigencia.
         await client.query("SET CONSTRAINTS viaje_validar_fecha, detalle_viaje_validar_tarifa DEFERRED");
         await viajeModel.update(client, idViaje, datosValidados);
@@ -112,7 +113,8 @@ const updateViaje = async (id, data, idActor) => {
             await viaticoService.recalcular(client, dia.id_chofer, dia.fecha);
         }
         await costoService.crearAutomaticos(client, idViaje, datosValidados.fecha_inicio.slice(0, 10),
-            mismaFecha ? anterior.costos.find(c => c.tipo_costo === "COMBUSTIBLE") : null);
+            mismaFecha ? anterior.costos.find(c => c.tipo_costo === "COMBUSTIBLE") : null,
+            mismaFecha && anterior.costos.some(c => c.tipo_costo === "PEAJE" && Number(c.valor) === 0));
         // Fuerza todas las validaciones diferidas antes de capturar el resultado.
         await client.query("SET CONSTRAINTS ALL IMMEDIATE");
         const resultado = await consultar(client, idViaje);

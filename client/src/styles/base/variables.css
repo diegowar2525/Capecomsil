@@ -3,6 +3,9 @@
   --bg-primary: #f8fafc;
   --bg-surface: #ffffff;
   --bg-subpanel: #eeedf6;
+  --bg-form-card: #f7f4ff;
+  --bg-form-section: #f7f7fb;
+  --border-form-section: #e8e8f0;
   --bg-sidebar: #0f172a;
   --bg-sidebar-hover: #1e293b;
 
@@ -34,6 +37,7 @@
   --status-success-bg: #dcfce7;
   --status-success-text: #15803d;
   --status-warning-bg: #fef9c3;
+  --status-warning-border: #fde68a;
   --status-warning-text: #a16207;
   --status-danger-bg: #fee2e2;
   --status-danger-text: #b91c1c;

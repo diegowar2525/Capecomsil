@@ -29,7 +29,8 @@ const detailFields = [
     ...fields
         .filter((field) => !['planes_cumplidos', 'factura'].includes(field.name))
         .map((field) =>
-            field.name === 'modalidad_pago'
+            field.name === 'id_tipo_trabajo_mantenimiento' ? { name: 'tipo', label: 'Trabajo realizado' }
+            : field.name === 'modalidad_pago'
                 ? {
                       ...field,
                       options: [

@@ -70,10 +70,10 @@ const findChoferesAutomaticos = async (client = pool) => (await client.query(`
 `)).rows;
 
 const findPendientes = async (id, client = pool) => (await client.query(`
-    SELECT d.fecha::text AS fecha FROM chofer c
-    CROSS JOIN LATERAL (SELECT c.fecha_inicio_trabajo + n AS fecha FROM generate_series(0,
-        LEAST(COALESCE(c.fecha_fin_trabajo, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1),
-        (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1) - c.fecha_inicio_trabajo) n) d
+    SELECT d.fecha::text AS fecha FROM chofer_periodos_trabajo c
+    CROSS JOIN LATERAL (SELECT c.fecha_inicio + n AS fecha FROM generate_series(0,
+        LEAST(COALESCE(c.fecha_fin, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1),
+        (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1) - c.fecha_inicio) n) d
     WHERE c.id_chofer=$1 AND NOT EXISTS (SELECT 1 FROM remuneracion_chofer r WHERE r.id_chofer=c.id_chofer AND r.fecha=d.fecha)
       AND EXISTS (SELECT 1 FROM configuracion_remuneracion cf WHERE tsrange(cf.vigente_desde,cf.vigente_hasta,'[)') @> instante_costo_diario(c.id_chofer,d.fecha))
     ORDER BY d.fecha LIMIT 366
@@ -83,11 +83,11 @@ const findCobertura = async (filtros, client = pool) => {
     const result = await client.query(`
     SELECT c.fecha_inicio_trabajo::text, c.fecha_fin_trabajo::text,
         ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1)::text AS hasta_procesable,
-        (SELECT COUNT(*)::integer FROM generate_series(
-            GREATEST(c.fecha_inicio_trabajo,$2::date),
-            LEAST(COALESCE(c.fecha_fin_trabajo,$3::date),$3::date,(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1),
+        (SELECT COUNT(*)::integer FROM chofer_periodos_trabajo p CROSS JOIN LATERAL generate_series(
+            GREATEST(p.fecha_inicio,$2::date),
+            LEAST(COALESCE(p.fecha_fin,$3::date),$3::date,(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date - 1),
             interval '1 day') d(fecha)
-         WHERE c.fecha_inicio_trabajo IS NOT NULL AND NOT EXISTS (SELECT 1 FROM remuneracion_chofer r WHERE r.id_chofer=c.id_chofer AND r.fecha=d.fecha::date)) AS dias_pendientes
+         WHERE p.id_chofer=c.id_chofer AND NOT EXISTS (SELECT 1 FROM remuneracion_chofer r WHERE r.id_chofer=c.id_chofer AND r.fecha=d.fecha::date)) AS dias_pendientes
     FROM chofer c WHERE ($1::integer IS NULL OR c.id_chofer=$1)
 `, [filtros.id_chofer,filtros.fecha_desde,filtros.fecha_hasta]);
     if (filtros.id_chofer != null) {

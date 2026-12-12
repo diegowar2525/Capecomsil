@@ -13,14 +13,18 @@
   color: var(--accent-primary);
 }
 
+.viaje-info,
+.viaje-productos-section {
+  background: var(--bg-form-section);
+  border: 1px solid var(--border-form-section);
+}
+
 .viaje-productos-section {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   padding: 14px;
-  background: #f7f7fb;
-  border: 1px solid #e8e8f0;
   border-radius: var(--radius-md);
 }
 

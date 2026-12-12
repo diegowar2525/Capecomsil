@@ -1,5 +1,5 @@
 export const page = {
-    "title": "Peajes y trayectos",
+    "title": "Trayectos, peajes y viáticos",
     "subtitle": "Consulta y administración de trayectos",
     "rowKey": "id_trayecto",
     "actionLabel": "Nuevo registro",

@@ -59,9 +59,9 @@ export function configurarVigencias(definition) {
                 ...action,
                 available: row => vigenciaEditable(row) && (!action.available || action.available(row)),
                 ...(action.id === 'delete' ? {
-                    label: 'Finalizar vigencia', icon: 'ban',
-                    confirmTitle: '¿Finalizar esta vigencia?',
-                    confirmLabel: 'Configuración cuya vigencia vas a finalizar',
+                    label: 'Cerrar vigencia', icon: 'ban',
+                    confirmTitle: '¿Cerrar esta vigencia?',
+                    confirmLabel: 'Configuración cuya vigencia vas a cerrar',
                     message: 'La configuración se conservará en el historial. Dejará de estar disponible para nuevos registros que la requieran hasta que se cree una nueva.'
                 } : { message: undefined })
             };

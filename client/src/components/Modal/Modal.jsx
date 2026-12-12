@@ -16,7 +16,7 @@ export function Modal({ isOpen, title, onClose, children, footer, onBack, backLa
             if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
             if (event.key !== 'Tab') return;
             const elements = Array.from(ref.current?.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]') ?? [])
-                .filter((element) => element.getClientRects().length > 0);
+                .filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
             const first = elements[0];
             const last = elements.at(-1);
             if (!first) { event.preventDefault(); return; }

@@ -114,8 +114,6 @@
 }
 .form-section > fieldset { min-width: 0; margin-bottom: 16px; border: 1px solid var(--border-color); }
 .viaje-form > fieldset { min-width: 0; border: 0; padding: 0; }
-.consulta-form { margin-block: 16px; }
-.consulta-form > button { margin-top: 12px; }
 .form-field-wrapper { min-width: 0; }
 .form-select[multiple] { min-height: 120px; }
 .modal-body [role="alert"] { color: var(--status-danger-text); margin-block: 12px; }

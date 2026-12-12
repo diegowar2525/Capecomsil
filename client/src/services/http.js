@@ -24,6 +24,7 @@ export async function requestJson(path, { method = 'GET', data, signal } = {}) {
         error.status = response.status;
         error.field = result?.field;
         error.code = result?.code;
+        if (error.code === 'VIAJE_CONFIGURACION_TARIFA_FALTANTE') error.configuracionTarifa = result.configuracion_tarifa;
         if (response.status === 401 && path === '/api/auth/login') {
             error.code = 'INVALID_CREDENTIALS';
             error.field = 'password';

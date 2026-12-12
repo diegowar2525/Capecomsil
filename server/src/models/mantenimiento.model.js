@@ -33,9 +33,10 @@ const create = async (client, data) => {
     const result = await client.query(
         `
         INSERT INTO mantenimiento (
-            id_vehiculo, id_proveedor, fecha_inicio, tipo, monto, descripcion, observacion, clase, id_factura_proveedor
+            id_vehiculo, id_proveedor, fecha_inicio, tipo, monto, descripcion, observacion, clase, id_factura_proveedor,
+            id_tipo_trabajo_mantenimiento
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         RETURNING *, ${fechas}
         `,
         [
@@ -47,7 +48,8 @@ const create = async (client, data) => {
             data.descripcion,
             data.observacion,
             data.clase,
-            data.id_factura_proveedor
+            data.id_factura_proveedor,
+            data.id_tipo_trabajo_mantenimiento ?? null
         ]
     );
 

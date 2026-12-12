@@ -106,4 +106,4 @@ const validateAnulacion = (data) => {
     return { version: validateId(data.version), motivo };
 };
 
-module.exports = { validateCreacion, validateEdicion, validateDisponibles, validateFiltros, validateTransicion, validateAnulacion };
+module.exports = { validateCreacion, validateEdicion, validateDisponibles, validateFiltros, validateTransicion, validateAnulacion, validateRecargos };

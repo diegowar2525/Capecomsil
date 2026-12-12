@@ -53,6 +53,7 @@ function setupViatico(t, diario, cantidadViajes, config) {
         return value;
     });
     stub(viaticoModel, "findByChoferFechaForUpdate", diario);
+    t.mock.method(viaticoModel, 'calcularPorRuta', async () => null);
     stub(viajeModel, "countRegistradosByChoferFecha", cantidadViajes);
     stub(configuracionViaticoModel, "findVigenteForShare", config);
     stub(viaticoModel, "create", { id_viatico_chofer: 9, importe_diario_aplicado: "12.00" });

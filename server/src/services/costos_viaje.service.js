@@ -3,7 +3,7 @@ const configuracionModel = require("../models/configuracion_combustible.model");
 const { createHttpError } = require("../utils/errors/http.error");
 
 // Participa en la transacción abierta por viajes; no confirma ni libera el client.
-const crearAutomaticos = async (client, idViaje, fecha, anterior = null) => {
+const crearAutomaticos = async (client, idViaje, fecha, anterior = null, conservarPeajeCero = false) => {
     const { rows } = await client.query(`SELECT COALESCE(instante_configuracion, instante_para_fecha(fecha_inicio))::text AS instante
         FROM viaje WHERE id_viaje=$1`, [idViaje]);
     const config = anterior ? {
@@ -18,7 +18,8 @@ const crearAutomaticos = async (client, idViaje, fecha, anterior = null) => {
         );
     }
     await costoModel.createCombustible(client, idViaje, config);
-    await costoModel.createPeaje(client, idViaje);
+    if (conservarPeajeCero) await costoModel.createPeaje(client, idViaje, true);
+    else await costoModel.createPeaje(client, idViaje);
 };
 
 module.exports = {

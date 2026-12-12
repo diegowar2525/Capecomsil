@@ -1,3 +1,7 @@
 import { seleccion, rangoFechas, rangoImporte } from '../../domain/filtrosOperativos.js';
 
-export const filters = [seleccion('id_trayecto','Trayecto','nombre_trayecto'), ...rangoFechas('fecha_inicio'), ...rangoImporte('importe')];
+export const filters = [
+    ...rangoFechas('fecha_inicio').map(filter => ({ ...filter, type: 'month', label: `${filter.label} el mes` })),
+    seleccion('id_trayecto', 'Trayecto', 'nombre_trayecto'),
+    ...rangoImporte('importe')
+];

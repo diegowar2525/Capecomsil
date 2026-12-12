@@ -75,7 +75,6 @@
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--bg-subpanel);
   font-size: 0.875rem;
 }
 
@@ -92,7 +91,7 @@
 .viaje-destino-final {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  background: var(--bg-form-card);
   overflow: hidden;
 }
 
@@ -101,8 +100,12 @@
   border-top: 1px solid var(--border-color);
 }
 
+.viaje-destino-final .notas-detalle {
+  margin: 0 16px 16px;
+}
 
 @media (max-width:640px) {
+  .viaje-destino-final .notas-detalle { margin: 0 14px 14px; }
   .viaje-form { padding: 8px; }
   .viaje-form fieldset {
     padding:14px;

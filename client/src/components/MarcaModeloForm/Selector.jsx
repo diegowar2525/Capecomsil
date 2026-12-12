@@ -1,44 +1,94 @@
 import { useId, useState } from 'react';
-import { Save, Power, PowerOff, Trash2, Search, Settings2 } from 'lucide-react';
+import { Pencil, Plus, Power, PowerOff, Save, Settings2, Trash2 } from 'lucide-react';
+import { SelectField } from '../FormField/SelectField.jsx';
+import { ConfirmacionEliminar } from '../CatalogoConectado/ConfirmacionEliminar.jsx';
+
+const normal = text => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
 export function Selector({ label, rows, value, onSelect, onCreate, onUpdate, onDelete, disabled, required, permisos, parentReady = true, parentLabel = 'una marca' }) {
     const id = useId();
-    const [search, setSearch] = useState('');
-    const [searching, setSearching] = useState(false);
-    const [editing, setEditing] = useState(false);
+    const [open, setOpen] = useState(false);
+    const [action, setAction] = useState('');
     const [nombre, setNombre] = useState('');
-    const [confirmDelete, setConfirmDelete] = useState(false);
     const current = rows.find(row => String(row.value) === String(value));
-    const normal = text => text.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-    const matches = rows.filter(row => (row.registro.estado || String(row.value) === String(value)) && (normal(row.label).includes(normal(search)) || String(row.value) === String(value)));
-    const duplicate = rows.find(row => normal(row.label) === normal(search));
-    return <fieldset className="marca-modelo__selector" disabled={disabled || !parentReady}>
+    const crear = permisos.includes('catalogos.crear');
+    const editar = permisos.includes('catalogos.editar');
+    const eliminar = permisos.includes('catalogos.eliminar');
+    const tipo = label.toLowerCase();
+    const options = rows.filter(row => row.registro.estado || String(row.value) === String(value))
+        .map(row => ({ value: row.value, label: row.registro.estado ? row.label : row.label + ' (inactivo)' }));
+    const duplicate = action === 'crear' && rows.find(row => normal(row.label) === normal(nombre));
+    const bloqueado = disabled || !parentReady;
+    const puedeCrear = !bloqueado && crear;
+    const puedeEditar = !bloqueado && editar && Boolean(current);
+    const puedeEliminar = !bloqueado && eliminar && Boolean(current);
+    const estadoActivo = !current || current.registro.estado;
+
+    const seleccionar = value => {
+        onSelect(value);
+        setAction('');
+    };
+    const iniciar = next => {
+        setNombre(next === 'editar' ? current.label : '');
+        setAction(next);
+    };
+    const guardar = async () => {
+        const name = nombre.trim();
+        const ok = action === 'crear' ? await onCreate(name) : await onUpdate(current, { nombre: name });
+        if (ok) setAction('');
+    };
+    return <fieldset className="marca-modelo__selector">
         <legend>{label}{required ? '' : ' (opcional)'}</legend>
         <div className="marca-modelo__selection">
-            <select id={`${id}-select`} className="form-select" aria-label={label} value={value ?? ''} required={required} onChange={event => { onSelect(event.target.value); setEditing(false); setConfirmDelete(false); setSearch(''); setSearching(false); }}>
-                <option value="">Seleccionar…</option>
-                {matches.map(row => <option key={row.value} value={row.value}>{row.label}{row.registro.estado ? '' : ' (inactivo)'}</option>)}
-            </select>
-            <button type="button" className="record-action-btn" title={`Buscar o crear ${label.toLowerCase()}`} aria-label={`Buscar o crear ${label.toLowerCase()}`} aria-expanded={searching} onClick={() => { setSearching(!searching); setSearch(''); }}><Search size={18} aria-hidden="true" /></button>
-            {current && permisos.includes('catalogos.editar') && <button type="button" className="record-action-btn" title={`Administrar ${label.toLowerCase()}`} aria-label={`Administrar ${label.toLowerCase()}`} aria-expanded={editing} onClick={() => { setNombre(current.label); setEditing(!editing); setConfirmDelete(false); }}><Settings2 size={18} aria-hidden="true" /></button>}
+            <SelectField id={`${id}-select`} label={label} searchable emptyLabel="Seleccionar…" options={options}
+                value={value ?? ''} required={required} disabled={disabled || !parentReady}
+                onChange={event => seleccionar(event.target.value)} />
+            <button type="button" className="record-action-btn" title={`Más opciones de ${tipo}`}
+                aria-label={`Más opciones de ${tipo}`} aria-expanded={open}
+                aria-controls={open ? `${id}-acciones` : undefined}
+                onClick={() => { setOpen(!open); setAction(''); }}><Settings2 size={18} aria-hidden="true" /></button>
         </div>
-        {searching && <input id={id} aria-label={`Buscar ${label.toLowerCase()}`} className="form-control" value={search} maxLength={100} placeholder="Buscar o escribir un nuevo nombre…"
-            onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} onChange={event => setSearch(event.target.value)} />}
         {!parentReady && <small>Selecciona primero {parentLabel}.</small>}
-        {search.trim() && !duplicate && permisos.includes('catalogos.crear') && <button type="button" className="btn btn-outline" onClick={async () => { if (await onCreate(search.trim())) { setSearch(''); setSearching(false); } }}>Crear {label.toLowerCase()} «{search.trim()}»</button>}
-        {duplicate && !duplicate.registro.estado && <small>Ese nombre ya existe y está inactivo. Selecciónalo para reactivarlo.</small>}
-        {duplicate && !duplicate.registro.estado && <button type="button" className="btn btn-outline" onClick={() => { onSelect(duplicate.value); setSearch(''); }}>Seleccionar registro inactivo</button>}
-        {editing && current && <div className="marca-modelo__admin">
-            <label htmlFor={`${id}-nombre`}>Nombre de {label.toLowerCase()}</label>
-            <input id={`${id}-nombre`} className="form-control" value={nombre} maxLength={100} onChange={event => setNombre(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
-            <div className="record-actions">
-                <button type="button" className="record-action-btn" title="Guardar nombre" aria-label="Guardar nombre" disabled={!nombre.trim()} onClick={() => onUpdate(current, { nombre: nombre.trim() })}><Save size={20} aria-hidden="true" /></button>
-                <button type="button" className="record-action-btn" title={current.registro.estado ? 'Desactivar' : 'Reactivar'} aria-label={current.registro.estado ? 'Desactivar' : 'Reactivar'} onClick={() => onUpdate(current, { estado: !current.registro.estado })}>{current.registro.estado ? <PowerOff size={20} aria-hidden="true" /> : <Power size={20} aria-hidden="true" />}</button>
-                {permisos.includes('catalogos.eliminar') && <button type="button" className="record-action-btn record-action-delete" title="Eliminar" aria-label="Eliminar" onClick={() => setConfirmDelete(true)}><Trash2 size={20} aria-hidden="true" /></button>}
+        {open && <div className="marca-modelo__admin" id={`${id}-acciones`}>
+            <div className="record-actions marca-modelo__acciones">
+                <button type="button" className="btn btn-outline" disabled={!puedeCrear} onClick={() => iniciar('crear')}>
+                    <Plus size={16} aria-hidden="true" />Crear
+                </button>
+                <button type="button" className="record-action-btn record-action-edit" title={`Editar ${tipo}`} disabled={!puedeEditar}
+                    aria-label={`Editar ${tipo}`} onClick={() => iniciar('editar')}><Pencil size={18} aria-hidden="true" /></button>
+                <button type="button" className="record-action-btn" title={estadoActivo ? 'Desactivar' : 'Reactivar'} disabled={!puedeEditar}
+                    aria-label={estadoActivo ? 'Desactivar' : 'Reactivar'}
+                    onClick={() => onUpdate(current, { estado: !estadoActivo })}>
+                    {estadoActivo ? <PowerOff size={18} aria-hidden="true" /> : <Power size={18} aria-hidden="true" />}
+                </button>
+                <button type="button" className="record-action-btn record-action-delete" title={`Eliminar ${tipo}`} disabled={!puedeEliminar}
+                    aria-label={`Eliminar ${tipo}`} onClick={() => iniciar('eliminar')}><Trash2 size={18} aria-hidden="true" /></button>
             </div>
-
-            {confirmDelete && <div><p>¿Eliminar «{current.label}»?</p><button type="button" className="btn btn-outline" onClick={async () => { if (await onDelete(current)) setEditing(false); }}>Confirmar eliminación</button><button type="button" className="btn btn-outline" onClick={() => setConfirmDelete(false)}>Cancelar</button></div>}
+            {((action === 'crear' && puedeCrear) || (action === 'editar' && puedeEditar)) && <>
+                <label htmlFor={`${id}-nombre`}>{action === 'crear' ? 'Nuevo nombre de ' : 'Nombre de '}{tipo}</label>
+                <input id={`${id}-nombre`} className="form-control" value={nombre} maxLength={100}
+                    onChange={event => setNombre(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
+                {duplicate && <small>{duplicate.registro.estado ? 'Ese nombre ya existe.' : 'Ese nombre ya existe y está inactivo.'}</small>}
+                <div className="record-actions marca-modelo__acciones">
+                    <button type="button" className="btn btn-outline" onClick={() => setAction('')}>Cancelar</button>
+                    {duplicate && !duplicate.registro.estado ? (
+                        <button type="button" className="btn btn-outline" onClick={() => seleccionar(duplicate.value)}>Seleccionar registro inactivo</button>
+                    ) : (
+                        <button type="button" className="btn btn-outline" disabled={!nombre.trim() || Boolean(duplicate)} onClick={guardar}>
+                            <Save size={16} aria-hidden="true" />{action === 'crear' ? `Crear ${tipo}` : 'Guardar nombre'}
+                        </button>
+                    )}
+                </div>
+            </>}
+            {action === 'eliminar' && puedeEliminar && <>
+                <ConfirmacionEliminar registro={current.registro} id={current.value} />
+                <div className="record-actions marca-modelo__acciones">
+                    <button type="button" className="btn btn-outline" onClick={() => setAction('')}>Cancelar</button>
+                    <button type="button" className="btn btn-outline" onClick={async () => {
+                        if (await onDelete(current)) { setOpen(false); setAction(''); }
+                    }}><Trash2 size={16} aria-hidden="true" />Confirmar eliminación</button>
+                </div>
+            </>}
         </div>}
     </fieldset>;
 }
-

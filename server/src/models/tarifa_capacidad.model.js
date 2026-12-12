@@ -25,7 +25,7 @@ const findById = async (id, client = pool) => {
     return result.rows[0] ?? null;
 };
 
-const findVigente = async (client, idGasolinera, capacidad, fecha) => {
+const findVigente = async (client, idGasolinera, capacidad, fecha, bloquear = true) => {
     const result = await client.query(`
         SELECT ${fields}
         FROM tarifa_capacidad
@@ -33,7 +33,7 @@ const findVigente = async (client, idGasolinera, capacidad, fecha) => {
             AND capacidad_galones = $2::numeric
             AND estado
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> $3::timestamp
-        FOR UPDATE
+        ${bloquear ? 'FOR UPDATE' : ''}
     `, [idGasolinera, capacidad, fecha]);
     return result.rows[0] ?? null;
 };

@@ -1,10 +1,10 @@
 const pool = require('../config/database');
 const model = require('../models/trayecto.model');
 const { validateData } = require('../utils/validators/trayecto.validators');
-const { validateId } = require('../utils/validators/common.validators');
+const { validateId, validateDecimal } = require('../utils/validators/common.validators');
 const { createHttpError } = require('../utils/errors/http.error');
 const { lock } = require('../utils/transaction.lock');
-const { validarPeaje, guardarPeaje } = require('./trayecto_peaje.service');
+const { validarPeaje, guardarPeaje, guardarViatico } = require('./trayecto_peaje.service');
 const inversos = (a,b) => ['terminal','gasolinera'].every(t => a[`id_${t}_origen`] === b[`id_${t}_destino`] && a[`id_${t}_destino`] === b[`id_${t}_origen`]);
 async function guardar(id, body, eliminar = false, permisos = []) {
     const ids = id ? [validateId(id), ...(body.id_vuelta ? [validateId(body.id_vuelta)] : [])] : [];
@@ -12,6 +12,8 @@ async function guardar(id, body, eliminar = false, permisos = []) {
     const ida = eliminar ? null : validateData(body.ida);
     const vuelta = !eliminar && body.vuelta ? validateData(body.vuelta) : null;
     const peajes = eliminar ? [] : [body.ida, body.vuelta].map(r => r && Object.hasOwn(r, 'peaje') ? validarPeaje(r.peaje) : undefined);
+    const viatico = eliminar || !Object.hasOwn(body, 'viatico') ? undefined
+        : body.viatico === null || body.viatico === '' ? null : validateDecimal(body.viatico, 'viático', 10, 2);
     if (vuelta && !inversos(ida,vuelta)) throw createHttpError('La vuelta debe invertir origen y destino',400);
     if (!eliminar && ids.length === 2 && !vuelta) throw createHttpError('La edición debe incluir ambos sentidos',400);
     const client = await pool.connect();
@@ -30,6 +32,11 @@ async function guardar(id, body, eliminar = false, permisos = []) {
             if (vuelta) result.push(ids[1] ? await model.update(ids[1],vuelta,client) : await model.create(vuelta,client));
             for (let i = 0; i < result.length; i++) {
                 if (peajes[i] !== undefined) await guardarPeaje(client, result[i].id_trayecto, peajes[i], permisos);
+            }
+            if (viatico !== undefined) {
+                const salida = result.find(r => r.id_terminal_origen && r.id_gasolinera_destino);
+                if (!salida) throw createHttpError('El viático se configura en una ruta de terminal a gasolinera.', 400);
+                await guardarViatico(client, salida.id_trayecto, viatico, permisos);
             }
         }
         await client.query('COMMIT');

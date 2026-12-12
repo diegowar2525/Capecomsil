@@ -21,10 +21,12 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
     const [agregarFinal, setAgregarFinal] = useState(Boolean(initial.destinoFinal));
     const [destinoFinal, setDestinoFinal] = useState(initial.destinoFinal);
     const [seleccion, setSeleccion] = useState(initial.seleccion);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(null);
     const recorrido = construirRecorrido({ origen, paradas, destinoFinal: agregarFinal ? destinoFinal || 'pendiente:' : '', trayectos, seleccion });
-    const lugares = [...opciones(terminales, 'id_terminal').map((item) => ({ ...item, value: punto('terminal', item.value), label: `Terminal: ${item.label}` })),
-    ...opciones(gasolineras, 'id_gasolinera').map((item) => ({ ...item, value: punto('gasolinera', item.value), label: `Gasolinera: ${item.label}` }))];
+    const lugares = [
+        ...opciones(terminales, 'id_terminal').map(item => ({ ...item, value: punto('terminal', item.value) })),
+        ...opciones(gasolineras, 'id_gasolinera').map(item => ({ ...item, value: punto('gasolinera', item.value) }))
+    ];
     const nombre = (value) => lugares.find((item) => item.value === value)?.label ?? 'Por seleccionar';
     const actualizarParada = (key, transformar) => setParadas((items) => items.map((item) => item.key === key ? transformar(item) : item));
     const cambiarDestino = (key, value) => actualizarParada(key, (item) => ({ ...item, id_gasolinera: value }));
@@ -56,12 +58,12 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
     const preparar = async () => {
         try {
             const data = prepararViaje({ cabecera, origen, paradas, recorrido });
-            setError('');
+            setError(null);
             await onPrepare?.(data);
-        } catch (failure) { setError(failure.message); }
+        } catch (failure) { setError(failure); }
     };
     return {
-        cabecera, origen, paradas, agregarFinal, destinoFinal, error, recorrido, lugares, nombre,
+        cabecera, origen, paradas, agregarFinal, destinoFinal, error, limpiarError: () => setError(null), recorrido, lugares, nombre,
         sinTerminales: !terminales.length,
         opcionesVehiculos: opciones(vehiculos, 'id_vehiculo', 'placa'), opcionesChoferes: opciones(choferes, 'id_chofer'),
         opcionesGasolineras: opciones(gasolineras, 'id_gasolinera'), opcionesProductos: opciones(productos, 'id_producto_transportado'),

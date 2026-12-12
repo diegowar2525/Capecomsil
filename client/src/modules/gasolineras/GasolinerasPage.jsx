@@ -15,7 +15,11 @@ import { UbicacionForm } from '../../components/UbicacionForm/UbicacionForm.jsx'
 
 const definition = {
     renderForm: (props) => <UbicacionForm {...props} fields={fields} />,
-    renderActionForm: (props) => <ModalidadTarifaForm {...props} />,
+    renderActionForm: (props) => props.action.id === 'change-modality' ? <ModalidadTarifaForm {...props} /> : null,
+    prepareAction: (action, values, registro) => action.id === 'close-modality'
+        ? { idModalidad: registro.id_modalidad_tarifa }
+        : values,
+    successMessages: { 'close-modality': 'Vigencia cerrada correctamente.' },
     detailColumns: [...columns,
         { key: 'modalidad_actual', label: 'Modalidad actual', options: modalidadFields.find(field => field.name === 'modalidad').options },
         { key: 'modalidad_vigente_desde', label: 'Vigente desde (Ecuador)', renderDetail: row => mostrarInstante(row.modalidad_vigente_desde) }

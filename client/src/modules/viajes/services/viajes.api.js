@@ -2,6 +2,7 @@ import { listarPaginas } from '../../../services/consultas.api.js';
 import { crearCatalogoApi } from '../../../services/catalogo.api.js';
 import { requestJson } from '../../../services/http.js';
 export const api = {
+ consultarTarifas: (data, id, signal) => requestJson(`/api/viajes${id ? `/${id}` : ''}/consultar-tarifas`, { method: 'POST', data, signal }),
  ...crearCatalogoApi('/api/viajes'),
     listar: signal => listarPaginas('/api/viajes', {}, signal),
  opciones: async (signal, action) => !['create','edit'].includes(action) ? {} : Object.fromEntries(await Promise.all(

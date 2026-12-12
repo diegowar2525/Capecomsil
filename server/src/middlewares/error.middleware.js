@@ -36,6 +36,7 @@ const errorHandler = (error, req, res, next) => {
     if (retryAfter) res.set('Retry-After', String(retryAfter));
     res.status(status).json({
         ...(status < 500 && error.publicCode ? { code: error.publicCode, field: error.field } : {}),
+        ...(status === 409 && error.configuracionTarifa ? { configuracion_tarifa: error.configuracionTarifa } : {}),
         ...(retryAfter ? { retry_after: retryAfter } : {}),
         message
     });

@@ -69,6 +69,28 @@ test("Mantenimiento: gasto, facturas, historial e inventario manual", async () =
                 ...(data === undefined ? {} : {body:JSON.stringify(data)})});
             return {status:response.status,body:await response.json()};
         };
+        const catalogo = '/tipos-trabajo-mantenimiento';
+        assert((await request(catalogo)).body.some(tipo => tipo.nombre === body.tipo));
+        const tipoNuevo = await request(catalogo, 'POST', { nombre: '  Inspección   de frenos ' });
+        assert.equal(tipoNuevo.status, 201);
+        assert.equal(tipoNuevo.body.nombre, 'Inspección de frenos');
+        assert.equal((await request(catalogo, 'POST', { nombre: 'INSPECCIÓN DE FRENOS' })).status, 409);
+        const idTipo = tipoNuevo.body.id_tipo_trabajo_mantenimiento;
+        const conTipo = await post({ ...body, tipo: undefined, id_tipo_trabajo_mantenimiento: idTipo });
+        assert.equal(conTipo.status, 201, JSON.stringify(conTipo.body));
+        assert.equal(conTipo.body.tipo, 'Inspección de frenos');
+        assert.equal(conTipo.body.id_tipo_trabajo_mantenimiento, idTipo);
+        assert.equal((await request(`${catalogo}/${idTipo}`, 'PUT', { nombre: 'Revisión de frenos', estado: false })).status, 200);
+        assert.equal((await post({ ...body, tipo: undefined, id_tipo_trabajo_mantenimiento: idTipo })).status, 400);
+        const conTipoEditado = await request(`/mantenimientos/${conTipo.body.id_mantenimiento}`, 'PUT', {
+            ...body, tipo: undefined, fecha_inicio: conTipo.body.fecha_inicio,
+            version: conTipo.body.version, id_tipo_trabajo_mantenimiento: idTipo
+        });
+        assert.equal(conTipoEditado.status, 200, JSON.stringify(conTipoEditado.body));
+        assert.equal(conTipoEditado.body.tipo, 'Inspección de frenos');
+        assert.equal((await request(`${catalogo}/${idTipo}`, 'DELETE')).status, 409);
+        const temporal = await request(catalogo, 'POST', { nombre: 'Tipo sin trabajos' });
+        assert.equal((await request(`${catalogo}/${temporal.body.id_tipo_trabajo_mantenimiento}`, 'DELETE')).status, 200);
         const trabajo = (await post({...body,clase:'CORRECTIVO',detalles:[]})).body;
         const pagoRuta = '/mantenimientos/'+trabajo.id_mantenimiento+'/pagos';
         assert.equal(trabajo.total_pagado,'25.00');

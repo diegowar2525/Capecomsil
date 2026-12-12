@@ -45,7 +45,7 @@
   min-width: 0;
   border: 1px solid #ddddea;
   border-radius: var(--radius-lg);
-  background: var(--bg-surface);
+  background: var(--bg-form-card);
 }
 .catalogo-form-panel-header, .viaje-card-header {
   display: flex;
@@ -55,7 +55,7 @@
   padding: 14px 18px;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   border-bottom: 1px solid #e3daf5;
-  background: #f0ebfc;
+  background: #ddd0fa;
   color: #55318a;
 }
 .catalogo-form-panel-header h3, .viaje-card-header h3 {
@@ -65,7 +65,9 @@
 }
 .catalogo-form-panel-header svg, .viaje-card-header > svg { flex-shrink: 0; }
 .catalogo-form-panel-body, .viaje-card-body { min-width: 0; padding: 18px; }
-.catalogo-form-panel-body .form-section,
+.catalogo-form-panel-body .form-section {
+  background: var(--bg-form-section);
+}
 .catalogo-form-panel-body .form-item-card {
   background: var(--bg-subpanel);
 }
@@ -226,3 +228,48 @@ textarea.form-control {
     min-height: 6rem;
     resize: vertical;
 }
+.select-buscable { position: relative; min-width: 0; }
+.select-buscable-nativo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.select-buscable-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  cursor: pointer;
+  text-align: start;
+}
+.select-buscable-boton svg { flex-shrink: 0; }
+.select-buscable-boton span { min-width: 0; overflow-wrap: anywhere; }
+.select-buscable-menu {
+  position: fixed;
+  inset: var(--select-menu-top, 0) auto auto var(--select-menu-left, 0);
+  margin: 0;
+  width: max-content;
+  min-width: min(max(var(--select-menu-anchor-width, 0px), 16rem), calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: var(--select-menu-space, 60vh);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  z-index: 20;
+  padding: .5rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+}
+.select-buscable-menu[data-arriba="true"] { inset-block: auto var(--select-menu-bottom, 0); }
+.select-buscable-menu > input { flex-shrink: 0; }
+.select-buscable-opciones { min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.select-buscable-opciones [role="option"] { padding: .45rem .5rem; border-radius: var(--radius-md); cursor: pointer; overflow-wrap: anywhere; }
+.select-buscable-opciones [role="option"]:hover,
+.select-buscable-opciones .select-buscable-activa,
+.select-buscable-opciones [aria-selected="true"] { background: var(--bg-form-card); }
+.select-buscable-opciones [aria-disabled="true"] { opacity: .5; cursor: default; }

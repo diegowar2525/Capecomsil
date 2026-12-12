@@ -5,6 +5,13 @@ const router = express.Router();
 const trayectosController = require("../controllers/trayectos.controller");
 const peajes = require('../services/configuracion_peaje_trayecto.service');
 const { validateId } = require('../utils/validators/common.validators');
+const trayectoModel = require('../models/trayecto.model');
+
+router.get('/:id/viaticos', exigirPermiso('catalogos.consultar'), async (req, res, next) => {
+    try {
+        res.json(await trayectoModel.findHistorialViaticos(validateId(req.params.id)));
+    } catch (error) { next(error); }
+});
 
 // Alta inmediata desde el recorrido de Viajes; reutiliza el servicio transaccional.
 router.post('/:id/peaje', exigirPermiso('configuraciones.crear'), async (req, res, next) => {

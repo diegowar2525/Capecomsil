@@ -11,6 +11,13 @@ const recalcular = async (client, idChofer, fecha) => {
     if (!diario && !cantidadViajes) {
         return;
     }
+    if (!diario || diario.id_configuracion_viatico === null) {
+        const asignaciones = cantidadViajes ? await viaticoModel.calcularPorRuta(client, idChofer, fecha, Boolean(diario)) : [];
+        if (asignaciones !== null || diario) {
+            await viaticoModel.aplicarPorRuta(client, idChofer, fecha, diario, asignaciones ?? []);
+            return;
+        }
+    }
     if (!diario) {
         const { rows } = await client.query("SELECT instante_costo_diario($1, $2::date)::text AS instante", [idChofer, fecha]);
         const config = await configuracionModel.findVigenteForShare(client, rows[0].instante);

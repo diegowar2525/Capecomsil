@@ -8,14 +8,14 @@ export const filters = [
     },
     {
         "name": "periodo_desde", "field": "periodo_fin", "operator": "from",
-        "label": "Desde",
-        "type": "date",
+        "label": "Desde el mes",
+        "type": "month",
         "required": false
     },
     {
         "name": "periodo_hasta", "field": "periodo_inicio", "operator": "to",
-        "label": "Hasta",
-        "type": "date",
+        "label": "Hasta el mes",
+        "type": "month",
         "required": false
     },
     {

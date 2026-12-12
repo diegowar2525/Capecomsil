@@ -59,6 +59,8 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
             await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations',archivo),'utf8').replace(/BEGIN;/,'').replace(/COMMIT;\s*$/,''));
         }
         await admin.query(schema.slice(schema.indexOf('-- Nombres automáticos de trayectos (044).')));
+        const viaticosRuta = fs.readFileSync(path.join(__dirname, '../../database/migrations/063_viaticos_por_ruta.sql'), 'utf8');
+        await admin.query(viaticosRuta.replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
         await admin.query('COMMIT');
         pool.query=isolated.query.bind(isolated); pool.connect=isolated.connect.bind(isolated);
         const jefe=await createAuthenticatedFetch(isolated), operador=await createAuthenticatedFetch(isolated,'OPERADOR');
@@ -103,11 +105,23 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         const trip=(veh,day,terminal=1)=>({id_vehiculo:veh,id_chofer:1,fecha_inicio:`2026-10-${day}`,
             tramos:[{orden:1,id_trayecto:terminal===1?1:3}],detalles:[{id_terminal:terminal,id_gasolinera:1,id_producto_transportado:1,galones:'3000'}]});
         const missing=await request('/viajes','POST',trip(3,'03'));
-        assert.equal(missing.status,409); assert.match(missing.body.message,/No existe tarifa vigente/);
+        assert.equal(missing.status,409);
+        assert.equal(missing.body.code,'VIAJE_CONFIGURACION_TARIFA_FALTANTE');
+        assert.match(missing.body.message,/Especial.*8\.?000 galones/);
+        assert.equal(missing.body.configuracion_tarifa.tipo,'TARIFA_CAPACIDAD');
+        assert.equal(missing.body.configuracion_tarifa.capacidad_galones,8000);
+        assert.equal(missing.body.configuracion_tarifa.admite_vigencia_nueva,false);
+        const borrador = { ...trip(3, '03'), id_terminal: 1 };
+        const vistaPrevia = await request('/viajes/consultar-tarifas', 'POST', borrador);
+        assert.equal(vistaPrevia.status, 200);
+        assert.deepEqual(vistaPrevia.body, [{
+            message: missing.body.message, configuracionTarifa: missing.body.configuracion_tarifa
+        }]);
         assert.equal((await request('/viajes','POST',trip(5,'05'))).status,409);
         const concurrent=await Promise.all([request('/tarifas-capacidad','POST',rate(8000)),request('/tarifas-capacidad','POST',rate(8000))]);
         assert.deepEqual(concurrent.map(r=>r.status).sort(),[201,201]);
         await isolated.query(`INSERT INTO tarifa_capacidad(id_gasolinera,capacidad_galones,valor_por_galon,vigente_desde,vigente_hasta) VALUES (1,8000,.13,'2026-10-01',$1)`,[concurrent.map(r=>r.body.vigente_desde).sort()[0]]);
+        assert.deepEqual((await request('/viajes/consultar-tarifas', 'POST', borrador)).body, []);
         let first;
         for (const [veh,price] of [[1,'330.00'],[2,'360.00'],[3,'390.00'],[4,'420.00']]) {
             const res=await request('/viajes','POST',trip(veh,'0'+veh)); assert.equal(res.status,201,JSON.stringify(res.body));

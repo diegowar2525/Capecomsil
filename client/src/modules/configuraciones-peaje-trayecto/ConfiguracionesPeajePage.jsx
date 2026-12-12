@@ -1,37 +1,39 @@
-import { configurarVigencias } from '../../domain/vigencias.js';
-import { filters } from './configuraciones-peaje-trayecto.filters.js';
+import { columnasVigencia, configurarVigencias } from '../../domain/vigencias.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
-import { fields } from './configuraciones-peaje-trayecto.fields.js';
-import { columns } from './configuraciones-peaje-trayecto.columns.js';
-import { page } from './configuraciones-peaje-trayecto.config.js';
-import { actions as declaredActions } from './configuraciones-peaje-trayecto.actions.js';
-import { api } from './services/configuraciones-peaje-trayecto.api.js';
-import { prepare } from './domain/configuraciones-peaje-trayecto.js';
-import { useConfiguracionesPeaje } from './hooks/useConfiguracionesPeaje.js';
-const permissions = {
-    annul: 'configuraciones.anular',
-    finish: 'mantenimientos.finalizar',
-    fulfill: 'mantenimientos.registrar_cumplimientos',
-    payments: 'pagos_proveedor.consultar',
-    receipts: 'recepciones.consultar',
-    pending: 'recepciones.consultar',
-    receive: 'recepciones.crear'
+import { useCatalogo } from '../../hooks/useCatalogo.js';
+import { requestJson } from '../../services/http.js';
+import { filters } from './configuraciones-peaje-trayecto.filters.js';
+
+const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
+const importe = row => moneda.format(Number(row.importe));
+const api = {
+    listar: signal => requestJson('/api/configuraciones-peaje-trayecto/historial', { signal }),
+    consultar: async (clave, signal) => (await api.listar(signal)).find(row => row.clave === clave)
 };
-const actions = declaredActions.map((action) => ({
-    ...action,
-    permission: permissions[action.id] ?? action.permission
-}));
+
 const definition = configurarVigencias({
-    filters,
-    fields,
-    columns,
-    page: { ...page, title: 'Historial de peajes', subtitle: 'Consulta de vigencias. Configura los importes desde Trayectos.', actionLabel: undefined },
-    actions: actions.filter(action => action.id === 'detail'),
+    page: {
+        title: 'Historial de peajes y viáticos',
+        subtitle: 'Consulta las vigencias. Cambia los importes desde Trayectos, peajes y viáticos.'
+    },
+    filters: [
+        { name: 'concepto', label: 'Tipo de costo', type: 'select',
+            options: ['Peaje', 'Viático por viaje', 'Viático diario'].map(value => ({ value, label: value })) },
+        ...filters
+    ],
+    columns: columnasVigencia([
+        { key: 'concepto', label: 'Tipo de costo', table: true },
+        { key: 'nombre_trayecto', label: 'Trayecto', table: true, render: row => row.nombre_trayecto ?? 'General' },
+        { key: 'importe', label: 'Importe', table: true, numeric: true, render: importe, renderDetail: importe },
+        { key: 'observacion', label: 'Observación', table: false }
+    ]),
+    fields: [],
+    actions: [{ id: 'detail', label: 'Ver detalle', readOnly: true }],
     api,
-    prepare,
-    rowKey: page.rowKey,
+    rowKey: 'clave',
     permissionResource: 'configuraciones'
 });
+
 export function ConfiguracionesPeajePage() {
-    return <CatalogoConectado definition={definition} controller={useConfiguracionesPeaje()} />;
+    return <CatalogoConectado definition={definition} controller={useCatalogo(api, definition.rowKey)} />;
 }

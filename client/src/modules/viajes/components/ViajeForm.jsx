@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../auth/hooks/useAuth.js';
 import { useRecorridoCatalogos } from '../hooks/useRecorridoCatalogos.js';
 import { RecorridoRegistro } from './RecorridoRegistro.jsx';
+import { AvisoConfiguracionTarifa, ConfiguracionTarifaViaje } from './ConfiguracionTarifaViaje.jsx';
+import { useConfiguracionTarifas } from '../hooks/useConfiguracionTarifas.js';
 
 import { Plus } from 'lucide-react';
 
 import { FormNotice } from '../../../components/FormNotice/FormNotice.jsx';
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { DestinoFinalForm } from './DestinoFinalForm.jsx';
 import { useViajeForm } from '../hooks/useViajeForm.js';
 import { ViajeCabecera } from './ViajeCabecera.jsx';
@@ -19,14 +22,28 @@ export function ViajeForm({
     id,
     saving,
     children,
-    onConfiguring,
+    savingConfig,
+    onSavingConfig,
+    onNestedFormChange,
     externalSubmit = false
 }) {
     const { permisos = [] } = useAuth();
     const recursos = useRecorridoCatalogos(catalogos, permisos.includes('configuraciones.consultar'));
     const form = useViajeForm(recursos.catalogos, onPrepare, initialViaje);
+    const avisosAsignacion = [];
+    if (!form.cabecera.id_vehiculo) avisosAsignacion.push(form.opcionesVehiculos.length
+        ? 'Selecciona el vehículo para este viaje.'
+        : 'Registra un vehículo activo para poder seleccionarlo.');
+    if (!form.cabecera.id_chofer) avisosAsignacion.push(form.opcionesChoferes.length
+        ? 'Selecciona el chofer para este viaje.'
+        : 'Registra un chofer activo para poder seleccionarlo.');
+    const tarifas = useConfiguracionTarifas(form, initialViaje?.id_viaje);
     const [dialog, setDialog] = useState(null);
-    useEffect(() => { onConfiguring?.(Boolean(dialog)); }, [dialog, onConfiguring]);
+    const cerrarConfiguracion = useCallback(() => {
+        onSavingConfig?.(false);
+        setDialog(null);
+    }, [onSavingConfig]);
+    useEffect(() => { onNestedFormChange?.(Boolean(dialog)); }, [dialog, onNestedFormChange]);
 
     const submit = (event) => {
         event.preventDefault();
@@ -39,6 +56,7 @@ export function ViajeForm({
             id={id}
             className="viaje-form"
             onSubmit={submit}
+            onChange={form.limpiarError}
         >
             <fieldset
                 className="viaje-form-wrapper"
@@ -54,11 +72,9 @@ export function ViajeForm({
                     onOrigen={form.setOrigen}
                 />
 
-                {form.cabecera.id_vehiculo && !form.cabecera.id_chofer && <FormNotice>Selecciona un chofer para este viaje; puedes elegir un reemplazo.</FormNotice>}
                 {form.sinTerminales && (
-                    <FormNotice>
-                        Registre un terminal de carga antes de crear viajes.
-                    </FormNotice>
+                    <NotasDetalle className="recorrido-aviso-advertencia"
+                        texto="Registra un terminal de carga antes de crear viajes." />
                 )}
 
                 {form.paradas.map((parada, index) => (
@@ -124,11 +140,21 @@ export function ViajeForm({
                     puedeConsultarPeajes={permisos.includes('configuraciones.consultar')}
                     onCrearTrayecto={permisos.includes('catalogos.crear') ? tramo => setDialog({ tipo: 'trayecto', tramo }) : undefined}
                     onCrearPeaje={permisos.includes('configuraciones.crear') ? tramo => setDialog({ tipo: 'peaje', tramo, fecha: form.cabecera.fecha_inicio }) : undefined}
-                />
+                >
+                    {(tarifas.avisos.length > 0 || tarifas.error) && <div className="recorrido-avisos">
+                        {tarifas.avisos.map(aviso => <AvisoConfiguracionTarifa key={aviso.configuracionTarifa.id_gasolinera}
+                            error={aviso} permisos={permisos} onConfigurar={datos => setDialog({ tipo: 'tarifa', datos })} />)}
+                        {tarifas.error && <FormNotice>Las tarifas se comprobarán al guardar. <button type="button"
+                            className="btn btn-outline" onClick={tarifas.reconsultar}>Reintentar consulta</button></FormNotice>}
+                    </div>}
+                </RecorridoPreview>
 
+                {avisosAsignacion.length > 0 && <NotasDetalle className="recorrido-aviso-advertencia" items={avisosAsignacion} />}
                 {recursos.error && <FormNotice variant="error">No se pudieron consultar los peajes: {recursos.error} <button type="button" className="btn btn-outline" onClick={recursos.reintentar}>Reintentar</button></FormNotice>}
-                {form.error && (
-                    <FormNotice variant="error">{form.error}</FormNotice>
+                {form.error && !tarifas.avisos.some(aviso => aviso.configuracionTarifa.id_gasolinera === form.error.configuracionTarifa?.id_gasolinera
+                    && aviso.configuracionTarifa.tipo === form.error.configuracionTarifa?.tipo) && (
+                    <AvisoConfiguracionTarifa error={form.error} permisos={permisos}
+                        onConfigurar={datos => setDialog({ tipo: 'tarifa', datos })} />
                 )}
 
                 {children}
@@ -143,7 +169,12 @@ export function ViajeForm({
                 )}
             </fieldset>
         </form>
-        {dialog && <RecorridoRegistro dialog={dialog} onClose={() => setDialog(null)}
+        {dialog?.tipo === 'tarifa' && <ConfiguracionTarifaViaje datos={dialog.datos}
+            gasolinera={catalogos.gasolineras?.find(row => Number(row.id_gasolinera) === dialog.datos.id_gasolinera)}
+            busy={savingConfig} onBusy={onSavingConfig} onClose={cerrarConfiguracion}
+            onSaved={() => { form.limpiarError(); tarifas.reconsultar(); cerrarConfiguracion(); }} />}
+        {dialog && dialog.tipo !== 'tarifa' && <RecorridoRegistro dialog={dialog} onClose={cerrarConfiguracion}
+            busy={savingConfig} onBusy={onSavingConfig}
             onTrayecto={(row, clave) => { recursos.agregarTrayecto(row); form.seleccionarTrayecto(clave, String(row.id_trayecto)); }}
             onPeaje={recursos.agregarPeaje} />}
         </>

@@ -1,5 +1,6 @@
 import { crearCatalogoApi } from '../../../services/catalogo.api.js';
 import { requestJson } from '../../../services/http.js';
+import { api as modalidadesApi } from '../../modalidades-tarifa/services/modalidades-tarifa.api.js';
 
 import { cargarOpciones } from '../../../services/consultas.api.js';
 
@@ -9,8 +10,10 @@ export const api = {
     relacionados: async (action, id, signal) => action === 'modalities'
         ? { modalidades: await requestJson(`/api/modalidades-tarifa?id_gasolinera=${id}`, { signal }) } : null,
     ejecutar: (action, id, values) => {
+        if (action === 'close-modality') {
+            return requestJson(`/api/modalidades-tarifa/${values.idModalidad}`, { method: 'DELETE' });
+        }
         if (action !== 'change-modality') throw new Error('Acción no admitida.');
-        return requestJson('/api/modalidades-tarifa', { method: 'POST',
-            data: { id_gasolinera: id, modalidad: values.modalidad } });
+        return modalidadesApi.crear({ id_gasolinera: id, modalidad: values.modalidad });
     }
 };

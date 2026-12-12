@@ -4,13 +4,14 @@ import { Selector } from '../MarcaModeloForm/Selector.jsx';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
 
 // Cada descriptor conserva su propia API y, opcionalmente, una dependencia.
-export function CatalogosInlineForm({ fields, form, catalogos, saving, onBusy, descriptors }) {
+export function CatalogosInlineForm({ fields, form, catalogos, saving, onBusy, descriptors, onSelected }) {
     const [options, setOptions] = useState(catalogos);
     const [error, setError] = useState('');
     const lock = useRef(false);
     const { permisos } = useAuth();
-    const select = (name, value) => {
+    const select = (name, value, registro) => {
         form.change({ target: { name, value } });
+        onSelected?.(name, registro);
         descriptors.filter(item => item.parent === name).forEach(item =>
             form.change({ target: { name: item.name, value: '' } }));
     };
@@ -47,11 +48,11 @@ export function CatalogosInlineForm({ fields, form, catalogos, saving, onBusy, d
                 return <Selector key={`${item.name}-${parentValue}`} label={item.label} rows={rows}
                     value={form.values[item.name]} required={field.required} permisos={permisos} disabled={saving}
                     parentReady={!item.parent || Boolean(parentValue)} parentLabel={item.parentLabel}
-                    onSelect={value => select(item.name, value)}
+                    onSelect={value => select(item.name, value, rows.find(row => row.value === value)?.registro)}
                     onCreate={nombre => run(async () => {
                         const row = await item.api.crear({ nombre, ...(item.parent ? { [item.parent]: parentValue } : {}) });
                         remember(item, row);
-                        select(item.name, String(row[item.name]));
+                        select(item.name, String(row[item.name]), row);
                     })}
                     onUpdate={(row, patch) => run(async () => {
                         remember(item, await item.api.actualizar(row.value, {

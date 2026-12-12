@@ -8,6 +8,9 @@ const consulta = `
             p.fecha_fin::text AS peaje_hasta,
             p.vigente_desde::text AS peaje_vigente_desde,
             p.vigente_hasta::text AS peaje_vigente_hasta,
+            vc.importe AS viatico,
+            vc.vigente_desde::text AS viatico_vigente_desde,
+            vc.vigente_hasta::text AS viatico_vigente_hasta,
             COALESCE(tor.nombre, gor.nombre) AS nombre_origen,
             COALESCE(tde.nombre, gde.nombre) AS nombre_destino
         FROM
@@ -16,6 +19,8 @@ const consulta = `
                 AND p.vigente_desde <= timezone('America/Guayaquil', statement_timestamp())
                 AND (p.vigente_hasta IS NULL OR p.vigente_hasta > timezone('America/Guayaquil', statement_timestamp()))
             LEFT JOIN terminal tor ON tor.id_terminal = t.id_terminal_origen
+            LEFT JOIN configuracion_viatico_trayecto vc ON vc.id_trayecto=t.id_trayecto
+                AND tsrange(vc.vigente_desde,vc.vigente_hasta,'[)') @> timezone('America/Guayaquil',statement_timestamp())
             LEFT JOIN gasolinera gor ON gor.id_gasolinera = t.id_gasolinera_origen
             LEFT JOIN terminal tde ON tde.id_terminal = t.id_terminal_destino
             LEFT JOIN gasolinera gde ON gde.id_gasolinera = t.id_gasolinera_destino
@@ -32,6 +37,13 @@ const findById = async (id, client = pool) => {
 
     return result.rows[0] ?? null;
 };
+
+const findHistorialViaticos = async (id, client = pool) => (await client.query(`
+    SELECT id_configuracion_viatico_trayecto, importe,
+           vigente_desde::text, vigente_hasta::text
+    FROM configuracion_viatico_trayecto WHERE id_trayecto = $1
+    ORDER BY vigente_desde DESC
+`, [id])).rows;
 
 const create = async (data, client = pool) => {
     const result = await client.query(
@@ -130,6 +142,7 @@ const findByIdForShare = async (client, id) => {
 };
 
 module.exports = {
+    findHistorialViaticos,
     findAll,
     findById,
     create,

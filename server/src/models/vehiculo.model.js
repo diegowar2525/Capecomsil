@@ -216,7 +216,7 @@ const getCapacidadViaje = async (client, id, cantidades) => {
             capacidad_combustible,
             capacidad_transporte >= (
                 SELECT
-                    SUM(n)
+                    COALESCE(SUM(n), 0)
                 FROM
                     unnest($2::numeric[]) AS n
             ) AS suficiente

@@ -1,6 +1,6 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { BackButton } from '../../../components/BackButton/BackButton.jsx';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CatalogoModal } from '../../../components/CatalogoConectado/CatalogoModal.jsx';
 import { fields as trayectoFields } from '../../trayectos/trayectos.fields.js';
 import { prepare as prepararTrayecto } from '../../trayectos/domain/trayectos.js';
@@ -10,8 +10,7 @@ import { prepare as prepararPeaje } from '../../configuraciones-peaje-trayecto/d
 import { api as peajesApi } from '../../configuraciones-peaje-trayecto/services/configuraciones-peaje-trayecto.api.js';
 import { extremosTrayecto } from '../domain/peajes.js';
 
-export function RecorridoRegistro({ dialog, onClose, onTrayecto, onPeaje }) {
-    const [busy, setBusy] = useState(false);
+export function RecorridoRegistro({ dialog, busy, onBusy, onClose, onTrayecto, onPeaje }) {
     const esTrayecto = dialog.tipo === 'trayecto';
     const definition = useMemo(() => {
         const initial = esTrayecto ? extremosTrayecto(dialog.tramo) : { id_trayecto: String(dialog.tramo.id_trayecto) };
@@ -33,6 +32,6 @@ export function RecorridoRegistro({ dialog, onClose, onTrayecto, onPeaje }) {
         <h3>{esTrayecto ? 'Crear trayecto' : 'Configurar peaje'}</h3>
         <NotasDetalle items={[<>{esTrayecto ? 'Completa la conexión y continúa con el viaje.' : 'El importe entrará en vigencia inmediatamente y finalizará la configuración anterior. No cubre fechas anteriores del viaje. Si no hay peaje, indica 0.'}</>]} />
         <CatalogoModal embedded definition={definition} action={{ id: 'create', label: esTrayecto ? 'Crear trayecto' : 'Configurar peaje' }}
-            guardar={guardar} onBusy={setBusy} onSaved={onClose} />
+            guardar={guardar} onBusy={onBusy} onSaved={onClose} />
     </section>;
 }

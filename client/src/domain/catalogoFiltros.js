@@ -1,4 +1,4 @@
-const normalizar = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export const normalizar = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 export const filtroEstado = {
     name: 'estado', label: 'Estado', type: 'select',
@@ -27,12 +27,13 @@ export function filtrarOrdenarCatalogo(data, { columns, rowKey, filters = [], se
             if (filter.matches) return filter.matches(row, selected);
             const actual = row[filter.field ?? filter.name];
             if (filter.operator === 'presence') return String(actual !== null && actual !== undefined && String(actual).trim() !== '') === String(selected);
-            if (filter.type === 'date') {
+            if (filter.type === 'date' || filter.type === 'month') {
                 const date = String(actual ?? '').slice(0, 10);
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-                if (filter.operator === 'from') return date >= selected;
-                if (filter.operator === 'to') return date <= selected;
-                return date === selected;
+                const value = filter.type === 'month' ? date.slice(0, 7) : date;
+                if (filter.operator === 'from') return value >= selected;
+                if (filter.operator === 'to') return value <= selected;
+                return value === selected;
             }
             if (filter.operator === 'min' || filter.operator === 'max') {
                 if (actual === null || actual === undefined || actual === '') return false;

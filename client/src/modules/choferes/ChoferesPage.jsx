@@ -10,9 +10,16 @@ import { fotoChoferApi } from '../../services/fotos.api.js';
 
 const definition = {
     formMessage:
-        'Las fechas delimitan la remuneración automática. Indica el último día trabajado al finalizar la relación laboral; desactivar el chofer no sustituye la fecha de fin.',
+        'Indica el último día trabajado para cerrar un período. Cuando el chofer regrese, agrega otro período en su misma ficha. La remuneración automática aplica dentro de esas fechas.',
     filters,
     fields,
+    formFields: (values, _catalogos, registro) => fields.map(field => field.type === 'rows' ? {
+        ...field,
+        persistedCount: registro?.periodos_adicionales?.length ?? 0,
+        immutableFields: ['fecha_inicio'],
+        disableAdd: !(values.periodos_adicionales?.at(-1)?.fecha_fin ??
+            (values.periodos_adicionales?.length ? '' : values.fecha_fin_trabajo))
+    } : field),
     columns,
     page,
     api,

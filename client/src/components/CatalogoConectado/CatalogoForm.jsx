@@ -45,7 +45,11 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                                                     {field.label} {index + 1}
                                                 </legend>
                                                 <CatalogoForm
-                                                    fields={field.fields}
+                                                    fields={index < field.persistedCount
+                                                        ? field.fields.map(child => field.immutableFields?.includes(child.name)
+                                                            ? { ...child, disabled: true }
+                                                            : child)
+                                                        : field.fields}
                                                     values={row}
                                                     change={(event) =>
                                                         updateChild(field, index, event)
@@ -53,7 +57,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                                                     saving={saving}
                                                     catalogos={catalogos}
                                                 />
-                                                <button
+                                                {!(index < field.persistedCount) && <button
                                                     type="button"
                                                     className="btn btn-outline"
                                                     disabled={
@@ -71,13 +75,13 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                                                     }
                                                 >
                                                     Quitar
-                                                </button>
+                                                </button>}
                                             </fieldset>
                                         ))}
                                         <button
                                             type="button"
                                             className="btn btn-outline"
-                                            disabled={saving}
+                                            disabled={saving || field.disableAdd}
                                             onClick={() =>
                                                 set(field.name, [
                                                     ...(values[field.name] ?? []),

@@ -46,6 +46,8 @@ const validateData = (data) => {
         id_proveedor,
         fecha_inicio,
         tipo: data.tipo.trim(),
+        ...(data.id_tipo_trabajo_mantenimiento != null
+            ? { id_tipo_trabajo_mantenimiento: validateId(data.id_tipo_trabajo_mantenimiento) } : {}),
         monto: validateDecimal(data.monto, "monto", 12, 2),
         descripcion: validateOptionalText(data.descripcion, "descripcion"),
         observacion: validateOptionalText(data.observacion, "observacion"),

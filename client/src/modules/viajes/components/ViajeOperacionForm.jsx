@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ViajeForm } from './ViajeForm.jsx';
-export function ViajeOperacionForm({ id, registro, catalogos, guardar, onSaved, onBusy, action }) {
+export function ViajeOperacionForm({ id, registro, catalogos, guardar, onSaved, onBusy, onNestedFormChange, action }) {
     const [saving, setSaving] = useState(false);
-    const [configuring, setConfiguring] = useState(false);
+    const [savingConfig, setSavingConfig] = useState(false);
     const busy = useRef(false);
-    useEffect(() => { onBusy(saving || configuring); }, [saving, configuring, onBusy]);
+    useEffect(() => { onBusy(saving || savingConfig); }, [saving, savingConfig, onBusy]);
     const save = async data => {
         if (busy.current) return;
         busy.current = true; setSaving(true);
@@ -17,6 +17,7 @@ export function ViajeOperacionForm({ id, registro, catalogos, guardar, onSaved, 
             onSaved(action.id);
         } finally { busy.current = false; setSaving(false); }
     };
-    return <ViajeForm id={id} catalogos={catalogos} initialViaje={registro} onPrepare={save} saving={saving} onConfiguring={setConfiguring} externalSubmit>
+    return <ViajeForm id={id} catalogos={catalogos} initialViaje={registro} onPrepare={save} saving={saving}
+        savingConfig={savingConfig} onSavingConfig={setSavingConfig} onNestedFormChange={onNestedFormChange} externalSubmit>
     </ViajeForm>;
 }

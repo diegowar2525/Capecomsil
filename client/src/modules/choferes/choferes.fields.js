@@ -1,6 +1,15 @@
 export const fields = [
-    { name: 'fecha_inicio_trabajo', label: 'Fecha de inicio de trabajo', type: 'date', required: true },
-    { name: 'fecha_fin_trabajo', label: 'Fecha de fin de trabajo', type: 'date' },
+    { name: 'fecha_inicio_trabajo', label: 'Inicio del primer período', type: 'date', required: true },
+    { name: 'fecha_fin_trabajo', label: 'Fin del primer período', type: 'date' },
+    {
+        name: 'periodos_adicionales',
+        label: 'Período de trabajo adicional',
+        type: 'rows',
+        fields: [
+            { name: 'fecha_inicio', label: 'Fecha de inicio', type: 'date', required: true },
+            { name: 'fecha_fin', label: 'Último día trabajado', type: 'date' }
+        ]
+    },
     {
         "name": "nombre",
         "placeholder": "Ej.: Ana Pérez",

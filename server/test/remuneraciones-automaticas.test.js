@@ -5,6 +5,7 @@ const path=require('node:path');
 const {Pool}=require('pg');
 const pool=require('../src/config/database');
 const service=require('../src/services/remuneraciones.service');
+const choferes=require('../src/services/choferes.service');
 const {validateData}=require('../src/utils/validators/chofer.validators');
 
 test('Fechas laborales: formato, período y fin opcional',()=>{
@@ -51,5 +52,31 @@ test('Automática: días sin viajes, reinicio, concurrencia, fechas laborales y 
   assert.equal((await service.completarPendientes()).generadas,1);
   assert.equal((await isolated.query('SELECT SUM(total)::text total FROM remuneracion_chofer WHERE id_chofer=1')).rows[0].total,'150.00');
   assert.equal((await isolated.query('SELECT COUNT(*)::integer n FROM remuneracion_chofer WHERE id_chofer=5')).rows[0].n,0);
+
+  const ficha = { nombre: 'Temporal', tipo_remuneracion: 'DIARIO_FIJO', fecha_inicio_trabajo: '2020-01-13' };
+  const temporal = await choferes.createChofer(ficha);
+  const id = temporal.id_chofer;
+  const cierre = { ...ficha, fecha_fin_trabajo: '2020-01-14' };
+  await choferes.updateChofer(id, cierre);
+  assert.equal((await service.completarPendientes()).generadas, 2);
+  const intervalo = { id_chofer: id, fecha_desde: '2020-01-13', fecha_hasta: '2020-01-20' };
+  assert.equal((await service.cobertura(intervalo)).dias_pendientes, 0);
+  await assert.rejects(choferes.updateChofer(id, {
+      ...cierre, periodos_adicionales: [{ fecha_inicio: '2020-01-14' }]
+  }), { status: 400 });
+  const retorno = await choferes.updateChofer(id, {
+      ...cierre, periodos_adicionales: [{ fecha_inicio: '2020-01-20' }]
+  });
+  assert.deepEqual(retorno.periodos_adicionales, [{ fecha_inicio: '2020-01-20', fecha_fin: null }]);
+  const segundoCierre = await choferes.updateChofer(id, {
+      ...cierre, periodos_adicionales: [{ fecha_inicio: '2020-01-20', fecha_fin: '2020-01-20' }]
+  });
+  assert.equal(segundoCierre.periodos_adicionales[0].fecha_fin, '2020-01-20');
+  assert.equal((await service.cobertura(intervalo)).dias_pendientes, 1);
+  assert.equal((await service.completarPendientes()).generadas, 1);
+  const dias = (await isolated.query('SELECT fecha::text, total::text FROM remuneracion_chofer WHERE id_chofer=$1 ORDER BY fecha', [id])).rows;
+  assert.deepEqual(dias.map(d => [d.fecha, d.total]), [
+      ['2020-01-13', '30.00'], ['2020-01-14', '30.00'], ['2020-01-20', '30.00']
+  ]);
  }finally{await isolated.end();await admin.query('ROLLBACK');await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);admin.release();await pool.end();}
 });

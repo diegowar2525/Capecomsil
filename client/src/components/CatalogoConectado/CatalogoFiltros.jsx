@@ -1,19 +1,21 @@
 import { NumericInput } from '../NumericInput/NumericInput.jsx';
 import { numericOptions } from '../NumericInput/numeric.js';
 import { useId } from 'react';
+import { BrushCleaning, RefreshCw } from 'lucide-react';
 import { opcionesFiltro } from '../../domain/catalogoFiltros.js';
+import { SelectField } from '../FormField/SelectField.jsx';
 
-function FilterField({ filter, data, state, id }) {
+function FilterField({ filter, data, state, id, symbol }) {
     return (
-        <label className="form-group" htmlFor={id}>
-            <span className="form-label">{filter.label}</span>
+        <div className="form-group">
+            <label className="form-label" htmlFor={id} aria-label={symbol ? filter.label : undefined}>{symbol ?? filter.label}</label>
             {filter.type === 'number' ? (
                 <NumericInput id={id} name={filter.name}
                     {...numericOptions({ ...filter, step: filter.step ?? 'any' })}
                     min={filter.min} max={filter.max} step={filter.step ?? 'any'}
                     value={state.values[filter.name] ?? ''}
                     onChange={event => state.change(filter.name, event.target.value)} />
-            ) : ['text', 'date'].includes(filter.type) ? (
+            ) : ['text', 'date', 'month'].includes(filter.type) ? (
                 <input
                     id={id}
                     type={filter.type}
@@ -24,21 +26,17 @@ function FilterField({ filter, data, state, id }) {
                     onChange={(event) => state.change(filter.name, event.target.value)}
                 />
             ) : (
-                <select
+                <SelectField
                     id={id}
-                    className="form-select"
+                    label={filter.label}
+                    searchable
+                    options={opcionesFiltro(filter, data)}
+                    emptyLabel={filter.allLabel ?? 'Todos'}
                     value={state.values[filter.name] ?? ''}
                     onChange={(event) => state.change(filter.name, event.target.value)}
-                >
-                    <option value="">{filter.allLabel ?? 'Todos'}</option>
-                    {opcionesFiltro(filter, data).map((option) => (
-                        <option key={option.value} value={option.value}>
-                            {option.label}
-                        </option>
-                    ))}
-                </select>
+                />
             )}
-        </label>
+        </div>
     );
 }
 
@@ -57,9 +55,11 @@ export function CatalogoFiltros({
     const id = useId();
     const primary = filters.filter((filter) => filter.primary ?? filter.name === 'estado');
     const additional = filters.filter((filter) => !(filter.primary ?? filter.name === 'estado'));
-    const additionalCount = additional.filter(
-        (filter) => state.values[filter.name] !== undefined && state.values[filter.name] !== ''
-    ).length;
+    const fields = Map.groupBy(additional, filter => filter.rangeLabel ? `rango:${filter.field}` : filter.name);
+    const activeCount = state.count + Number(Boolean(state.search.trim()));
+    const clearTitle = activeCount
+        ? `Limpiar filtros (${activeCount} ${activeCount === 1 ? 'activo' : 'activos'})`
+        : 'Limpiar filtros';
     const orderLabel = `Orden actual: ${orderKeyLabel} ${state.order === 'asc' ? 'ascendente' : 'descendente'}. Cambiar a ${state.order === 'asc' ? 'descendente' : 'ascendente'}`;
     return (
         <div className="catalogo-filtros" role="group" aria-label={`Filtros de ${title}`}>
@@ -113,11 +113,17 @@ export function CatalogoFiltros({
             </div>
             {additional.length > 0 && (
                 <details className="catalogo-filtros-more">
-                    <summary>
-                        Más filtros{additionalCount ? ` (${additionalCount} activos)` : ''}
-                    </summary>
+                    <summary>Más filtros</summary>
                     <div className="catalogo-filtros-grid">
-                        {additional.map((filter) => (
+                        {[...fields].map(([key, group]) => group.length === 2 ? (
+                            <div key={key} className="catalogo-filtro-rango" role="group" aria-label={group[0].rangeLabel}>
+                                <span className="form-label">{group[0].rangeLabel}</span>
+                                <div className="catalogo-filtro-rango-limites">
+                                    {group.map(filter => <FilterField key={filter.name} filter={filter} data={data} state={state}
+                                        id={`${id}-${filter.name}`} symbol={filter.operator === 'min' ? '≥' : '≤'} />)}
+                                </div>
+                            </div>
+                        ) : group.map(filter => (
                             <FilterField
                                 key={filter.name}
                                 filter={filter}
@@ -125,24 +131,27 @@ export function CatalogoFiltros({
                                 state={state}
                                 id={`${id}-${filter.name}`}
                             />
-                        ))}
+                        )))}
                     </div>
                 </details>
             )}
             <div className="toolbar-filters">
                 <div className="record-actions">
                     {showClearFilters && (
-                        <button type="button" className="btn btn-outline" onClick={state.reset}>
-                            Limpiar filtros
+                        <button type="button" className="btn-icon btn-icon-clear" title={clearTitle} aria-label={clearTitle} onClick={state.reset}>
+                            <BrushCleaning size={18} aria-hidden="true" />
+                            {activeCount > 0 && <span className="btn-icon-count" aria-hidden="true">{activeCount}</span>}
                         </button>
                     )}
                     <button
                         type="button"
-                        className="btn btn-outline"
+                        className="btn-icon btn-icon-refresh"
+                        title="Actualizar listado"
+                        aria-label="Actualizar listado"
                         disabled={loading || refreshDisabled}
                         onClick={onRefresh}
                     >
-                        Actualizar listado
+                        <RefreshCw size={18} aria-hidden="true" />
                     </button>
                 </div>
                 {!loading && !error && (

@@ -35,7 +35,7 @@ const validateEdicion = (data) => {
     return { ...resultado, version: validateId(data.version), motivo: validateOptionalText(data.motivo, "motivo", 150) };
 };
 
-const validateData = (data) => {
+const validateData = (data, { conservarEntregasHistoricas = false, permitirSinEntregas = false } = {}) => {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw createHttpError("Los datos del viaje son obligatorios", 400);
     }
@@ -45,7 +45,7 @@ const validateData = (data) => {
     const fecha_inicio = validateDate(data.fecha_inicio);
     const id_vehiculo = validateId(data.id_vehiculo);
     const id_chofer = validateId(data.id_chofer);
-    if (!Array.isArray(data.detalles) || !data.detalles.length) {
+    if (!Array.isArray(data.detalles) || (!permitirSinEntregas && !data.detalles.length)) {
         throw createHttpError("El viaje debe tener al menos una entrega", 400);
     }
     const combinaciones = new Set();
@@ -61,7 +61,7 @@ const validateData = (data) => {
             throw createHttpError("Los galones deben ser mayores que cero", 400);
         }
         const clave = `${id_gasolinera}:${id_terminal}:${id_producto_transportado}`;
-        if (combinaciones.has(clave)) {
+        if (!conservarEntregasHistoricas && combinaciones.has(clave)) {
             throw createHttpError(
                 "Hay entregas repetidas para la misma gasolinera, terminal y combustible",
                 400

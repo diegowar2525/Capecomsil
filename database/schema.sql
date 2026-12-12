@@ -815,7 +815,12 @@ CREATE FUNCTION recalcular_periodo_laboral() RETURNS trigger
 DECLARE dia DATE;
 BEGIN
     IF NEW.fecha_inicio_trabajo IS DISTINCT FROM OLD.fecha_inicio_trabajo OR NEW.fecha_fin_trabajo IS DISTINCT FROM OLD.fecha_fin_trabajo THEN
-        FOR dia IN SELECT fecha FROM remuneracion_chofer WHERE id_chofer=NEW.id_chofer ORDER BY fecha LOOP
+        FOR dia IN
+            SELECT fecha FROM remuneracion_chofer WHERE id_chofer=NEW.id_chofer
+              AND (daterange(OLD.fecha_inicio_trabajo, OLD.fecha_fin_trabajo, '[]') @> fecha)
+                  IS DISTINCT FROM (daterange(NEW.fecha_inicio_trabajo, NEW.fecha_fin_trabajo, '[]') @> fecha)
+            ORDER BY fecha
+        LOOP
             PERFORM recalcular_remuneracion(NEW.id_chofer,dia);
         END LOOP;
     END IF;
@@ -834,10 +839,9 @@ DECLARE r remuneracion_chofer%ROWTYPE;
         base NUMERIC(12,2);
         adicional NUMERIC(12,2);
         inicio DATE;
-        fin DATE;
 BEGIN
     PERFORM pg_advisory_xact_lock(72631,1);
-    SELECT tipo_remuneracion,fecha_inicio_trabajo,fecha_fin_trabajo INTO modalidad,inicio,fin FROM chofer WHERE id_chofer=p_chofer FOR UPDATE;
+    SELECT tipo_remuneracion,fecha_inicio_trabajo INTO modalidad,inicio FROM chofer WHERE id_chofer=p_chofer FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'El chofer no existe' USING ERRCODE='23514', CONSTRAINT='remuneracion_chofer_invalido';
     END IF;
@@ -859,10 +863,15 @@ BEGIN
     trabajado := EXISTS (SELECT 1 FROM viaje WHERE id_chofer=p_chofer AND fecha_inicio::date=p_fecha AND (estado='REGISTRADO' OR conservar_costos));
     base := CASE WHEN trabajado OR (modalidad='DIARIO_FIJO' AND NOT domingo) THEN c.importe_diario ELSE 0 END;
     adicional := CASE WHEN trabajado AND (domingo OR feriado_id IS NOT NULL) THEN c.adicional_dia_especial ELSE 0 END;
-    IF inicio IS NOT NULL AND (p_fecha < inicio OR (fin IS NOT NULL AND p_fecha > fin)) THEN
+    IF inicio IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM chofer_periodos_trabajo p WHERE p.id_chofer = p_chofer
+            AND daterange(p.fecha_inicio, p.fecha_fin, '[]') @> p_fecha
+    ) THEN
         base := 0;
         adicional := 0;
     END IF;
+    -- El comprobante conserva el adicional aplicado aunque vuelva a calcularse el reparto.
+    adicional := COALESCE(r.adicional_historico, adicional);
     IF r.id_remuneracion_chofer IS NULL THEN
         INSERT INTO remuneracion_chofer(id_chofer,id_configuracion_remuneracion,id_feriado,fecha,
             tipo_remuneracion_aplicado,trabajo_realizado,es_domingo,importe_base,importe_adicional,total)
@@ -1429,6 +1438,47 @@ CREATE TABLE chofer (
     CONSTRAINT chofer_pkey PRIMARY KEY (id_chofer)
 );
 
+CREATE TABLE chofer_periodo_adicional (
+    id_chofer integer NOT NULL REFERENCES chofer(id_chofer) ON DELETE CASCADE,
+    fecha_inicio date NOT NULL,
+    fecha_fin date,
+    PRIMARY KEY (id_chofer, fecha_inicio),
+    CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio),
+    EXCLUDE USING gist (id_chofer WITH =, daterange(fecha_inicio, fecha_fin, '[]') WITH &&)
+);
+
+CREATE VIEW chofer_periodos_trabajo AS
+    SELECT id_chofer, fecha_inicio_trabajo AS fecha_inicio, fecha_fin_trabajo AS fecha_fin
+    FROM chofer WHERE fecha_inicio_trabajo IS NOT NULL
+    UNION ALL
+    SELECT id_chofer, fecha_inicio, fecha_fin FROM chofer_periodo_adicional;
+
+CREATE FUNCTION validar_orden_periodos_trabajo() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'chofer' THEN
+        IF EXISTS (
+            SELECT 1 FROM chofer_periodo_adicional p WHERE p.id_chofer = NEW.id_chofer
+                AND (NEW.fecha_fin_trabajo IS NULL OR p.fecha_inicio <= NEW.fecha_fin_trabajo)
+        ) THEN
+            RAISE EXCEPTION 'Cierra el primer período antes de iniciar otro' USING ERRCODE = '23514';
+        END IF;
+    ELSE
+        PERFORM 1 FROM chofer c WHERE c.id_chofer = NEW.id_chofer
+            AND c.fecha_fin_trabajo < NEW.fecha_inicio FOR SHARE;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'El período debe empezar después del primero' USING ERRCODE = '23514';
+        END IF;
+    END IF;
+    RETURN NEW;
+END; $$;
+
+CREATE TRIGGER validar_primer_periodo_trabajo BEFORE UPDATE OF fecha_inicio_trabajo, fecha_fin_trabajo ON chofer
+    FOR EACH ROW EXECUTE FUNCTION validar_orden_periodos_trabajo();
+
+CREATE TRIGGER validar_periodo_adicional BEFORE INSERT OR UPDATE ON chofer_periodo_adicional
+    FOR EACH ROW EXECUTE FUNCTION validar_orden_periodos_trabajo();
+
 CREATE TABLE marca (
     id_marca integer NOT NULL,
     ambito character varying(10) NOT NULL,
@@ -1563,6 +1613,19 @@ CREATE TABLE modalidad_tarifa_gasolinera (
     CONSTRAINT modalidad_tarifa_gasolinera_modalidad_check CHECK (((modalidad)::text = ANY ((ARRAY['POR_TERMINAL'::character varying, 'POR_CAPACIDAD'::character varying])::text[]))),
     CONSTRAINT modalidad_tarifa_gasolinera_pkey PRIMARY KEY (id_modalidad_tarifa),
     CONSTRAINT modalidad_tarifa_gasolinera_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&)
+);
+
+CREATE TABLE movimiento_financiero_historico (
+    id_movimiento_financiero_historico integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    fecha date NOT NULL,
+    concepto text NOT NULL CHECK (concepto IN ('PRESTAMO', 'ANTICIPO_SUELDO', 'PRESTAMO_RECIBIDO', 'PAGO_SUELDO', 'DESEMBOLSO_PENDIENTE')),
+    beneficiario text NOT NULL CHECK (btrim(beneficiario) <> ''),
+    monto numeric(14,2) NOT NULL CHECK (monto > 0 AND monto <> 'NaN'),
+    numero_cheque text CHECK (btrim(numero_cheque) <> ''),
+    observacion text,
+    numero_comprobante text,
+    CONSTRAINT movimiento_financiero_historico_referencia_check
+        CHECK (NULLIF(btrim(numero_cheque), '') IS NOT NULL OR NULLIF(btrim(numero_comprobante), '') IS NOT NULL)
 );
 
 CREATE TABLE trayecto (
@@ -1787,6 +1850,8 @@ CREATE TABLE remuneracion_chofer (
     total numeric(12,2) NOT NULL,
     fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     observacion text,
+    adicional_historico numeric(12,2),
+    CONSTRAINT remuneracion_adicional_historico_check CHECK (adicional_historico > 0 AND adicional_historico <> 'NaN'),
     CONSTRAINT remuneracion_chofer_check CHECK ((total = (importe_base + importe_adicional))),
     CONSTRAINT remuneracion_chofer_importe_adicional_check CHECK ((importe_adicional >= (0)::numeric)),
     CONSTRAINT remuneracion_chofer_importe_base_check CHECK ((importe_base >= (0)::numeric)),
@@ -2074,6 +2139,17 @@ CREATE TABLE factura_proveedor (
     CONSTRAINT factura_proveedor_saldo_previo CHECK (((importe_pagado_previo >= (0)::numeric) AND (importe_pagado_previo <= total))),
     CONSTRAINT factura_proveedor_pkey PRIMARY KEY (id_factura_proveedor),
     CONSTRAINT uq_factura_proveedor_numero UNIQUE (id_proveedor, numero_factura)
+);
+
+CREATE TABLE prestamo_mechita (
+    id_factura_proveedor integer PRIMARY KEY REFERENCES factura_proveedor(id_factura_proveedor),
+    tipo_prestamo_mechita text NOT NULL,
+    mes_sueldos date,
+    respaldo_prestamo text NOT NULL CHECK (btrim(respaldo_prestamo) <> ''),
+    CHECK (
+        (tipo_prestamo_mechita = 'SUELDOS' AND mes_sueldos IS NOT NULL AND EXTRACT(DAY FROM mes_sueldos) = 1)
+        OR (tipo_prestamo_mechita = 'OTROS' AND mes_sueldos IS NULL)
+    )
 );
 
 CREATE TABLE detalle_factura_proveedor (
@@ -4107,3 +4183,117 @@ ALTER TABLE ONLY viatico_chofer
 
 ALTER TABLE ONLY viatico_chofer
     ADD CONSTRAINT viatico_chofer_id_configuracion_viatico_fkey FOREIGN KEY (id_configuracion_viatico) REFERENCES configuracion_viatico(id_configuracion_viatico);
+
+CREATE TABLE politica_viatico_ruta (
+    id boolean PRIMARY KEY DEFAULT true CHECK (id),
+    vigente_desde timestamp NOT NULL DEFAULT timezone('America/Guayaquil', clock_timestamp())
+);
+INSERT INTO politica_viatico_ruta DEFAULT VALUES;
+
+CREATE TABLE configuracion_viatico_trayecto (
+    id_configuracion_viatico_trayecto integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_trayecto integer NOT NULL REFERENCES trayecto(id_trayecto) ON DELETE CASCADE,
+    importe numeric(12,2) NOT NULL CHECK (importe >= 0),
+    vigente_desde timestamp NOT NULL,
+    vigente_hasta timestamp,
+    fecha_inicio date NOT NULL,
+    fecha_fin date,
+    EXCLUDE USING gist (id_trayecto WITH =, tsrange(vigente_desde, vigente_hasta, '[)') WITH &&)
+);
+CREATE TRIGGER a00_vigencia_instante BEFORE INSERT OR UPDATE ON configuracion_viatico_trayecto
+    FOR EACH ROW EXECUTE FUNCTION gestionar_vigencia_instante('id_trayecto');
+
+ALTER TABLE viatico_chofer
+    ALTER COLUMN id_configuracion_viatico DROP NOT NULL,
+    ALTER COLUMN importe_diario_aplicado DROP NOT NULL,
+    DROP CONSTRAINT viatico_chofer_check,
+    ADD CONSTRAINT viatico_chofer_check CHECK (
+        (id_configuracion_viatico IS NULL AND importe_diario_aplicado IS NULL AND total >= 0)
+        OR (id_configuracion_viatico IS NOT NULL AND importe_diario_aplicado IS NOT NULL
+            AND (total = 0 OR total = importe_diario_aplicado))
+    );
+ALTER TABLE costo_viaje ADD COLUMN id_configuracion_viatico_trayecto integer
+    REFERENCES configuracion_viatico_trayecto(id_configuracion_viatico_trayecto)
+    CHECK (id_configuracion_viatico_trayecto IS NULL OR tipo_costo = 'VIATICO');
+
+CREATE FUNCTION iniciar_viatico_trayecto(p_trayecto integer, p_desde timestamp DEFAULT NULL) RETURNS void
+LANGUAGE sql AS $$
+    INSERT INTO configuracion_viatico_trayecto (id_trayecto, importe, vigente_desde)
+    SELECT id_trayecto, importe, COALESCE(p_desde, p.vigente_desde)
+    FROM (
+        SELECT t.id_trayecto, CASE
+            WHEN upper(g.nombre) IN ('BBHY SILVAN 1', 'BABAHOYO', 'BUCAY')
+                OR (upper(o.nombre) IN ('LA TRONCAL', 'PASCUALES')
+                    AND regexp_replace(upper(g.nombre), '[[:space:]]+', ' ', 'g') = 'BABA SILVAN 2') THEN 12
+            WHEN upper(g.nombre) IN ('1PETRILLO', '2PETRILLO', 'PETRILLO1') THEN 15
+            WHEN upper(o.nombre) = 'PASCUALES'
+                AND upper(g.nombre) IN ('RIO VERDE', 'RÍO VERDE', 'KM. 48', 'MECHITA', 'ROCIO', 'ROCÍO',
+                                       'SAN JACINTO', 'CECILIA', 'CADME CORP') THEN 15
+            WHEN upper(o.nombre) = 'LA TRONCAL' AND upper(g.nombre) IN ('BALOSA', 'PASAJE', 'GRANDCENTRAL') THEN 15
+        END AS importe
+        FROM trayecto t JOIN terminal o ON o.id_terminal = t.id_terminal_origen
+        JOIN gasolinera g ON g.id_gasolinera = t.id_gasolinera_destino
+        WHERE t.id_trayecto = p_trayecto
+    ) candidatos CROSS JOIN politica_viatico_ruta p
+    WHERE importe IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM configuracion_viatico_trayecto c WHERE c.id_trayecto = candidatos.id_trayecto
+    );
+$$;
+
+CREATE FUNCTION iniciar_viatico_trayecto_nuevo() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM iniciar_viatico_trayecto(NEW.id_trayecto, timezone('America/Guayaquil',clock_timestamp()));
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER trayecto_viatico_inicial AFTER INSERT ON trayecto
+    FOR EACH ROW EXECUTE FUNCTION iniciar_viatico_trayecto_nuevo();
+
+CREATE FUNCTION proteger_ambito_viatico_trayecto() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF (NEW.id_terminal_origen, NEW.id_gasolinera_origen, NEW.id_terminal_destino, NEW.id_gasolinera_destino)
+          IS DISTINCT FROM
+       (OLD.id_terminal_origen, OLD.id_gasolinera_origen, OLD.id_terminal_destino, OLD.id_gasolinera_destino)
+       AND EXISTS (SELECT 1 FROM configuracion_viatico_trayecto WHERE id_trayecto = OLD.id_trayecto) THEN
+        RAISE EXCEPTION 'Cree otro trayecto para cambiar el origen o destino del viático'
+            USING ERRCODE='23514', CONSTRAINT='trayecto_historial';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER trayecto_ambito_viatico BEFORE UPDATE ON trayecto
+    FOR EACH ROW EXECUTE FUNCTION proteger_ambito_viatico_trayecto();
+
+SELECT iniciar_viatico_trayecto(id_trayecto) FROM trayecto;
+
+CREATE TABLE tipo_trabajo_mantenimiento (
+    id_tipo_trabajo_mantenimiento integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre varchar(100) NOT NULL CHECK (btrim(nombre) <> ''),
+    estado boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX tipo_trabajo_mantenimiento_nombre_key
+    ON tipo_trabajo_mantenimiento (lower(regexp_replace(btrim(nombre), '[[:space:]]+', ' ', 'g')));
+
+ALTER TABLE mantenimiento ADD COLUMN id_tipo_trabajo_mantenimiento integer
+    REFERENCES tipo_trabajo_mantenimiento(id_tipo_trabajo_mantenimiento);
+CREATE INDEX mantenimiento_tipo_trabajo_idx ON mantenimiento(id_tipo_trabajo_mantenimiento);
+
+INSERT INTO tipo_trabajo_mantenimiento(nombre)
+SELECT DISTINCT ON (lower(nombre)) nombre
+FROM (SELECT regexp_replace(btrim(tipo), '[[:space:]]+', ' ', 'g') AS nombre FROM mantenimiento) existentes
+WHERE nombre <> ''
+ORDER BY lower(nombre), nombre;
+
+CREATE FUNCTION incorporar_tipo_trabajo_heredado() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.id_tipo_trabajo_mantenimiento IS NULL AND btrim(NEW.tipo) <> '' THEN
+        INSERT INTO tipo_trabajo_mantenimiento(nombre)
+        VALUES (regexp_replace(btrim(NEW.tipo), '[[:space:]]+', ' ', 'g'))
+        ON CONFLICT DO NOTHING;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+CREATE TRIGGER mantenimiento_catalogar_tipo_heredado AFTER INSERT OR UPDATE OF tipo ON mantenimiento
+    FOR EACH ROW EXECUTE FUNCTION incorporar_tipo_trabajo_heredado();

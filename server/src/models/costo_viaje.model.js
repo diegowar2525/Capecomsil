@@ -41,7 +41,7 @@ const createCombustible = async (client, idViaje, config, kilometraje = null) =>
     );
 };
 
-const createPeaje = async (client, idViaje) => {
+const createPeaje = async (client, idViaje, conservarCero = false) => {
     await client.query(
         `
         INSERT INTO
@@ -55,8 +55,12 @@ const createPeaje = async (client, idViaje) => {
             tramo_viaje
         WHERE
             id_viaje = $1
+        HAVING sum(peaje_aplicado) > 0
+            OR $2::boolean
+            OR current_setting('capecomsil.carga_historica',true) = 'on'
+            OR EXISTS (SELECT 1 FROM costo_resolucion WHERE id_viaje = $1)
     `,
-        [idViaje]
+        [idViaje, conservarCero]
     );
 };
 

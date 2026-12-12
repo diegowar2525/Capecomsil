@@ -1,5 +1,14 @@
 const viajesService = require("../services/viajes.service");
 const viajesEdicionService = require("../services/viajes_edicion.service");
+const { consultarConfiguracion } = require("../services/viajes_preparacion.service");
+
+const consultarTarifas = async (req, res, next) => {
+    try {
+        return res.json(await consultarConfiguracion(req.body, req.params.id));
+    } catch (error) {
+        next(error);
+    }
+};
 
 const updateViaje = async (req, res, next) => {
     try {
@@ -65,6 +74,7 @@ const actualizarCostosAnulado = async (req, res, next) => {
 };
 
 module.exports = {
+    consultarTarifas,
     updateViaje,
     getHistorialViaje,
     getViajes,

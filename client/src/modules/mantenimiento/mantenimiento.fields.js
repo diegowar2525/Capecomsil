@@ -43,12 +43,10 @@ export const fields = [
         "required": true
     },
     {
-        "name": "tipo",
-        "placeholder": "Ej.: Cambio de filtros y aceite",
+        "name": "id_tipo_trabajo_mantenimiento",
         "label": "Trabajo realizado",
-        "type": "text",
-        "required": true,
-        "maxLength": 100
+        "type": "select",
+        "source": "id_tipo_trabajo_mantenimiento"
     },
     {
         "name": "monto",

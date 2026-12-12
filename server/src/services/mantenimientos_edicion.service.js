@@ -11,6 +11,7 @@ const pagoDirectoModel = require('../models/pago_mantenimiento.model');
 const cumplimientoModel = require('../models/cumplimiento_plan_mantenimiento.model');
 const { getMantenimientoById } = require('./mantenimientos.service');
 const { registrarDesembolso } = require('./mantenimiento_facturacion.service');
+const { prepararTrabajo } = require('../models/tipo_trabajo_mantenimiento.model');
 
 const updateMantenimiento = async (id,data,idActor) => {
     id = validateId(id);
@@ -28,7 +29,7 @@ const updateMantenimiento = async (id,data,idActor) => {
             || (data.modalidad_pago && data.modalidad_pago !== (actual.id_factura_proveedor ? 'EXISTENTE' : 'DIRECTO'))) {
             throw createHttpError('La factura y vía de pago se conservan al editar el trabajo',409);
         }
-        const datos = validateData({...data,id_factura_proveedor:actual.id_factura_proveedor});
+        const datos = validateData(await prepararTrabajo(client, {...data,id_factura_proveedor:actual.id_factura_proveedor}, actual));
         if (!await vehiculoModel.findByIdForShare(client,datos.id_vehiculo)) {
             throw createHttpError('El vehículo indicado no existe',400);
         }

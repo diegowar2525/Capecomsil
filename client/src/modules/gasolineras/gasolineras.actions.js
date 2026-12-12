@@ -20,5 +20,14 @@ export const actions = [
         label: 'Cambiar modalidad',
         fields: fields.filter((field) => field.name !== 'id_gasolinera'),
 
+    },
+    {
+        id: 'close-modality',
+        vigencias: true,
+        permission: 'tarifas.editar',
+        parent: 'edit',
+        label: 'Cerrar vigencia',
+        available: row => Boolean(row?.id_modalidad_tarifa),
+        message: 'La modalidad quedará en el historial. La gasolinera necesitará una nueva modalidad vigente para registrar entregas.'
     }
 ];

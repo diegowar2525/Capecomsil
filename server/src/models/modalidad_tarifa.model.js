@@ -15,13 +15,13 @@ const findAll = async (idGasolinera, client = pool) => {
     return result.rows;
 };
 
-const findVigente = async (client, idGasolinera, fecha) => {
+const findVigente = async (client, idGasolinera, fecha, bloquear = true) => {
     const result = await client.query(`
         SELECT ${fields}
         FROM modalidad_tarifa_gasolinera
         WHERE id_gasolinera = $1
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> $2::timestamp
-        FOR UPDATE
+        ${bloquear ? 'FOR UPDATE' : ''}
     `, [idGasolinera, fecha]);
     return result.rows[0] ?? null;
 };
@@ -34,4 +34,17 @@ const create = async (client, data) => {
     return result.rows[0] ?? null;
 };
 
-module.exports = { findAll, findVigente, create };
+const close = async (client, id) => {
+    const result = await client.query(`
+        WITH corte AS (SELECT timezone('America/Guayaquil', clock_timestamp()) AS instante)
+        UPDATE modalidad_tarifa_gasolinera
+        SET vigente_hasta = corte.instante
+        FROM corte
+        WHERE id_modalidad_tarifa = $1 AND vigente_desde < corte.instante
+            AND tsrange(vigente_desde, vigente_hasta, '[)') @> corte.instante
+        RETURNING ${fields}
+    `, [id]);
+    return result.rows[0] ?? null;
+};
+
+module.exports = { findAll, findVigente, create, close };

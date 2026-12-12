@@ -65,6 +65,67 @@ a.btn {
   border-color: var(--status-danger-border);
 }
 
+.btn-icon-print {
+  background: var(--accent-light);
+  color: var(--accent-primary);
+  border-color: var(--accent-border);
+}
+
+.consulta-filtros-impresion .btn-icon-print {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.btn-icon-refresh {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+  border-color: var(--status-info-border);
+}
+
+.btn-icon-clear {
+  position: relative;
+}
+
+.btn-icon-clear:hover:not(:disabled) {
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+}
+
+.btn-icon-clear:has(.btn-icon-count),
+.btn-icon-clear:has(.btn-icon-count):hover:not(:disabled) {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  border-color: var(--status-warning-border);
+}
+
+.btn-icon-print:hover:not(:disabled),
+.btn-icon-refresh:hover:not(:disabled),
+.btn-icon-clear:has(.btn-icon-count):hover:not(:disabled) {
+  border-color: currentColor;
+}
+
+.btn-icon-refresh:hover:not(:disabled) {
+  background: var(--status-info-bg);
+  color: var(--status-info-text);
+}
+
+.btn-icon-count {
+  position: absolute;
+  inset-block-start: -0.4rem;
+  inset-inline-end: -0.4rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding-inline: 0.2rem;
+  border: 1px solid var(--bg-surface);
+  border-radius: 1rem;
+  background: var(--status-warning-text);
+  color: var(--text-inverse);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
 .btn-icon:disabled {
   opacity: 0.4;
   cursor: not-allowed;

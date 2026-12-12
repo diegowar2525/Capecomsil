@@ -17,7 +17,7 @@ export function useCatalogoFiltros(data, columns, rowKey, filters, initialValues
         updateOrder(options.initialOrder ?? 'desc');
         setPage(1);
     };
-    const count = Object.values(values).filter((value) => value !== '').length;
+    const count = filters.filter(({ name }) => (values[name] ?? '') !== '').length;
     const active = Boolean(search.trim() || count);
     const visible = filtrarOrdenarCatalogo(data, { columns, rowKey, filters, search, values, order, compare: options.compare });
     const pagination = paginarCatalogo(visible, page, pageSize);

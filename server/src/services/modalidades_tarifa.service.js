@@ -3,6 +3,7 @@ const modalidadTarifaModel = require("../models/modalidad_tarifa.model");
 const gasolineraModel = require("../models/gasolinera.model");
 const { lock } = require("../utils/transaction.lock");
 const { validateData, validateFiltros } = require("../utils/validators/modalidad_tarifa.validators");
+const { validateId } = require("../utils/validators/common.validators");
 const { createHttpError } = require("../utils/errors/http.error");
 
 const findAll = async (query) => {
@@ -37,4 +38,22 @@ const create = async (data) => {
     }
 };
 
-module.exports = { findAll, create };
+const close = async (id) => {
+    const idModalidad = validateId(id);
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        await lock(client);
+        const modalidad = await modalidadTarifaModel.close(client, idModalidad);
+        if (!modalidad) throw createHttpError("Solo se puede cerrar una modalidad vigente.", 409);
+        await client.query("COMMIT");
+        return modalidad;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+module.exports = { findAll, create, close };

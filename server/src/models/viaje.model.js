@@ -1,5 +1,10 @@
 const pool = require("../config/database");
 
+const resumenEntregas = `
+    COUNT(DISTINCT d.id_gasolinera)::int AS cantidad_entregas,
+    COALESCE(jsonb_object_agg(d.id_producto_transportado, p.nombre)
+        FILTER (WHERE p.id_producto_transportado IS NOT NULL), '{}'::jsonb) AS combustibles_transportados`;
+
 const consulta = `
         SELECT
             v.*,
@@ -9,6 +14,8 @@ const consulta = `
             ch.nombre AS nombre_chofer,
             COALESCE(t.total_galones, 0)::text AS total_galones,
             COALESCE(t.valor_transporte, 0)::text AS valor_transporte,
+            t.cantidad_entregas,
+            t.combustibles_transportados,
             (
                 SELECT
                     COALESCE(SUM(kilometros), 0)::text
@@ -23,12 +30,13 @@ const consulta = `
             JOIN chofer ch USING (id_chofer)
             LEFT JOIN LATERAL (
                 SELECT
-                    SUM(galones) AS total_galones,
-                    SUM(valor_transporte) AS valor_transporte
+                    SUM(d.galones) AS total_galones,
+                    SUM(d.valor_transporte) AS valor_transporte,
+                    ${resumenEntregas}
                 FROM
-                    detalle_viaje
+                    detalle_viaje d LEFT JOIN producto_transportado p USING (id_producto_transportado)
                 WHERE
-                    id_viaje = v.id_viaje
+                    d.id_viaje = v.id_viaje
             ) t ON true
     `;
 
@@ -130,8 +138,9 @@ const getTotales = async (client, id) => {
     const result = await client.query(
         `
         SELECT
-            SUM(galones)::text AS total_galones,
-            SUM(valor_transporte)::text AS valor_transporte,
+            SUM(d.galones)::text AS total_galones,
+            SUM(d.valor_transporte)::text AS valor_transporte,
+            ${resumenEntregas},
             (
                 SELECT
                     SUM(kilometros)::text
@@ -141,9 +150,9 @@ const getTotales = async (client, id) => {
                     id_viaje = $1
             ) AS kilometros_recorridos
         FROM
-            detalle_viaje
+            detalle_viaje d LEFT JOIN producto_transportado p USING (id_producto_transportado)
         WHERE
-            id_viaje = $1
+            d.id_viaje = $1
     `,
         [id]
     );

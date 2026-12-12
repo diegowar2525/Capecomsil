@@ -1,6 +1,26 @@
 const { createHttpError } = require("../errors/http.error");
 const { validateImagenUrl, validateDate } = require("./common.validators");
 
+const validarPeriodosAdicionales = (periodos, finInicial) => {
+    if (!Array.isArray(periodos)) throw createHttpError('Los períodos adicionales deben ser una lista.', 400);
+    const ordenados = periodos.map(periodo => {
+        const fecha_inicio = validateDate(periodo?.fecha_inicio);
+        const fecha_fin = periodo.fecha_fin == null ? null : validateDate(periodo.fecha_fin);
+        if (fecha_fin && fecha_fin < fecha_inicio) {
+            throw createHttpError('La fecha de fin debe ser igual o posterior al inicio de trabajo.', 400);
+        }
+        return { fecha_inicio, fecha_fin };
+    }).sort((a, b) => a.fecha_inicio.localeCompare(b.fecha_inicio));
+    let finAnterior = finInicial;
+    for (const periodo of ordenados) {
+        if (!finAnterior || periodo.fecha_inicio <= finAnterior) {
+            throw createHttpError('Cierra el período anterior antes de iniciar otro. Las fechas no pueden coincidir.', 400);
+        }
+        finAnterior = periodo.fecha_fin;
+    }
+    return ordenados;
+};
+
 const validateData = (data) => {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
         throw createHttpError("Los datos del chofer son obligatorios", 400);
@@ -45,5 +65,6 @@ const validateData = (data) => {
 };
 
 module.exports = {
-    validateData
+    validateData,
+    validarPeriodosAdicionales
 };

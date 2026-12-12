@@ -41,6 +41,7 @@ export function AccionCatalogo({
     const formId = useId();
     const [resultado, setResultado] = useState(null);
     const [childBusy, setChildBusy] = useState(false);
+    const [nestedFormOpen, setNestedFormOpen] = useState(false);
     const [foto, setFoto] = useState({ archivo: null, quitar: false });
     const savedId = useRef(id);
     const conVigencias = definition.vigencias || action.vigencias;
@@ -161,7 +162,7 @@ export function AccionCatalogo({
                     {action.id === 'delete' ? 'Cancelar' : 'Cerrar'}
                 </button>
             )}
-            {(!action.readOnly || action.query) && (
+            {!nestedFormOpen && (!action.readOnly || action.query) && (
                 <button
                     type="submit"
                     form={formId}
@@ -219,6 +220,7 @@ export function AccionCatalogo({
                     guardar={guardar}
                     onSaved={onSaved}
                     onBusy={setChildBusy}
+                    onNestedFormChange={setNestedFormOpen}
                     action={action}
                 />
             ) : (

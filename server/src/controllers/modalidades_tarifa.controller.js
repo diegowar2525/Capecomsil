@@ -18,4 +18,12 @@ const create = async (req, res, next) => {
     }
 };
 
-module.exports = { findAll, create };
+const close = async (req, res, next) => {
+    try {
+        return res.json(await modalidadesTarifaService.close(req.params.id));
+    } catch (error) {
+        next(error);
+    }
+};
+
+module.exports = { findAll, create, close };

@@ -83,6 +83,8 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
             await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations',archivo),'utf8').replace(/BEGIN;/,'').replace(/COMMIT;\s*$/,''));
         }
         await admin.query(schema.slice(schema.indexOf('-- Nombres automáticos de trayectos (044).')));
+        const viaticosRuta = fs.readFileSync(path.join(__dirname, '../../database/migrations/063_viaticos_por_ruta.sql'), 'utf8');
+        await admin.query(viaticosRuta.replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
         await admin.query("COMMIT");
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);

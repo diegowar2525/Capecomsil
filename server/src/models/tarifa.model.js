@@ -99,7 +99,7 @@ const remove = async (id, client = pool) => {
     return result.rows[0] ?? null;
 };
 
-const findVigenteForUpdate = async (client, idGasolinera, idTerminal, fecha) => {
+const findVigenteForUpdate = async (client, idGasolinera, idTerminal, fecha, bloquear = true) => {
     const result = await client.query(
         `
         SELECT
@@ -113,7 +113,7 @@ const findVigenteForUpdate = async (client, idGasolinera, idTerminal, fecha) => 
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> $3::timestamp
         ORDER BY
             id_tarifa
-        FOR UPDATE
+        ${bloquear ? 'FOR UPDATE' : ''}
     `,
         [idGasolinera, idTerminal, fecha]
     );
