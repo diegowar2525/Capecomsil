@@ -8,6 +8,7 @@
     "migracion:validar": "node scripts/migracion/validar.js",
     "migracion:importar": "node scripts/migracion/importar.js",
     "migracion:catalogos": "node scripts/migracion/catalogos.js",
+    "migracion:cerrar-costos": "node scripts/migracion/cerrar-costos.js",
     "limpiar-fotos": "node scripts/limpiar-fotos.js",
     "crear-jefe": "node scripts/crear-primer-jefe.js",
     "test": "node --test test/*.test.js",

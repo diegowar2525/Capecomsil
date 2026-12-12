@@ -10,10 +10,21 @@ const protegidas = ['viaje', 'detalle_viaje', 'tramo_viaje', 'costo_viaje', 'via
     'factura', 'factura_proveedor', 'liquidacion', 'detalle_liquidacion', 'costo_resolucion', 'costo_resolucion_legado',
     ...Object.values(movimientos.contratos).map(x => x.tabla), ...Object.keys(movimientos.configuraciones)];
 const pk = tabla => ({ modalidad_tarifa_gasolinera: 'id_modalidad_tarifa', costo_viaje: 'id_costo', costo_resolucion: 'id_resolucion', costo_resolucion_legado: 'id_legado', combustible_desembolso_historico: 'id_combustible_historico', pago_mantenimiento_directo: 'id_pago_mantenimiento' }[tabla] || 'id_' + tabla);
+// Las columnas opcionales sin valor conservan las huellas de los lotes previos.
+const columnasOpcionales = { remuneracion_chofer: 'adicional_historico', movimiento_financiero_historico: 'numero_comprobante',
+    mantenimiento: 'id_tipo_trabajo_mantenimiento' };
+const huellaFila = tabla => {
+    const columna = columnasOpcionales[tabla];
+    return columna
+        ? `md5((CASE WHEN to_jsonb(t)->>'${columna}' IS NULL THEN to_jsonb(t)-'${columna}' ELSE to_jsonb(t) END)::text)`
+        : 'md5(to_jsonb(t)::text)';
+};
 async function instantanea(c) {
     const result = [];
     for (const tabla of protegidas) {
-        const rows = (await c.query(`SELECT ${pk(tabla)} id, md5(to_jsonb(t)::text) hash FROM ${tabla} t ORDER BY ${pk(tabla)}`)).rows;
+        if (tabla === 'movimiento_financiero_historico' &&
+            !(await c.query("SELECT to_regclass('movimiento_financiero_historico') tabla")).rows[0].tabla) continue;
+        const rows = (await c.query(`SELECT ${pk(tabla)} id, ${huellaFila(tabla)} hash FROM ${tabla} t ORDER BY ${pk(tabla)}`)).rows;
         result.push({ tabla, rows });
     }
     return result;
@@ -39,7 +50,7 @@ async function verificarRepeticion(c, periodo) {
     const permitidas = new Set([...protegidas, ...Object.values(movimientos.contratos).map(x => x.tabla), 'liquidacion', 'factura', 'factura_proveedor', 'costo_resolucion']);
     for (const o of origenes) {
         assert(permitidas.has(o.tabla), 'Tabla de trazabilidad desconocida');
-        const actual = (await c.query(`SELECT md5(to_jsonb(t)::text) hash FROM ${o.tabla} t WHERE ${pk(o.tabla)}=$1`, [o.id_destino])).rows[0];
+        const actual = (await c.query(`SELECT ${huellaFila(o.tabla)} hash FROM ${o.tabla} t WHERE ${pk(o.tabla)}=$1`, [o.id_destino])).rows[0];
         assert.equal(actual?.hash, o.huella, `Registro importado modificado o eliminado: ${o.clave}; requiere revisión explícita`);
     }
 }
@@ -51,6 +62,10 @@ async function ejecutar(c, p, hash, { simular = false } = {}) {
     await c.query('BEGIN');
     try {
         await lock(c);
+        if (p.movimientos.some(m => m.tipo === 'movimiento_financiero_historico')) {
+            assert((await c.query("SELECT to_regclass('movimiento_financiero_historico') tabla")).rows[0].tabla,
+                'Aplique la migración 059 para importar movimientos financieros históricos');
+        }
         await instalar(c);
         const previo = (await c.query('SELECT * FROM migracion_mensual_lote WHERE periodo=$1', [p.periodo])).rows[0];
         if (previo) {
@@ -87,7 +102,7 @@ async function ejecutar(c, p, hash, { simular = false } = {}) {
             for (const r of rows) if (!previos.has(r.id) && !rastreados.has(`${tabla}:${r.id}`)) rastreados.set(`${tabla}:${r.id}`, { clave: `automatico/${tabla}/${r.id}`, tabla, id: r.id });
         }
         for (const r of rastreados.values()) {
-            const digest = (await c.query(`SELECT md5(to_jsonb(t)::text) hash FROM ${r.tabla} t WHERE ${pk(r.tabla)}=$1`, [r.id])).rows[0].hash;
+            const digest = (await c.query(`SELECT ${huellaFila(r.tabla)} hash FROM ${r.tabla} t WHERE ${pk(r.tabla)}=$1`, [r.id])).rows[0].hash;
             await c.query('INSERT INTO migracion_mensual_origen VALUES($1,$2,$3,$4,$5)', [p.periodo, r.clave, r.tabla, r.id, digest]);
         }
         const acumulado = (await c.query("SELECT to_char(fecha_inicio,'YYYY-MM') periodo,estado,count(*)::int cantidad FROM viaje GROUP BY 1,2 ORDER BY 1,2")).rows;

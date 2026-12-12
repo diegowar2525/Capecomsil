@@ -20,7 +20,8 @@ async function crear(c, m, mapa, periodo) {
     const r = (ref, tabla) => resolver(mapa, ref, tabla);
     const datos = validateData({ fecha_inicio: d.fecha_inicio, id_vehiculo: r(d.vehiculo, 'vehiculo'), id_chofer: r(d.chofer, 'chofer'),
         detalles: d.detalles.map(x => ({ id_terminal: r(x.terminal, 'terminal'), id_gasolinera: r(x.gasolinera, 'gasolinera'), id_producto_transportado: r(x.producto, 'producto_transportado'), galones: x.galones })),
-        tramos: d.tramos.map((x, i) => ({ id_trayecto: r(x, 'trayecto'), orden: i + 1 })) });
+        tramos: d.tramos.map((x, i) => ({ id_trayecto: r(x, 'trayecto'), orden: i + 1 })) },
+    { conservarEntregasHistoricas: true, permitirSinEntregas: d.estado === 'ANULADO' });
     datos.instante_configuracion = await instanteParaFecha(c, datos.fecha_inicio);
     const { recorrido, tarifas } = await preparacion.preparar(c, datos);
     const nuevo = await viaje.create(c, datos);

@@ -1,5 +1,34 @@
 # Migración histórica por mes
 
+## Base limpia para revisar enero a abril de 2026
+
+La reconstrucción completa la cobertura de peajes, viático diario histórico, modalidades de tarifa y configuración de remuneración desde enero de 2026. Conserva las filas y valores históricos ya utilizados. La última vigencia de cada ámbito queda abierta, incluidos los viáticos por ruta que mantienen su fecha de inicio de operación. Los siguientes lotes deben reutilizar la cobertura existente cuando coincidan los valores. El combustible y las tarifas de transporte conservan sus vigencias por período.
+
+Desde la raíz del repositorio, con PostgreSQL activo, las dependencias de `server` instaladas y los parámetros de conexión en `server/.env`, ejecutar:
+
+```powershell
+node server/scripts/migracion/revision-enero-abril.js capecomsil_ensayo_enero_abril_revision
+```
+
+El usuario de PostgreSQL necesita permiso para crear bases y disponer de la extensión `btree_gist`. El comando exige un nombre de ensayo nuevo, crea el esquema con enero y añade febrero, el complemento de bancarización, marzo y abril. Usa los paquetes conciliados de `.local-migracion` y vuelve a ejecutar cada lote mensual para verificar que no inserta duplicados. Al terminar, cierra como **Sin costo** los peajes y viáticos importados que siguen pendientes. Los paquetes con las referencias de la nueva base y el informe `RESULTADO_REVISION.json` quedan en `.local-migracion/revisiones/<nombre-de-base>/`. Si una carga falla, el ensayo queda disponible para diagnóstico. Use un nombre nuevo para repetir la reconstrucción.
+
+Para revisar la base ya creada desde la aplicación, abra dos terminales. En la primera, desde `server`, seleccione su base y cree un usuario con el asistente interactivo si aún no existe. Inicie solo la API para evitar que las tareas programadas recalculen remuneraciones durante la revisión.
+
+```powershell
+$env:DB_NAME = 'capecomsil_ensayo_enero_abril_revision'
+npm run crear-jefe
+node -e "require('./src/app').listen(3001, '127.0.0.1')"
+```
+
+En la segunda terminal, desde `client`, configure el proxy de la API y arranque el frontend.
+
+```powershell
+$env:API_PROXY_TARGET = 'http://127.0.0.1:3001'
+npm run dev
+```
+
+Abra [la aplicación local](http://localhost:5173) e inicie sesión con el usuario de revisión. Las variables de PowerShell se aplican a esas terminales.
+
 Un motor común y un paquete revisado por período. Los originales, decisiones y resultados pertenecen al mes; el código no se copia por cada mes.
 
 ## Estructura
@@ -136,14 +165,34 @@ Los viajes crean costos automáticamente por los servicios existentes. No inclui
 | `factura_liquidacion` | Factura normal vinculada a liquidaciones confirmadas; `valor_neto` |
 | `documento_cliente`, `documento_proveedor` | Documento histórico sin asociación ficticia a entregas; `total` |
 | `pago`, `pago_proveedor` | Pago demostrado, no inferido de la emisión de factura; `monto` |
+| `movimiento_financiero_historico` | Préstamo o anticipo de sueldo documentado, separado de gastos y de pagos de proveedor; `monto` |
+
+Los préstamos y los anticipos históricos requieren la migración 059. Registrar `fecha`, `concepto` (`PRESTAMO` o `ANTICIPO_SUELDO`), `beneficiario`, `monto` y `numero_cheque`. El movimiento conserva el desembolso y su fuente sin crear una factura ni modificar una remuneración. Se concilia como un tipo independiente en el informe mensual.
 
 Los campos admitidos para movimientos simples están definidos en `comun/movimientos.js`; no acepta SQL, tablas ni columnas arbitrarias. Una resolución incluye `evidencias` cuyos montos deben sumar exactamente el real. Los peajes agrupados deben repartirse antes de la carga, con evidencia y conservación de centavos. El perfil de enero conserva su reparto aprobado.
+
+Para un viático documentado en un día sin viajes, colocar la resolución después de los viajes del mes e indicar `datos.viatico_sin_viaje` con `chofer` (referencia) y `fecha`. El importador usa la configuración vigente, registra un estimado de cero y conserva el importe real con sus comprobantes. Para días con viajes, usar la referencia `/viatico` del viaje.
+
+### Adicionales históricos de remuneración
+
+Aplicar `database/migrations/058_remuneracion_adicional_historica.sql` en bases existentes. En el manifiesto, colocar un movimiento `remuneracion_diaria` por chofer y fecha después de sus viajes. Para un adicional documentado, indicar `datos.adicional_historico`, `datos.numero_comprobante` y `justificacion` junto con la fila de origen. `total_esperado` incluye la base y el adicional acreditado. El importe acreditado es el adicional completo del día y sustituye al que se calcularía por domingo o feriado. El recálculo conserva ese importe y usa el reparto habitual entre los viajes. Si existen varios comprobantes para el mismo chofer y fecha, conciliarlos en una sola decisión y conservar sus referencias en la justificación.
 
 Para un pago de noviembre contra una factura de enero, incluir la factura como referencia confirmada por número, titular, fecha e importe. No recrearla ni cambiar su fecha. Si el antecedente no está migrado, conciliar la dependencia; el importador no inventa documentos o saldos iniciales.
 
 Las fechas de transición de liquidaciones reconstruidas son de la reconstrucción, no fechas históricas acreditadas. Los tipos no representados o documentación insuficiente deben permanecer pendientes en la conciliación; no sustituirlos por gastos adicionales.
 
 ## Validación y carga
+
+### Cierre de costos históricos
+
+Ejecute el cierre después de importar los comprobantes de todos los meses que puedan resolver esos costos, incluidos pagos posteriores vinculados a viajes anteriores. Desde la raíz del repositorio, simule primero y luego aplique el intervalo:
+
+```powershell
+node server/scripts/migracion/cerrar-costos.js capecomsil_ensayo_enero_abril_revision 2026-01 2026-04 --simular
+node server/scripts/migracion/cerrar-costos.js capecomsil_ensayo_enero_abril_revision 2026-01 2026-04
+```
+
+El intervalo incluye ambos meses completos. La tarea crea resoluciones históricas de $0 únicamente sobre peajes y viáticos importados todavía pendientes. Mantiene sus estimados y las resoluciones existentes. El informe JSON enumera cada costo cerrado. Repetir el comando no duplica resoluciones. La carga de un mes aislado deja este paso para después de la conciliación.
 
 ```powershell
 node scripts/migracion/validar.js ../.local-migracion/2026/11/manifiesto.json

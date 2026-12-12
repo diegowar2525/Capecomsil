@@ -1,5 +1,33 @@
 # Capecomsil — Continuidad técnica: vigencias y migración de enero de 2026
 
+## Viáticos por ruta — migración 063
+
+La carga histórica conserva el cálculo diario original. La migración 063 activa el cálculo nuevo desde su aplicación y carga importes iniciales en los trayectos identificados del catálogo. En Trayectos, el campo **Viático por viaje** se guarda en el sentido terminal → gasolinera y conserva sus vigencias. Para viajes con varias entregas se usa el mayor importe vigente entre las rutas del terminal de carga a cada entrega. Agregar el retorno como destino final adicional no agrega viático.
+
+Por chofer y fecha, cada viaje programado aporta su importe al total. Si el día no tiene viajes programados, el segundo viaje corto desde La Troncal aporta $5. Se consideran cortos los viajes cuyas entregas están exclusivamente en Mechita, KM. 48, Rocío, Río Verde, San Jacinto o Cecilia. Los importes reales se siguen resolviendo por chofer y día. Los peajes automáticos en cero se omiten en la operación ordinaria. Se conservan las resoluciones, los registros previos y la reproducción de costos en cargas históricas.
+
+## Cobertura anual de peajes y viáticos — 8 de diciembre de 2026
+
+En `capecomsil_ensayo_enero_abril_mi_revision` se completó la cobertura del 1 de enero de 2026 al 1 de enero de 2027 exclusivo. Viático diario de $12,00 y 65 trayectos con peaje configurado. Se agregaron vigencias solo en huecos para conservar las referencias históricas. Pascuales → CADME CORP mantiene $0,00 en enero y $6,00 desde febrero. Se verificó que repetir el ajuste no inserta filas y que el lote de abril conserva sus huellas. Informe `.local-migracion/revisiones/capecomsil_ensayo_enero_abril_mi_revision/COBERTURA_ANUAL_COSTOS_2026.json`.
+
+## Reconstrucción limpia para revisión manual — 8 de diciembre de 2026
+
+El lanzador `server/scripts/migracion/revision-enero-abril.js` creó `capecomsil_ensayo_enero_abril_revision_20261208` desde el esquema vacío y cargó enero a abril, incluidos los diez pagos complementarios de bancarización de enero y febrero. Se conciliaron 491 viajes, 1.152 entregas y 13 cheques de bancarización por $23.880,46. Se repitieron febrero, marzo y abril sin inserciones. El informe y los paquetes con IDs de la nueva base quedaron en `.local-migracion/revisiones/capecomsil_ensayo_enero_abril_revision_20261208/`. El README de migración indica cómo abrir esta base en la aplicación local con las tareas programadas desactivadas.
+
+## Ensayo acumulado hasta abril de 2026 — 8 de diciembre de 2026
+
+Base `capecomsil_ensayo_abril_validado_20261208`. El paquete `.local-migracion/2026/04/validacion-abril-final.json` se simuló, cargó y repitió sin inserciones. Conserva enero, febrero y marzo. Abril suma 133 viajes, 326 entregas, 1.101.000 galones, $29.662,75 de transporte y 12 liquidaciones en borrador. Ricardo registra $34,51 por el 11 de abril. Los comprobantes 1834, 1889 y 1894 se vincularon a los viajes acordados, preservando las fechas de desembolso.
+
+BBHY SILVAN 1 conserva $68,73 de retención confirmada. La lubricadora se cargó como gasto adicional de $25,00. El comprobante 1852 se dividió en $4,00 de guantes y $51,00 de viático repartido entre los viajes de Arévalo del 13 y 14 de abril. El cheque 888 de $800,00 conserva la clasificación provisional de la migración 061. La aplicación a producción sigue pendiente. Ver el resultado de reejecución `.local-migracion/2026/04/informes/capecomsil_ensayo_abril_validado_20261208-b37dab9e7a09-1796757347598.json`.
+
+## Ensayo acumulado hasta marzo de 2026 — 8 de diciembre de 2026
+
+Base validada `capecomsil_ensayo_marzo_cierre_20261208`. Marzo se simuló, cargó y repitió sin inserciones. Conserva los 144 viajes de enero y los 97 de febrero. Marzo suma 116 viajes registrados, un anulado sin despacho, 285 entregas, 994.000 galones y $23.229,00 de transporte. Se conciliaron 11 liquidaciones en borrador, incluido el recargo de Río Verde por $41,67, y 13 cheques de bancarización acumulados por $23.880,46. Se excluyó `FACTURACION` por confirmación del usuario.
+
+El comprobante 1761 se cargó por $99,00 íntegros como combustible. Los $12,00 del comprobante 1775 del 14/03 se asociaron al viaje de Pérez del 12/03 a BABA SILVAN 2 (TRANSP 107–108), por ser el más cercano por esa ruta. Los viáticos de varios días se repartieron en días consecutivos dentro de marzo como supuesto del ensayo. Los peajes sin cambio documentado reutilizan el último importe del catálogo acumulado. La migración 060 distingue el préstamo recibido y el pago de sueldo histórico; la base operativa sigue pendiente de alta o promoción.
+
+Paquete `.local-migracion/2026/03/validacion-marzo-cierre.json`; comprobaciones `.local-migracion/2026/03/informes/VERIFICACION_SQL_CIERRE_MARZO.json` e informe de repetición `capecomsil_ensayo_marzo_cierre_20261208-e34c40d7cf86-1796745495248.json` en la misma carpeta de informes.
+
 ## Corrección aplicada y conciliada — 4 de diciembre de 2026
 
 Las separaciones confirmadas se aplicaron transaccionalmente a `capecomsil_ensayo_enero_reconstruido`, sin reconstruir ni reemplazar la base y sin cambios de esquema. TRANS [4,5]/[6,7] conserva el viaje 1 y añade el 145; TRANS [25,26]/[27,28] conserva el 9 y añade el 146. Se conservaron los IDs de las 327 entregas, sus tarifas, importes y relaciones con liquidaciones. La simulación previa revirtió las filas; sus consumos de secuencias explican los huecos de IDs.

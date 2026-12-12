@@ -104,18 +104,90 @@ test('PostgreSQL: enero, noviembre, febrero; conservación, pagos cruzados, roll
         const cambiado = structuredClone(noviembre); cambiado.decisiones.push('Cambio');
         await assert.rejects(correr(cambiado), /otro paquete/);
         const febrero = paquete('2026-02');
+        const viajeFebrero = febrero.movimientos.find(m => m.clave === 'TRANS!1');
+        const adicional = {
+            tipo: 'remuneracion_diaria', clave: 'GASTOS!57',
+            datos: { chofer: ref('chofer'), fecha: '2026-02-10', adicional_historico: '30.01', numero_comprobante: '1727', total_esperado: '65.01' },
+            fuente: { archivo: 'libro', hoja: 'GASTOS', fila: 57 }, justificacion: 'Adicional documentado por día trabajado'
+        };
+        febrero.movimientos.push({ ...viajeFebrero, clave: 'TRANS!4', datos: { ...viajeFebrero.datos,
+            detalles: [...viajeFebrero.datos.detalles, ...viajeFebrero.datos.detalles], transporte_esperado: '20' } }, adicional);
+        febrero.movimientos.push({
+            tipo: 'resolucion_costo', clave: 'GASTOS!59',
+            datos: { viatico_sin_viaje: { chofer: ref('chofer'), fecha: '2026-02-09' }, importe_real: '24',
+                motivo: 'Viático diario documentado', evidencias: [{ fecha: '2026-02-09', monto: '24', numero_comprobante: '59' }] },
+            fuente: { archivo: 'libro', hoja: 'GASTOS', fila: 59 }, justificacion: 'Desembolso comprobado en día sin viaje registrado'
+        });
         const incorrecto = structuredClone(febrero); incorrecto.referencias.find(r => r.tabla === 'vehiculo').identidad.placa = 'OTRA';
         await assert.rejects(correr(incorrecto), /Identidad distinta/);
-        const falla = structuredClone(febrero); falla.movimientos.at(-1).datos.monto = '999';
-        await assert.rejects(correr(falla));
+        const falla = structuredClone(febrero); falla.movimientos.find(m => m.clave === adicional.clave).datos.total_esperado = '65.02';
+        await assert.rejects(correr(falla), /Remuneración no conciliada/);
+        const sinRespaldo = structuredClone(febrero); delete sinRespaldo.movimientos.find(m => m.clave === adicional.clave).datos.numero_comprobante;
+        await assert.rejects(correr(sinRespaldo), /sin comprobante/);
+        const duplicado = structuredClone(febrero); duplicado.movimientos.push({ ...adicional, clave: 'GASTOS!58' });
+        await assert.rejects(correr(duplicado), /sin otro adicional histórico/);
         assert.equal((await c.query("SELECT count(*)::int n FROM viaje WHERE fecha_inicio BETWEEN '2026-02-01' AND '2026-02-28'")).rows[0].n, 0);
         await correr(febrero);
+        assert.equal((await c.query(`SELECT count(*)::int n FROM detalle_viaje d JOIN migracion_mensual_origen o
+            ON o.tabla='viaje' AND o.id_destino=d.id_viaje WHERE o.periodo='2026-02' AND o.clave='TRANS!4'`)).rows[0].n, 2);
+        await c.query("SELECT recalcular_remuneracion(1, '2026-02-10')");
+        const diario = (await c.query(`SELECT r.importe_base::text base, r.importe_adicional::text adicional, r.total::text total,
+            array_agg(cv.valor::text ORDER BY cv.id_viaje) asignaciones
+            FROM remuneracion_chofer r JOIN costo_viaje cv USING (id_remuneracion_chofer)
+            WHERE r.id_chofer=1 AND r.fecha='2026-02-10'
+            GROUP BY r.id_remuneracion_chofer`)).rows;
+        assert.deepEqual(diario, [{ base: '35.00', adicional: '30.01', total: '65.01', asignaciones: ['32.51', '32.50'] }]);
+        assert.equal((await correr(febrero)).repeticion_sin_inserciones, true);
+        assert.equal((await correr(paquete('2026-01'))).repeticion_sin_inserciones, true);
         assert.equal((await correr(noviembre)).repeticion_sin_inserciones, true);
         assert.equal((await c.query('SELECT count(*)::int n FROM vehiculo')).rows[0].n, 1);
         assert.equal((await c.query("SELECT count(*)::int n FROM costo_viaje c JOIN viaje v USING(id_viaje) WHERE v.estado='ANULADO' AND c.tipo_costo='COMBUSTIBLE'")).rows[0].n, 0);
         assert.equal((await c.query("SELECT count(*)::int n FROM costo_viaje c JOIN viaje v USING(id_viaje) WHERE v.estado='ANULADO' AND NOT v.conservar_costos")).rows[0].n, 0);
         assert.equal((await c.query('SELECT count(*)::int n FROM migracion_mensual_lote')).rows[0].n, 3);
-        assert.equal((await c.query('SELECT count(*)::int n FROM viatico_chofer')).rows[0].n, 6);
+        assert.equal((await c.query('SELECT count(*)::int n FROM viatico_chofer')).rows[0].n, 7);
+        const viaticoSinViaje = (await c.query(`SELECT v.total::text estimado, r.importe_real::text real
+            FROM viatico_chofer v JOIN costo_resolucion r USING (id_viatico_chofer) WHERE v.fecha='2026-02-09'`)).rows;
+        assert.deepEqual(viaticoSinViaje, [{ estimado: '0.00', real: '24.00' }]);
+
+        const { cerrarCostos } = require('../scripts/migracion/comun/cierre-costos');
+        const costos = require('../src/models/costos_operativos.model');
+        const f = { desde: '2026-02-01', hasta: '2026-02-28' };
+        const antesDelCierre = await instantanea(c);
+        const importeDocumentado = (await costos.listar(f, c))
+            .find(r => r.concepto === 'PEAJE' && r.importe_real === '5.00');
+        assert(importeDocumentado);
+        const simulado = await cerrarCostos(c, { desde: '2026-02', hasta: '2026-02', simular: true });
+        assert(simulado.peajes > 0 && simulado.viaticos > 0);
+        assert.deepEqual(await instantanea(c), antesDelCierre);
+        const cierre = await cerrarCostos(c, { desde: '2026-02', hasta: '2026-02' });
+        assert.deepEqual(cierre.costos, simulado.costos);
+        for (const r of cierre.costos) {
+            const actual = await costos.buscar(r.clave, c);
+            assert.equal(actual.estimado, r.estimado);
+            assert.equal(actual.situacion, 'SIN_COSTO');
+            assert.equal(actual.importe_real, '0.00');
+        }
+        assert.equal((await costos.buscar(importeDocumentado.clave, c)).importe_real, '5.00');
+        assert.equal((await cerrarCostos(c, { desde: '2026-02', hasta: '2026-02' })).cantidad, 0);
+        assert.equal((await correr(febrero)).repeticion_sin_inserciones, true);
+
+        const { completarCoberturaAnual } = require('../scripts/migracion/comun/cobertura-anual-costos');
+        const antesCobertura = await instantanea(c);
+        const prevista = await completarCoberturaAnual(c, 2026, { simular: true });
+        assert(prevista.vigencias_peaje.length > 0 && prevista.vigencias_viatico.length > 0);
+        assert.deepEqual(await instantanea(c), antesCobertura);
+        const anual = await completarCoberturaAnual(c, 2026);
+        assert.deepEqual(anual.vigencias_peaje, prevista.vigencias_peaje);
+        assert.deepEqual(anual.vigencias_viatico, prevista.vigencias_viatico);
+        const repetida = await completarCoberturaAnual(c, 2026);
+        assert.equal(repetida.vigencias_peaje.length + repetida.vigencias_viatico.length, 0);
+        const indefinida = await completarCoberturaAnual(c, 2026, { indefinida: true });
+        assert(indefinida.vigencias_abiertas.configuracion_peaje_trayecto > 0);
+        assert.equal(indefinida.vigencias_abiertas.configuracion_viatico, 1);
+        const otraVez = await completarCoberturaAnual(c, 2026, { indefinida: true });
+        assert(Object.values(otraVez.vigencias_abiertas).every(cantidad => cantidad === 0));
+        assert.equal(otraVez.vigencias_modalidad.length, 0);
+        assert.equal((await correr(febrero)).repeticion_sin_inserciones, true);
     } finally {
         await c.query('ROLLBACK');
         await c.query(`SET search_path TO public; DROP SCHEMA IF EXISTS ${esquema} CASCADE`);
