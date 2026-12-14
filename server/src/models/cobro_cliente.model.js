@@ -3,7 +3,7 @@ const consulta = `SELECT p.*,to_char(p.fecha_pago,'YYYY-MM-DD') AS fecha_pago,f.
     FROM pago p JOIN factura f USING(id_factura) JOIN empresa e USING(id_empresa)`;
 const findAll = async (filtros, client = pool) => {
     const result = await client.query(`${consulta}
-    WHERE ($1::int IS NULL OR p.id_factura=$1) AND ($2::int IS NULL OR EXISTS(SELECT 1 FROM factura_liquidacion fl JOIN liquidacion l USING(id_liquidacion)
+    WHERE ($1::int IS NULL OR p.id_factura=$1) AND ($2::int IS NULL OR EXISTS(SELECT 1 FROM factura_liquidacion_consulta fl JOIN liquidacion l USING(id_liquidacion)
         WHERE fl.id_factura=f.id_factura AND l.id_gasolinera=$2))
     AND ($3::date IS NULL OR p.fecha_pago >= $3) AND ($4::date IS NULL OR p.fecha_pago <= $4)
     AND ($5::text IS NULL OR p.estado=$5) AND ($8::int IS NULL OR f.id_empresa=$8) ORDER BY p.id_pago DESC LIMIT $6 OFFSET $7`,

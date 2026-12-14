@@ -75,7 +75,7 @@ const cambiarEstado = async (client, id, estado, motivo) => {
 };
 
 const tieneFactura = async (client, id) => {
-    const result = await client.query("SELECT EXISTS(SELECT 1 FROM factura_liquidacion WHERE id_liquidacion=$1 AND vigente) AS existe", [id]);
+    const result = await client.query("SELECT EXISTS(SELECT 1 FROM factura_liquidacion_consulta WHERE id_liquidacion=$1 AND vigente) AS existe", [id]);
     return result.rows[0].existe;
 };
 

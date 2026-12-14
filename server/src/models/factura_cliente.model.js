@@ -1,5 +1,5 @@
 const pool = require("../config/database");
-const consulta = `SELECT f.historico,f.importe_pagado_previo,f.fecha_corte,f.archivo_origen,f.hoja_origen,f.fila_origen,f.huella_origen,f.id_factura,f.id_empresa, e.nombre AS nombre_empresa, e.ruc AS ruc_empresa, COALESCE(a.id_liquidaciones,ARRAY[]::int[]) AS id_liquidaciones, a.liquidaciones_resumen,f.numero_factura,f.subtotal,f.retencion,f.valor_neto,f.estado,f.observacion,
+const consulta = `SELECT f.historico,f.importe_pagado_previo,f.fecha_corte,f.archivo_origen,f.hoja_origen,f.fila_origen,f.huella_origen,f.id_factura,f.id_empresa, COALESCE(a.cliente_documento,e.nombre) AS nombre_empresa, e.ruc AS ruc_empresa, COALESCE(a.id_liquidaciones,ARRAY[]::int[]) AS id_liquidaciones, a.liquidaciones_resumen,f.numero_factura,f.subtotal,f.retencion,f.valor_neto,f.estado,f.observacion,
     f.fecha_creacion,f.id_usuario_creacion,f.fecha_anulacion,f.motivo_anulacion,f.id_usuario_anulacion,
     to_char(f.fecha_emision,'YYYY-MM-DD') AS fecha_emision,
     to_char(f.fecha_vencimiento,'YYYY-MM-DD') AS fecha_vencimiento,
@@ -10,12 +10,13 @@ const consulta = `SELECT f.historico,f.importe_pagado_previo,f.fecha_corte,f.arc
     COALESCE(f.estado<>'ANULADA' AND f.valor_neto>(f.importe_pagado_previo+COALESCE(p.cobrado,0)) AND f.fecha_vencimiento<CURRENT_DATE, false) AS vencida
     FROM factura f JOIN empresa e USING(id_empresa)
     LEFT JOIN LATERAL (SELECT array_agg(fl.id_liquidacion ORDER BY fl.id_liquidacion) id_liquidaciones,
-        string_agg(fl.id_liquidacion::text, ', ' ORDER BY fl.id_liquidacion) liquidaciones_resumen
-        FROM factura_liquidacion fl WHERE fl.id_factura=f.id_factura) a ON true
+        string_agg(fl.id_liquidacion::text, ', ' ORDER BY fl.id_liquidacion) liquidaciones_resumen,
+        MAX(fl.cliente_documento) cliente_documento
+        FROM factura_liquidacion_consulta fl WHERE fl.id_factura=f.id_factura) a ON true
     LEFT JOIN LATERAL (SELECT sum(monto) AS cobrado FROM pago WHERE id_factura=f.id_factura AND estado='REGISTRADO') p ON TRUE`;
 const findAll = async (filtros, client = pool) => {
     const result = await client.query(`SELECT * FROM (${consulta}) resumen
-    WHERE ($1::int IS NULL OR EXISTS(SELECT 1 FROM factura_liquidacion fl JOIN liquidacion l USING(id_liquidacion)
+    WHERE ($1::int IS NULL OR EXISTS(SELECT 1 FROM factura_liquidacion_consulta fl JOIN liquidacion l USING(id_liquidacion)
         WHERE fl.id_factura=resumen.id_factura AND l.id_gasolinera=$1))
     AND ($2::int IS NULL OR $2=ANY(id_liquidaciones))
     AND ($3::date IS NULL OR fecha_emision::date >= $3) AND ($4::date IS NULL OR fecha_emision::date <= $4)
@@ -43,7 +44,8 @@ const create = async (client, data, usuario) => {
     return factura;
 };
 const findLiquidaciones = async (id, client = pool) => (await client.query(`
-    SELECT l.*,l.periodo_inicio::text AS periodo_inicio,l.periodo_fin::text AS periodo_fin,g.nombre AS nombre_gasolinera FROM factura_liquidacion fl
+    SELECT l.*,l.periodo_inicio::text AS periodo_inicio,l.periodo_fin::text AS periodo_fin,g.nombre AS nombre_gasolinera,
+        fl.conciliacion_historica,fl.cliente_documento,fl.id_grupo,fl.diferencia_neta FROM factura_liquidacion_consulta fl
     JOIN liquidacion l USING(id_liquidacion) JOIN gasolinera g USING(id_gasolinera)
     WHERE fl.id_factura=$1 ORDER BY l.id_liquidacion`, [id])).rows;
 
