@@ -10,7 +10,9 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             WHERE v.estado='REGISTRADO' AND v.fecha_inicio >= $1::date AND v.fecha_inicio < $2::date+1
             GROUP BY g.id_gasolinera,g.nombre
         ), pagos_mes AS (
-            SELECT pr.id_proveedor, pr.nombre proveedor, m.tipo_prestamo_mechita, p.monto
+            SELECT pr.id_proveedor, pr.nombre proveedor, m.tipo_prestamo_mechita, p.monto,
+                CASE WHEN m.tipo_prestamo_mechita='SUELDOS' THEN COALESCE(m.mes_sueldos,f.fecha_emision)
+                    ELSE f.fecha_emision END fecha_obligacion
             FROM pago_proveedor p JOIN factura_proveedor f USING(id_factura_proveedor) JOIN proveedor pr USING(id_proveedor)
             LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
             WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date
@@ -65,6 +67,10 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
         ), cobros_por_mes_servicio AS (
             SELECT to_char(desde,'YYYY-MM') desde, to_char(hasta,'YYYY-MM') hasta, SUM(importe) importe
             FROM cobros_periodo GROUP BY cobros_periodo.desde, cobros_periodo.hasta
+        ), pagos_por_mes_anterior AS (
+            SELECT to_char(fecha_obligacion, 'YYYY-MM') mes, SUM(monto) importe
+            FROM pagos_mes WHERE fecha_obligacion < $1::date
+            GROUP BY to_char(fecha_obligacion, 'YYYY-MM')
         ), caja AS (
             SELECT (SELECT COALESCE(SUM(importe),0) FROM cobros_factura) cobros,
                 (SELECT COALESCE(SUM(monto),0) FROM desembolso_directo WHERE fecha BETWEEN $1::date AND $2::date) gastos_pagados,
@@ -86,6 +92,8 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             i.ingresos_viajes-(SELECT SUM(importe) FROM conceptos) resultado,
             COALESCE((SELECT json_agg(cobros_por_mes_servicio ORDER BY desde, hasta)
                 FROM cobros_por_mes_servicio),'[]') cobros_por_mes_servicio,
+            COALESCE((SELECT json_agg(pagos_por_mes_anterior ORDER BY mes)
+                FROM pagos_por_mes_anterior),'[]') pagos_por_mes_anterior,
             c.gastos_pagados+c.pagos_proveedores desembolsos,
             c.cobros-c.gastos_pagados-c.pagos_proveedores flujo_registrado,
             (SELECT json_agg(json_build_object('concepto',concepto,'importe',importe::text) ORDER BY orden) FROM conceptos) conceptos,

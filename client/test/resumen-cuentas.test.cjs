@@ -27,7 +27,8 @@ const assert = require('node:assert/strict');
         assert.ok(html.includes('Pagado antes del período migrado'));
         assert.ok(!html.includes('Liquidaciones por gasolinera'));
 
-        const { filtrarCuentas, mesesPeriodo, totalesPeriodo } = await server.ssrLoadModule('/src/modules/resumen/domain/resumen.js');
+        const { filtrarCuentas } = await server.ssrLoadModule('/src/modules/resumen/domain/resumen.js');
+        const { mesesPeriodo, totalesPeriodo } = await server.ssrLoadModule('/src/domain/resumen-periodo.js');
         const conPagadas = { ...data, clientes: [data.clientes[0], {
             id_empresa: 2, empresa: 'PLUMAROL', facturas: [
                 { id_factura: 244, numero_factura: '244', valor_neto: '25.50', cobrado: '25.50', saldo: '0.00' },
@@ -79,7 +80,9 @@ const assert = require('node:assert/strict');
             assert.doesNotMatch(html, /Mechita · Sueldos del período<\/h2>/);
             assert.match(html, />Viajes<\/th>/);
             assert.doesNotMatch(html, />(?:Empresa dueña|Galones)<\/th>/);
-            assert.match(html, /Dinero cobrado y pagado en[^<]*<\/h2>[\s\S]*>Dinero cobrado a clientes<\/td>[\s\S]*<tfoot[^>]*><tr><td[^>]*>Diferencia entre cobros y pagos<\/td>/);
+            assert.match(html, /Otros movimientos de dinero[\s\S]*>Cobros clientes<[\s\S]*>Pagos proveedores<[\s\S]*Total de cobros[\s\S]*Total de salidas/);
+            assert.match(html, /<td colSpan="3"[^>]*>Otros egresos registrados<\/td>/i);
+            assert.doesNotMatch(html, /combustible histórico|Diferencia entre cobros y pagos/);
             assert.doesNotMatch(html, /Total cobrado a clientes/);
             assert.match(html, />Por cobrar<[\s\S]*>Total a pagar a proveedores<[\s\S]*>Pagado a proveedores<[\s\S]*>Por pagar</);
             assert.doesNotMatch(html, /al cierre|El cierre considera las facturas|Remuneraciones automáticas|resumen-kpi-estado/);

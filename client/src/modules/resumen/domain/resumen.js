@@ -1,7 +1,6 @@
-import { mostrarFecha } from '../../../domain/fechas.js';
+import { mostrarFecha, mostrarPeriodoMensual } from '../../../domain/fechas.js';
 import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 export const fecha = value => mostrarFecha(value, 'Sin vencimiento');
-export const nombreMes = mes => new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T12:00:00Z`));
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
 export const columnasClientes = [
     { key: 'empresa', label: 'Empresa' }, { key: 'cantidad_facturas', label: 'Facturas', numeric: true },
@@ -17,16 +16,23 @@ export const columnasFacturas = [
     { key: 'cobrado', label: 'Abonado', numeric: true, format: ingresoVisual },
     { key: 'saldo', label: 'Pendiente', numeric: true, format: pendienteVisual }
 ];
-export const movimientos = data => [
-    { concepto: 'Dinero cobrado a clientes', importe: data.cobros, formato: ingresoVisual },
-    ...(data.cobros_por_mes_servicio ?? []).map(({ desde, hasta, importe }) => ({
-        concepto: desde === hasta ? nombreMes(desde) : `${nombreMes(desde)} a ${nombreMes(hasta)}`,
-        importe, formato: ingresoVisual, detalle: true
-    })),
-    { concepto: 'Otros egresos registrados', nota: '(p. ej., combustible histórico)', importe: data.gastos_pagados, formato: salidaVisual },
-    { concepto: 'Pagos a proveedores', importe: data.pagos_proveedores, formato: salidaVisual },
-    { concepto: 'Total de salidas de dinero', importe: data.desembolsos, formato: salidaVisual }
-];
+const mesMovimiento = (desde, hasta = desde) => mostrarPeriodoMensual(desde, hasta).toLocaleLowerCase('es-EC');
+
+export function filasMovimientos(data) {
+    const cobros = (data.cobros_por_mes_servicio ?? [])
+        .filter(({ hasta }) => hasta < data.mes)
+        .map(({ desde, hasta, importe }) => ({ concepto: mesMovimiento(desde, hasta), importe }));
+    const pagos = (data.pagos_por_mes_anterior ?? []).map(({ mes, importe }) => ({
+        concepto: mesMovimiento(mes), importe
+    }));
+    const filas = Array.from({ length: Math.max(cobros.length, pagos.length) }, (_, indice) => ({
+        cobro: cobros[indice]?.concepto ?? (indice === 0 && !cobros.length ? 'Sin cobros de meses anteriores' : ''),
+        importeCobro: cobros[indice]?.importe,
+        pago: pagos[indice]?.concepto,
+        importePago: pagos[indice]?.importe
+    }));
+    return [...filas, { cobro: 'Otros egresos registrados', importePago: data.gastos_pagados, egreso: true }];
+}
 
 export const estadosCobro = {
     todas: 'Todas', pendiente: 'Con saldo pendiente', pagada: 'Pagadas', vencida: 'Vencidas'
@@ -58,26 +64,4 @@ export function filtrarCuentas(data, empresa, estado) {
         total_pendiente: sumar(clientes, 'saldo'), total_vencido: sumar(clientes, 'vencido'),
         saldos_a_favor: estado === 'todas' || estado === 'pagada'
             ? (data.saldos_a_favor ?? []).filter(coincideEmpresa) : [] };
-}
-
-export function mesesPeriodo(desde, hasta) {
-    const patron = /^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/;
-    if (!patron.test(desde) || !patron.test(hasta) || desde > hasta)
-        throw new Error('Selecciona un período válido: el mes inicial debe ser anterior o igual al final.');
-    const meses = [];
-    let [year, month] = desde.split('-').map(Number);
-    while (true) {
-        const mes = year + '-' + String(month).padStart(2, '0');
-        if (mes > hasta) break;
-        meses.push(mes);
-        if (++month > 12) { year++; month = 1; }
-    }
-    return meses;
-}
-export const camposTotales = ['ingresos_viajes', 'total_costos', 'resultado', 'cobros_pendientes', 'cobros_inciertos',
-    'proveedores_total_cierre', 'proveedores_pagado_cierre', 'proveedores_pendiente_cierre', 'proveedores_inciertos',
-    'cobros', 'desembolsos', 'flujo_registrado', 'galones', 'cantidad_viajes'];
-export function totalesPeriodo(meses) {
-    return Object.fromEntries(camposTotales.map(key => [key, meses.reduce((sum, mes) =>
-        sum + Math.round(Number(mes[key] ?? 0) * 100), 0) / 100]));
 }

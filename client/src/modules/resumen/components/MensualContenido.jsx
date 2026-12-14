@@ -1,4 +1,4 @@
-import { importeVisual, ingresoVisual, salidaVisual } from '../../../domain/importeVisual.js';
+import { ingresoVisual, salidaVisual } from '../../../domain/importeVisual.js';
 import { useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../../auth/hooks/useAuth.js';
@@ -6,9 +6,10 @@ import { puedeVerRuta } from '../../../app/routePermissions.js';
 import { enlaceMes } from '../../../domain/atajosResumen.js';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { dinero } from '../../../domain/dinero.js';
-import { columnasConceptos, movimientos, nombreMes } from '../domain/resumen.js';
+import { columnasConceptos, filasMovimientos } from '../domain/resumen.js';
 
 import { importeCierre } from '../domain/importe-cierre.js';
+import { mostrarPeriodoMensual, nombreMes } from '../../../domain/fechas.js';
 
 const cobradoFacturacion = (valor, fila) => importeCierre(valor, fila.incierto, ingresoVisual);
 
@@ -24,18 +25,19 @@ const columnasFacturacion = [
 ];
 
 const columnasProveedores = [
-    { key: 'proveedor', label: 'Proveedor', format: (nombre, fila) => fila.sinImportes
-        ? <>{nombre}<br /><small>Sin importes registrados</small></> : nombre },
+    { key: 'proveedor', label: 'Proveedor' },
     { key: 'total', label: 'Total a pagar', numeric: true, format: valor => importeCierre(valor, 0, dinero) },
     { key: 'pagado', label: 'Pagado', numeric: true, format: (value, row) => importeCierre(value, row.incierto, dinero) },
     { key: 'pendiente', label: 'Pendiente', numeric: true, format: (value, row) => importeCierre(value, row.incierto) }
 ];
 
+const gruposMovimientos = [{ label: 'Cobros clientes', span: 2 }, { label: 'Pagos proveedores', span: 2 }];
 const columnasMovimientos = [
-    { key: 'concepto', label: 'Concepto', format: (value, row) => row.detalle ? <small className="resumen-cobro-mes">{value}</small> : row.nota
-        ? <>{value}<br /><small>{row.nota}</small></>
-        : value },
-    { key: 'importe', label: 'Importe', numeric: true, format: (value, row) => row.formato(value) }
+    { key: 'cobro', label: 'Mes', totalLabel: 'Total de cobros', colSpan: fila => fila.egreso ? 3 : undefined },
+    { key: 'importeCobro', label: 'Importe', numeric: true, colSpan: fila => fila.egreso ? 0 : undefined,
+        format: valor => valor == null ? '' : ingresoVisual(valor) },
+    { key: 'pago', label: 'Mes', totalLabel: 'Total de salidas', colSpan: fila => fila.egreso ? 0 : undefined },
+    { key: 'importePago', label: 'Importe', numeric: true, format: valor => valor == null ? '' : salidaVisual(valor) }
 ];
 
 function sumarImportes(rows, keys) {
@@ -82,10 +84,7 @@ export function MensualContenido({ data, compact = false }) {
     const facturacion = data.facturacion ?? [];
     const totalesFacturacion = { viajes: data.cantidad_viajes,
         ...sumarImportes(facturacion, ['total_cobrable', 'total_cobrado', 'pendiente', 'incierto']) };
-    const proveedoresAlCierre = data.proveedores_al_cierre ?? [];
-    const proveedores = proveedoresAlCierre.some(row => row.tipo_prestamo_mechita === 'SUELDOS')
-        ? proveedoresAlCierre
-        : [...proveedoresAlCierre, { proveedor: 'Mechita · Sueldos', sinImportes: true }];
+    const proveedores = data.proveedores_al_cierre ?? [];
     const camposProveedor = ['total', 'pagado', 'pendiente', 'incierto'];
     const resultado = Number(data.resultado);
     const miniTablas = <div className="resumen-minitablas">
@@ -119,15 +118,17 @@ export function MensualContenido({ data, compact = false }) {
                     totals={{ importe: data.total_costos }} />
             </section>
     </>;
+    const movimientos = filasMovimientos(data);
+    const totalesMovimientos = sumarImportes(movimientos, ['importeCobro', 'importePago']);
     const pagosMovimientos = <>
             <section className="resumen-panel">
                 <h2>Pagos a proveedores</h2>
                 <TablaInforme fillHeight columns={columnasProveedores} rows={proveedores} totals={sumarImportes(proveedores, camposProveedor)} />
             </section>
-            <section className="resumen-panel">
-                <h2>Dinero cobrado y pagado en {nombreMes(data.mes)}</h2>
-                <TablaInforme fillHeight columns={columnasMovimientos} rows={movimientos(data)}
-                    totalLabel="Diferencia entre cobros y pagos" totals={{ importe: data.flujo_registrado, formato: importeVisual }} />
+            <section className="resumen-panel resumen-movimientos">
+                <h2>Otros movimientos de dinero {mostrarPeriodoMensual(data.mes).toLocaleLowerCase('es-EC')}</h2>
+                <TablaInforme fillHeight groups={gruposMovimientos} columns={columnasMovimientos} rows={movimientos}
+                    totals={totalesMovimientos} />
             </section>
     </>;
 

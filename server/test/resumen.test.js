@@ -148,6 +148,10 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         ]);
         const rango = await model.cuentasPorCobrar(client, validateCuentas({ desde: '2026-10', hasta: '2026-11' }));
         assert.equal(rango.total_pendiente, '800.00');
+        await client.query("UPDATE factura_proveedor SET fecha_emision='2026-09-30' WHERE id_factura_proveedor=2");
+        const pagosPorPeriodo = await model.mensual(validateMes({ mes: '2026-10' }), client);
+        assert.deepEqual(pagosPorPeriodo.pagos_por_mes_anterior, [{ mes: '2026-09', importe: 20 }]);
+        assert.equal(Number(pagosPorPeriodo.pagos_proveedores), 50);
         const noviembre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-11' }));
         assert.equal(Number(noviembre.total_pendiente), 0); // Factura ya pagada.
         const vacio = await model.mensual(validateMes({ mes: '2025-01' }), client);

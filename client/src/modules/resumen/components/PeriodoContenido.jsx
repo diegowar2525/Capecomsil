@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { importeVisual, ingresoVisual, salidaVisual } from '../../../domain/importeVisual.js';
-import { nombreMes } from '../domain/resumen.js';
+import { nombreMes } from '../../../domain/fechas.js';
 import { MensualContenido } from './MensualContenido.jsx';
 import { usePaginacionImpresion } from '../hooks/usePaginacionImpresion.js';
 

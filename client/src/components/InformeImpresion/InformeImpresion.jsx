@@ -11,12 +11,18 @@ export function TablaInforme({ columns, groups, rows, totals, totalLabel = 'Tota
         <thead>{groups && <tr className="informe-grupos">{groups.map(({ label, span }) =>
             <th key={label} colSpan={span} scope="colgroup">{label}</th>)}</tr>}<tr>{columns.map(column => <th key={column.key} scope="col" className={column.numeric ? 'importe' : ''}>{column.label}</th>)}</tr></thead>
         <tbody>{rows.length ? rows.map((row, index) => <tr key={row.id_factura ?? row.id_gasolinera ?? `fila-${index}`}>
-            {columns.map(column => <td key={column.key} className={column.numeric ? 'importe' : ''}>{column.format ? column.format(row[column.key], row) : mostrarValorTemporal(column, row[column.key])}</td>)}
+            {columns.map(column => {
+                const colSpan = column.colSpan?.(row);
+                if (colSpan === 0) return null;
+                return <td key={column.key} colSpan={colSpan} className={column.numeric ? 'importe' : ''}>
+                    {column.format ? column.format(row[column.key], row) : mostrarValorTemporal(column, row[column.key])}
+                </td>;
+            })}
         </tr>) : <tr><td colSpan={columns.length}>{empty}</td></tr>}
             {fillHeight && <tr className="informe-tabla-espacio" aria-hidden="true"><td colSpan={columns.length} /></tr>}
         </tbody>
         {totals && <tfoot className="reporte-totales"><tr>{columns.map((column, index) => <td key={column.key} className={column.numeric ? 'importe' : ''}>
-            {index === 0 ? totalLabel : totals[column.key] != null ? (column.format ? column.format(totals[column.key], totals) : totals[column.key]) : '—'}
+            {column.totalLabel ?? (index === 0 ? totalLabel : totals[column.key] != null ? (column.format ? column.format(totals[column.key], totals) : totals[column.key]) : '—')}
         </td>)}</tr></tfoot>}
     </table></div>;
 }

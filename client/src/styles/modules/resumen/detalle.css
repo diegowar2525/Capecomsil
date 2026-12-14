@@ -98,12 +98,6 @@
 
 
 @media screen {
-    .resumen-page .resumen-panel h2 {
-        padding: .65rem;
-        font-size: .95rem;
-    }
-
-
     .resumen-page .resumen-aviso {
         padding: .55rem .7rem;
         font-size: .8rem;

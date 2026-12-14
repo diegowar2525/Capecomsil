@@ -1,7 +1,7 @@
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { KpisResumen } from './KpisResumen.jsx';
 import { importeVisual, ingresoVisual, salidaVisual } from '../../../domain/importeVisual.js';
-import { nombreMes } from '../domain/resumen.js';
+import { nombreMes } from '../../../domain/fechas.js';
 import { importeCierre } from '../domain/importe-cierre.js';
 
 const columnasPeriodo = [
