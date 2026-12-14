@@ -170,13 +170,10 @@ la columna Acciones. El menú móvil conserva los mismos íconos y etiquetas.
 
 ## Costos operativos y combustible
 
-Costos operativos reúne resolución, corrección e impresión/PDF; la ruta duplicada
+Costos operativos reúne resolución y corrección. La ruta duplicada
 `/comparacion-costos` fue retirada. `useCostosOperativos` coordina las consultas,
 `services/costos-operativos.api.js` contiene los endpoints y `domain/costos-operativos.js`
-prepara resoluciones, diferencias y totales. Las columnas son compartidas entre
-pantalla e impresión. `CostosFiltros` presenta criterios y `CostosImpresion` imprime
-los filtros aplicados, estados actuales y notas sobre importes desconocidos y costos
-automáticos. Un importe pendiente no se convierte en cero ni se suma como diferencia.
+prepara resoluciones, diferencias y totales. `CostosFiltros` presenta los criterios de gestión. La consulta de costos operativos comparte `InformeConsulta` y `TablaInforme` para presentar e imprimir los resultados. Un importe pendiente no se convierte en cero ni se suma como diferencia.
 
 El control de combustible se realiza desde Vehículos. `NivelCombustible` abre
 `CombustiblePanel`, que reutiliza `Modal`, `CatalogoModal` y `DataTable` para nivel

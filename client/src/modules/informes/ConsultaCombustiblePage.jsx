@@ -1,6 +1,7 @@
+import { camposPeriodo } from '../../domain/campos-periodo.js';
 import { Calculator, Receipt, Droplets, Gauge, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
-import { dinero } from '../resumen/domain/resumen.js';
+import { dinero } from '../../domain/dinero.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
@@ -10,7 +11,6 @@ import { consultaUrl } from '../../services/consultas.api.js';
 import { requestJson } from '../../services/http.js';
 import { crearConsultaInforme } from './services/informes.api.js';
 import { consolidarCombustible } from './domain/combustible-consolidado.js';
-import { actions } from './informes.actions.js';
 
 const title = 'Consumo de combustible';
 const subtitle = 'Consumo medido y comparación económica por vehículo. Períodos de hasta 366 días.';
@@ -57,7 +57,10 @@ function Resumen({ params, options, data, loading, error }) {
         </InformeConsulta>
     );
 }
-const fields = actions.find(r => r.id === 'consumo-combustible').fields;
+const fields = [
+    ...camposPeriodo,
+    { name: 'id_vehiculo', label: 'Vehículo', type: 'select', source: 'id_vehiculo' }
+];
 const definition = {
     page: { title, subtitle }, rowKey: 'clave', fields: [], columns: [], filters: [], actions: [],
     showList: false, permissionResource: 'informes', Summary: Resumen,
