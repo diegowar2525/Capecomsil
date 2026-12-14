@@ -16,6 +16,8 @@ import { actions as declaredActions } from './liquidaciones.actions.js';
 import { api } from './services/liquidaciones.api.js';
 import { prepare, prepareAction } from './domain/liquidaciones.js';
 import { useLiquidaciones } from './hooks/useLiquidaciones.js';
+import { mesActual } from '../../domain/fechas.js';
+import { limitesMes } from '../../domain/atajosResumen.js';
 const names = {
     send: 'enviar',
     confirm: 'confirmar',
@@ -25,7 +27,10 @@ const names = {
 };
 const actions = declaredActions.map((action) => ({
     ...action,
-    ...(action.id === 'available' && { fields: action.fields.map(field => field.type === 'date'
+    ...(action.id === 'available' && { initial: () => {
+        const mes = mesActual();
+        return { periodo_inicio: mes, periodo_fin: mes };
+    }, fields: action.fields.map(field => field.type === 'date'
         ? { ...field, type: 'month', min: '1900-01', max: '2199-12', label: field.name === 'periodo_inicio' ? 'Desde el mes' : 'Hasta el mes' }
         : field) }),
     query: action.id === 'available',
@@ -75,12 +80,17 @@ const definition = {
         { name: 'fecha_confirmacion', label: 'Confirmación' },
         { name: 'fecha_anulacion', label: 'Anulación' }
     ],
-    initial: (registro) => ({
-        ...registro,
-        id_detalles_viaje: registro.detalles?.map((row) => row.id_detalle_viaje) ?? []
-    }),
+    initial: (registro) => {
+        if (!registro.id_liquidacion) {
+            const { fecha_desde, fecha_hasta } = limitesMes(mesActual());
+            return { ...registro, periodo_inicio: fecha_desde, periodo_fin: fecha_hasta, id_detalles_viaje: [] };
+        }
+        return { ...registro, id_detalles_viaje: registro.detalles?.map((row) => row.id_detalle_viaje) ?? [] };
+    },
     renderForm: (props) => <LiquidacionForm {...props} />
 };
 export function LiquidacionesPage() {
-    return <CatalogoConectado definition={definition} controller={useLiquidaciones()} />;
+    const mes = mesActual();
+    return <CatalogoConectado definition={{ ...definition, initialFilters: { periodo_desde: mes, periodo_hasta: mes } }}
+        controller={useLiquidaciones()} />;
 }

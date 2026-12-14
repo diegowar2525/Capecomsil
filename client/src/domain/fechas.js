@@ -1,4 +1,3 @@
-// Formato de presentación. No utilizar para enviar fechas a la API.
 const zona = 'America/Guayaquil';
 const calendario = new Intl.DateTimeFormat('es-EC', {
     timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit',
@@ -7,6 +6,25 @@ const calendario = new Intl.DateTimeFormat('es-EC', {
 const civil = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/;
 const fechaISO = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/;
 
+export function mesActual(fecha = new Date()) {
+    const { year, month } = Object.fromEntries(calendario.formatToParts(fecha).map(({ type, value }) => [type, value]));
+    return `${year}-${month}`;
+}
+
+const formatoMes = new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+export function mostrarPeriodoMensual(desde, hasta) {
+    const meses = [...new Set([desde, hasta].map(value => String(value ?? '').slice(0, 7))
+        .filter(value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value)))];
+    return meses.map(value => {
+        const partes = formatoMes.formatToParts(new Date(`${value}-01T12:00:00Z`));
+        const mes = partes.find(({ type }) => type === 'month').value;
+        const anio = partes.find(({ type }) => type === 'year').value;
+        return `${mes[0].toUpperCase()}${mes.slice(1)} ${anio}`;
+    }).join(' — ');
+}
+
+// Formato de presentación. No utilizar para enviar fechas a la API.
 export function mostrarFecha(value, vacio = '—') {
     if (value == null || value === '') return vacio;
     const match = String(value).match(fechaISO);
