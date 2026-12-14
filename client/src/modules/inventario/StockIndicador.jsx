@@ -1,5 +1,4 @@
 import { CircleAlert, TriangleAlert } from 'lucide-react';
-import './stock-indicador.css';
 
 export function StockIndicador({ registro }) {
     const valor = registro.stock_actual;

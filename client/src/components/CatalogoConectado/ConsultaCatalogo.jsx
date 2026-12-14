@@ -8,7 +8,6 @@ import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { useForm } from '../../hooks/useForm.js';
 import { prepararCampos, valoresIniciales } from '../../domain/catalogo.js';
 import { AccionesInformeContext } from '../InformeConsulta/AccionesInformeContext.js';
-import './consulta-catalogo.css';
 
 function Resultado({ definition, params, options }) {
     const api = useMemo(

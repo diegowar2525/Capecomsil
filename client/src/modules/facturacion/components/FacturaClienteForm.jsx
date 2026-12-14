@@ -1,7 +1,6 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { fields } from '../facturacion.fields.js';
-import '../../../styles/modules/liquidaciones.css';
 
 export function FacturaClienteForm({ form, catalogos, saving }) {
     const disponibles = (catalogos.id_liquidaciones ?? []).filter(option =>

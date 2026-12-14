@@ -4,7 +4,6 @@ import { CatalogosInlineForm } from '../../../components/CatalogoConectado/Catal
 import { FacturaMantenimientoForm } from './FacturaMantenimientoForm.jsx';
 import { servicioInicial } from '../domain/formulario.js';
 import { tiposTrabajoApi } from '../services/mantenimiento.api.js';
-import './planes-cumplidos.css';
 
 const campoTrabajo = 'id_tipo_trabajo_mantenimiento';
 const tiposTrabajo = [{ name: campoTrabajo, label: 'Trabajo realizado', api: tiposTrabajoApi }];

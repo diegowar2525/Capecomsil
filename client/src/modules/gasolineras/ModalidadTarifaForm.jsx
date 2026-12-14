@@ -3,7 +3,6 @@ import { SlidersHorizontal } from 'lucide-react';
 import { CatalogoPanel } from '../../components/CatalogoConectado/CatalogoPanel.jsx';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
 import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
-import './modalidad-tarifa.css';
 
 export function PanelConfiguracionTarifa({ title, resumen, form, saving, fields }) {
     return <CatalogoPanel enabled title={title} Icon={SlidersHorizontal}>

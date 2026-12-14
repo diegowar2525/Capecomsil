@@ -1,0 +1,210 @@
+.resumen-mes-detalle {
+    margin-bottom: .75rem;
+}
+
+.resumen-mes-detalle summary {
+    display: grid;
+    grid-template-columns: 1.2fr repeat(3, 1fr);
+    gap: 1rem;
+    padding: 1.2rem;
+    cursor: pointer;
+    color: var(--report-text-secondary);
+}
+
+.resumen-mes-detalle summary strong {
+    color: var(--report-value);
+}
+
+.resumen-mes-detalle summary strong::before {
+    content: '▸ ';
+    color: var(--accent-primary);
+}
+
+.resumen-mes-detalle[open] summary strong::before {
+    content: '▾ ';
+}
+
+.resumen-mes-detalle[open] summary {
+    background: var(--report-month-bg);
+    border-bottom: 1px solid var(--report-border);
+}
+
+.resumen-mes-detalle summary b {
+    display: block;
+    color: var(--report-value);
+    font-variant-numeric: tabular-nums;
+}
+
+.resumen-mes-contenido {
+    padding: 1rem;
+}
+
+
+@media (max-width: 650px) {
+    .resumen-mes-detalle summary {
+        grid-template-columns: 1fr 1fr;
+        gap: .75rem;
+    }
+}
+
+.resumen-desglose-destino:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 3px;
+}
+
+.resumen-desglose-destino {
+    scroll-margin-top: 1.5rem;
+}
+
+
+
+
+.resumen-tablas-mes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .65rem;
+    align-items: stretch;
+}
+
+.resumen-tablas-mes .informe-tabla {
+    font-size: .8rem;
+}
+
+.resumen-tablas-mes .informe-tabla th,
+.resumen-tablas-mes .informe-tabla td {
+    padding: .5rem .45rem;
+}
+
+.resumen-tablas-mes .informe-tabla th {
+    white-space: normal;
+}
+
+.resumen-factura-nota {
+    display: block;
+    color: var(--text-secondary);
+    font-size: .72rem;
+    white-space: normal;
+}
+
+.resumen-tablas-mes.resumen-tablas-facturacion {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+@media screen and (max-width: 1100px) {
+    .resumen-tablas-mes.resumen-tablas-facturacion {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+@media screen {
+    .resumen-page .resumen-panel h2 {
+        padding: .65rem;
+        font-size: .95rem;
+    }
+
+
+    .resumen-page .resumen-aviso {
+        padding: .55rem .7rem;
+        font-size: .8rem;
+        margin: .5rem 0;
+    }
+
+    .resumen-page .resumen-mes-contenido {
+        padding: .65rem;
+    }
+
+    .resumen-page .resumen-mes-detalle summary {
+        padding: .75rem;
+    }
+
+    .resumen-page .resumen-tabs {
+        margin-bottom: .75rem;
+    }
+
+    .resumen-page .resumen-tabs button {
+        padding: .6rem .9rem;
+    }
+
+    .resumen-page .resumen-toolbar {
+        margin: .5rem 0 .85rem;
+    }
+
+}
+
+@media screen and (max-width: 1400px) {
+    .resumen-tablas-mes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .resumen-tablas-mes:not(.resumen-tablas-facturacion)> :first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media screen and (max-width: 760px) {
+    .resumen-tablas-mes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+}
+
+.resumen-tablas-mes>.resumen-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.resumen-tablas-mes>.resumen-panel>h2 {
+    flex: 0 0 auto;
+}
+
+.resumen-tablas-mes .informe-tabla-rellena {
+    flex: 1;
+}
+
+.resumen-tablas-mes .informe-tabla-rellena .informe-tabla {
+    height: 100%;
+}
+
+@media screen {
+    .resumen-tablas-mes .informe-tabla thead,
+    .resumen-tablas-mes .informe-tabla tfoot,
+    .resumen-tablas-mes .informe-tabla tr {
+        height: 1px;
+    }
+
+    .resumen-tablas-mes .informe-tabla tbody,
+    .resumen-tablas-mes .informe-tabla .informe-tabla-espacio {
+        height: 100%;
+    }
+
+    .resumen-tablas-mes .informe-tabla .informe-tabla-espacio td {
+        padding: 0;
+        border: 0;
+    }
+}
+
+.importe-visual {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.importe-visual--verde {
+    color: var(--status-success-text);
+}
+
+.importe-visual--rojo {
+    color: var(--status-danger-text);
+}
+
+.importe-visual--neutro {
+    color: var(--text-secondary);
+}
+
+@media print {
+    .importe-visual {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

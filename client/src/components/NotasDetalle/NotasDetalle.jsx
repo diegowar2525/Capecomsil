@@ -1,4 +1,3 @@
-import '../../styles/components/notas-detalle.css';
 
 // Solo texto explicativo estático; los importes y valores dinámicos se pasan como items.
 export function NotasDetalle({ texto, items, className = '', role }) {

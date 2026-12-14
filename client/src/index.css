@@ -22,9 +22,14 @@
 @import './styles/components/foto-miniatura.css';
 @import './styles/components/catalogo-detalle.css';
 @import './styles/components/informe-impresion.css';
+@import './styles/components/informe-consulta.css';
+@import './styles/components/consulta-catalogo.css';
+@import './styles/components/notas-detalle.css';
 @import './styles/components/back-button.css';
 @import './styles/components/confirmacion-eliminar.css';
 @import './styles/components/numeric-input.css';
+
+@import './styles/components/kpis.css';
 
 /* Modules */
 @import './styles/modules/dashboard.css';
@@ -32,10 +37,15 @@
 @import './styles/modules/perfil.css';
 @import './styles/modules/perfil-formulario.css';
 @import './styles/modules/login.css';
-@import './styles/modules/remuneraciones-resumen.css';
-@import './styles/components/kpis.css';
-@import './styles/modules/resumen.css';
+@import './styles/modules/resumen/base.css';
+@import './styles/modules/resumen/detalle.css';
+@import './styles/modules/resumen/consolidado.css';
+@import './styles/modules/resumen/minitablas.css';
 @import './styles/modules/costos-operativos.css';
 
 @import './styles/modules/combustible-vehiculo.css';
+@import './styles/modules/liquidaciones.css';
 @import './styles/modules/liquidacion-impresion.css';
+@import './styles/modules/modalidad-tarifa.css';
+@import './styles/modules/stock-indicador.css';
+@import './styles/modules/planes-cumplidos.css';

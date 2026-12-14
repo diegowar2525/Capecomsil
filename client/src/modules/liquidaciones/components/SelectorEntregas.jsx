@@ -1,7 +1,6 @@
 import { mostrarFecha } from '../../../domain/fechas.js';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useId } from 'react';
-import '../../../styles/modules/liquidaciones.css';
 
 const numero = value => new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 }).format(Number(value));
 const dinero = value => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(value));

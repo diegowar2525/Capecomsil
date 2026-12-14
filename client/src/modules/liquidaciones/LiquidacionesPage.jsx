@@ -5,7 +5,6 @@ import {
     LiquidacionConfirmacion,
     LiquidacionEstadoDetalle
 } from './components/LiquidacionEstado.jsx';
-import '../../styles/modules/liquidaciones.css';
 import { filters } from './liquidaciones.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { LiquidacionForm } from './components/LiquidacionForm.jsx';

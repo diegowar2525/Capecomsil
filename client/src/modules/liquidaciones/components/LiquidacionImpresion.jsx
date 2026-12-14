@@ -1,7 +1,6 @@
 import { mostrarFecha } from '../../../domain/fechas.js';
 import { InformeImpresion, TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { resumenLiquidacion } from '../domain/impresion.js';
-import '../../../styles/components/informe-impresion.css';
 
 const numero = (n, digits = 2) => Number(n ?? 0).toLocaleString('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const dinero = n => `$${numero(n)}`;

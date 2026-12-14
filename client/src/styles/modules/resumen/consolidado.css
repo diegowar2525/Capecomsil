@@ -1,0 +1,97 @@
+.resumen-consolidado .informe-grupos th {
+    text-align: center;
+    background: var(--accent-light);
+    border-inline-end: 1px solid var(--report-border);
+}
+
+.resumen-enlace-mes {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.resumen-enlace-mes:hover {
+    color: var(--accent-primary);
+}
+
+@media screen {
+    .resumen-consolidado .informe-tabla :is(th, td) {
+        padding-inline: .75rem;
+    }
+
+    .resumen-consolidado .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        background: var(--bg-surface);
+        border-inline-end: 1px solid var(--report-border);
+    }
+
+    .resumen-consolidado .informe-tabla thead tr:last-child > :first-child {
+        background: var(--report-table-bg);
+    }
+
+    .resumen-consolidado .informe-tabla tfoot tr > :first-child {
+        background: var(--accent-light);
+    }
+}
+
+@media print {
+    .informe-impresion:has(.resumen-consolidado) .informe-membrete {
+        padding-bottom: 2mm;
+    }
+
+    .informe-impresion:has(.resumen-consolidado) .informe-membrete > img {
+        width: 48mm;
+    }
+
+    .informe-impresion:has(.resumen-consolidado) .informe-pie {
+        margin-top: 3mm;
+        padding-top: 2mm;
+    }
+
+    .informe-impresion .resumen-consolidado .resumen-kpis {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 14mm;
+        gap: 1.5mm;
+    }
+
+    .informe-impresion .resumen-consolidado .resumen-kpi {
+        justify-content: start;
+        padding: 1.5mm;
+        box-sizing: border-box;
+    }
+
+    .informe-impresion .resumen-consolidado .resumen-kpi strong {
+        font-size: 11pt;
+        margin-top: .5mm;
+    }
+
+    .informe-impresion .resumen-consolidado .resumen-kpi-icono {
+        padding: .5mm;
+    }
+
+    .informe-impresion .resumen-consolidado .resumen-kpi-icono svg {
+        width: 3mm;
+        height: 3mm;
+    }
+
+    .informe-impresion .resumen-consolidado .informe-tabla {
+        table-layout: auto;
+        font-size: 8pt;
+        line-height: 1.25;
+    }
+
+    .informe-impresion .resumen-consolidado .informe-tabla :is(th, td) {
+        padding: 1.2mm;
+    }
+
+    .informe-impresion .resumen-consolidado .informe-tabla .importe {
+        white-space: nowrap;
+    }
+}

@@ -2,7 +2,6 @@ import { useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { InformeImpresion } from '../InformeImpresion/InformeImpresion.jsx';
 import { AccionesInformeContext } from './AccionesInformeContext.js';
-import './informe-consulta.css';
 
 // Pantalla e impresión reciben el mismo contenido y conservan sus variantes de presentación.
 export function InformeConsulta({ title, periodo, criterios, className = '', printDisabled = false, children }) {
