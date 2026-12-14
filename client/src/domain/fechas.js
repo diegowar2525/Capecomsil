@@ -13,6 +13,8 @@ export function mesActual(fecha = new Date()) {
 
 const formatoMes = new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+export const nombreMes = mes => formatoMes.format(new Date(`${mes}-01T12:00:00Z`));
+
 export function mostrarPeriodoMensual(desde, hasta) {
     const meses = [...new Set([desde, hasta].map(value => String(value ?? '').slice(0, 7))
         .filter(value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value)))];

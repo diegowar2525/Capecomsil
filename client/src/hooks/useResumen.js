@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { resumenApi } from '../services/resumen.api.js';
-import { mesesPeriodo, totalesPeriodo } from '../domain/resumen.js';
+import { mesesPeriodo, totalesPeriodo } from '../domain/resumen-periodo.js';
 
 export function useResumen(view, desde, hasta) {
     const [state, setState] = useState({ loading: true, data: null, error: '' });

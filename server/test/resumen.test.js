@@ -132,6 +132,10 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(octubre.total_pendiente, '800.00'); // Incluye los abonos de noviembre.
         await client.query("UPDATE factura_proveedor SET fecha_emision='2026-09-30',importe_pagado_previo=40,fecha_corte='2026-11-15' WHERE id_factura_proveedor=1");
         const cierre = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
+        assert.equal(Number(cierre.vencido_al_corte), 800);
+        assert.equal(Number(cierre.vencido_incierto), 0);
+        const cierreNoviembre = await model.saldosAlCierre(validateMes({ mes: '2026-11' }), client);
+        assert.equal(Number(cierreNoviembre.vencido_al_corte), 600);
         assert.equal(Number(cierre.cobros_pendientes), 1000); // Excluye el cobro de noviembre.
         assert.equal(Number(cierre.proveedores_total_cierre), 200);
         assert.equal(Number(cierre.proveedores_pagado_cierre), 50);

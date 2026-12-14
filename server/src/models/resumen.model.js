@@ -152,7 +152,21 @@ const cuentasPorCobrar = async (client = pool, { fecha_desde = null, fecha_hasta
 
 async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
     const { rows: [saldos] } = await client.query(`
-        WITH documentos AS (
+        WITH corte_vencidos AS (
+            SELECT LEAST($2::date, (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date) fecha
+        ), vencidos AS (
+            SELECT GREATEST(f.valor_neto - COALESCE(p.importe,0) - f.importe_pagado_previo,0) saldo_min,
+                GREATEST(f.valor_neto - COALESCE(p.importe,0) -
+                    CASE WHEN f.fecha_corte <= corte.fecha + 1 THEN f.importe_pagado_previo ELSE 0 END,0) saldo_max
+            FROM factura f CROSS JOIN corte_vencidos corte
+            LEFT JOIN LATERAL (
+                SELECT SUM(monto) importe FROM pago
+                WHERE id_factura=f.id_factura AND fecha_pago <= corte.fecha
+                    AND (estado='REGISTRADO' OR fecha_anulacion >= corte.fecha + 1)
+            ) p ON true
+            WHERE f.fecha_emision <= corte.fecha AND f.fecha_vencimiento < corte.fecha
+                AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= corte.fecha + 1)
+        ), documentos AS (
             SELECT 'cliente' tipo, f.valor_neto total, f.importe_pagado_previo previo, f.fecha_corte,
                 COALESCE(p.importe,0) abonos, NULL::integer id_proveedor, NULL::text proveedor,
                 NULL::text tipo_prestamo_mechita
@@ -191,6 +205,8 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
             FROM limites WHERE tipo='proveedor'
             GROUP BY id_proveedor, proveedor, tipo_prestamo_mechita
         ) SELECT
+            (SELECT COALESCE(SUM(saldo_min),0) FROM vencidos) vencido_al_corte,
+            (SELECT COALESCE(SUM(saldo_max-saldo_min),0) FROM vencidos) vencido_incierto,
             COALESCE(SUM(total-pagado_max) FILTER (WHERE tipo='cliente'),0) cobros_pendientes,
             COALESCE(SUM(pagado_max-pagado_min) FILTER (WHERE tipo='cliente'),0) cobros_inciertos,
             COALESCE(SUM(total) FILTER (WHERE tipo='proveedor'),0) proveedores_total_cierre,

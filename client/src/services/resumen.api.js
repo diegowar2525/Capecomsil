@@ -1,4 +1,4 @@
-import { requestJson } from '../../../services/http.js';
+import { requestJson } from './http.js';
 export const resumenApi = {
     mensual: (mes, signal) => requestJson(`/api/informes/resumen-mensual?mes=${encodeURIComponent(mes)}`, { signal }),
     cuentas: (signal, desde, hasta) => requestJson('/api/informes/cuentas-por-cobrar?' +

@@ -13,6 +13,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
         const page = await browser.newPage({ viewport: { width: 1440, height: 1050 }, timezoneId: 'Asia/Tokyo' });
         page.setDefaultTimeout(10000);
+        await page.clock.setFixedTime(new Date('2026-12-14T12:00:00-05:00'));
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         let fail = false;
@@ -37,13 +38,22 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
                 cantidad_viajes: 45,
                 ingresos_viajes: 8500,
                 total_costos: 3000,
-                resultado: 5500,
-                cobros: 4000,
-                cobros_por_mes_servicio: [{ desde: '2025-12', hasta: '2025-12', importe: 4000 }],
+                resultado: url.searchParams.get('mes') === '2026-11' ? 5100 : 5500,
+                flujo_registrado: url.searchParams.get('mes') === '2026-11' ? 3000 : 2700,
+                vencido_al_corte: url.searchParams.get('mes') === '2026-11' ? 600 : 800,
+                cobros: 4500,
+                pagos_proveedores: 1700,
+                pagos_por_mes_anterior: [{ mes: '2025-11', importe: 1000 }],
+                gastos_pagados: 100,
+                desembolsos: 1800,
+                cobros_por_mes_servicio: [
+                    { desde: '2025-12', hasta: '2025-12', importe: 4000 },
+                    { desde: '2026-01', hasta: '2026-01', importe: 500 }
+                ],
                 cobros_pendientes: 4500,
                 proveedores_total_cierre: 2700,
                 proveedores_pagado_cierre: 1800,
-                proveedores_pendiente_cierre: 900,
+                proveedores_pendiente_cierre: url.searchParams.get('mes') === '2026-11' ? 950 : 900,
                 facturacion: Array.from({ length: url.searchParams.get('mes') === '2026-02' ? 45 : 11 }, (_, index) => ({
                     gasolinera: index === 5 ? '1PETRILLO, 2JIPIJAPA, 2PETRILLO, 3JIPIJAPA' : `Gasolinera ${index + 1}`,
                     numero_factura: 123 + index, viajes: 4, total_cobrable: 5500, total_cobrado: 4200, pendiente: 1300
@@ -92,6 +102,40 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         };
         await page.goto(base);
         await page.getByRole('heading', { name: 'Panel de inicio', exact: true }).waitFor();
+        const dashboard = page.locator('.dashboard-page');
+        await dashboard.locator('.dashboard-columnas a').first().waitFor();
+        for (const [titulo, importe] of [
+            ['Resultado operativo', '+$32.600,00'],
+            ['Flujo neto', '+$16.500,00'],
+            ['Costos y gastos', '$18.000,00'],
+            ['Saldo de clientes', '$0,00'],
+            ['Saldo vencido', '+$800,00'],
+            ['Por pagar', '+$900,00'],
+            ['Tendencia de flujo', '+$2.800,00']
+        ]) {
+            const kpi = dashboard.locator('.resumen-kpi').filter({ hasText: titulo });
+            assert.equal(await kpi.locator('strong').textContent(), importe);
+            assert.equal(await kpi.locator('.resumen-kpi-estado, .resumen-kpi-icono').count(), 0);
+        }
+        assert.equal(await dashboard.locator('.dashboard-columnas a').count(), 6);
+        const dona = dashboard.locator('.dashboard-dona');
+        await dona.waitFor();
+        assert.match(await dona.evaluate(element => getComputedStyle(element).backgroundImage), /^conic-gradient/);
+        const grafico = dashboard.locator('.dashboard-evolucion');
+        assert.equal(await grafico.locator('.dashboard-segmento').count(), 5);
+        assert.equal(await grafico.locator('.dashboard-referencia').count(), 1);
+        await grafico.locator('.dashboard-columnas a').nth(4).focus();
+        assert.match(await grafico.locator('.dashboard-tendencia-lectura').textContent(), /noviembre.*2026/);
+        const ingresos = grafico.getByRole('button', { name: 'Ingresos', exact: true });
+        await ingresos.click();
+        assert.equal(await ingresos.getAttribute('aria-pressed'), 'true');
+        assert.equal(await grafico.locator('.dashboard-referencia').count(), 0);
+        await dashboard.getByRole('heading', { name: 'Clientes con mayor saldo pendiente', exact: true }).waitFor();
+        await dashboard.getByLabel('Hasta el mes').fill('2026-11');
+        await dashboard.locator('.dashboard-columnas a').nth(4).waitFor();
+        assert.equal(await dashboard.locator('.dashboard-columnas a').count(), 5);
+        assert.equal(await dashboard.locator('.dashboard-marca-parcial').count(), 0);
+        assert.equal(await dashboard.locator('.resumen-kpi').filter({ hasText: 'Costos y gastos' }).locator('strong').textContent(), '$15.000,00');
         for (const route of ['consulta-costos-operativos', 'consulta-combustible', 'produccion', 'remuneraciones-chofer']) {
             await page.goto(`${base}/#/${route}?mes=2026-10`);
             await screen.locator('.resumen-kpi').first().waitFor();

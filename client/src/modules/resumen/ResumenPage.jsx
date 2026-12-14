@@ -9,7 +9,8 @@ import { ConsolidadoContenido } from './components/ConsolidadoContenido.jsx';
 import { CuentasContenido } from './components/CuentasContenido.jsx';
 import { estadosCobro, filtrarCuentas } from './domain/resumen.js';
 import { mesActual, mostrarPeriodoMensual } from '../../domain/fechas.js';
-import { useResumen } from './hooks/useResumen.js';
+import { useResumen } from '../../hooks/useResumen.js';
+import { FiltrosRangoMes } from '../../components/FormField/FiltrosRangoMes.jsx';
 import { SelectField } from '../../components/FormField/SelectField.jsx';
 
 function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente, estado, onEstado, consolidado, mesDetalle, onVerMes }) {
@@ -29,18 +30,7 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
         : <CuentasContenido data={data} print={print} periodo={print ? undefined : periodo} />;
     return <div>
         <div className="resumen-toolbar resumen-filtros">
-            <div className="resumen-filtros-rango" role="group" aria-label="Rango de meses">
-                <label className="resumen-mes">
-                    Desde el mes
-                    <input type="month" min="1900-01" max="2199-12" value={desde}
-                        onChange={event => onDesde(event.target.value)} />
-                </label>
-                <label className="resumen-mes">
-                    Hasta el mes
-                    <input type="month" min="1900-01" max="2199-12" value={hasta}
-                        onChange={event => onHasta(event.target.value)} />
-                </label>
-            </div>
+            <FiltrosRangoMes desde={desde} hasta={hasta} onDesde={onDesde} onHasta={onHasta} />
             {!monthly && <div className="resumen-filtros-cobro" role="group" aria-label="Filtros de cobro">
                 <div className="resumen-mes">
                     <label htmlFor={`${id}-cliente`}>Cliente</label>

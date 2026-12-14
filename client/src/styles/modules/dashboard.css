@@ -1,38 +1,234 @@
+.dashboard-page {
+    display: grid;
+    gap: 1.2rem;
+}
+
+.dashboard-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: .75rem 1rem;
+}
+.dashboard-cabecera .page-header { margin: 0; }
+.dashboard-cabecera .resumen-filtros-rango { margin-inline-start: auto; }
+
+.dashboard-trazado-scroll {
+    grid-column: 1 / -1;
+    overflow-x: auto;
+    padding-block: .25rem;
+}
+
+.dashboard-panel-encabezado {
+    padding-bottom: .75rem;
+    border-bottom: 1px solid var(--report-border);
+}
+
 .dashboard-graficos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
 
-.dashboard-graficos > section { padding: 1rem; }
-.dashboard-evolucion { grid-column: 1 / -1; }
-.dashboard-columnas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem; }
-.dashboard-columnas a { text-align: center; min-width: 0; }
-.dashboard-barras {
-    height: 9rem;
+.dashboard-panel {
+    min-width: 0;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    background: var(--bg-surface);
+    border: 1px solid var(--report-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.dashboard-panel h2 { margin: 0; font-size: 1.12rem; }
+.dashboard-panel p { margin: .35rem 0 0; color: var(--report-text-secondary); font-size: .9rem; }
+
+.dashboard-evolucion {
+    --trazo: var(--accent-primary);
+    --referencia: var(--status-info-text);
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1rem;
+}
+
+.dashboard-tendencia-controles {
     display: flex;
-    justify-content: center;
+    flex-wrap: wrap;
     gap: .2rem;
-    background: linear-gradient(to bottom, transparent var(--base), var(--report-border) var(--base), transparent calc(var(--base) + 1px));
+    padding: .25rem;
+    border-radius: var(--radius-md);
+    background: var(--report-neutral-bg);
+}
+
+.dashboard-tendencia-controles button {
+    padding: .45rem .7rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--report-text-secondary);
+    font: inherit;
+    font-size: .85rem;
+    cursor: pointer;
+}
+
+.dashboard-tendencia-controles button:hover,
+.dashboard-tendencia-controles button[aria-pressed="true"] {
+    background: var(--bg-surface);
+    color: var(--accent-hover);
+    border-color: var(--report-border);
+}
+
+.dashboard-tendencia-lectura {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    color: var(--report-text-secondary);
+    font-size: .9rem;
+}
+
+.dashboard-tendencia-lectura strong {
+    display: block;
+    color: var(--trazo);
+    font-size: clamp(1.45rem, 2.5vw, 2rem);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.dashboard-trazado {
+    grid-column: 1 / -1;
+    position: relative;
+    height: clamp(10rem, 21vw, 17rem);
+    margin: .55rem .2rem 1.5rem 3.1rem;
+}
+
+.dashboard-eje, .dashboard-referencia {
+    position: absolute;
+    inset-inline: 0;
+    border-top: 1px solid var(--report-border);
+    pointer-events: none;
+}
+
+.dashboard-eje[data-cero="true"] { border-color: var(--report-neutral-border); }
+.dashboard-eje span {
+    position: absolute;
+    right: calc(100% + .55rem);
+    transform: translateY(-50%);
+    color: var(--report-text-secondary);
+    font-size: .75rem;
+    white-space: nowrap;
+}
+.dashboard-referencia { border-top: 2px dashed var(--referencia); }
+
+.dashboard-columnas {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--meses), minmax(0, 1fr));
+}
+
+.dashboard-columnas a { position: relative; text-align: center; color: var(--report-text-secondary); }
+.dashboard-columnas a[data-activo="true"] { background: color-mix(in srgb, var(--accent-primary) 7%, transparent); }
+.dashboard-segmento {
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 100%;
+    z-index: 1;
+    background: var(--trazo);
+    clip-path: polygon(0 calc(var(--desde) - 1.5px), 100% calc(var(--hasta) - 1.5px),
+        100% calc(var(--hasta) + 1.5px), 0 calc(var(--desde) + 1.5px));
+    pointer-events: none;
+}
+.dashboard-segmento[data-parcial="true"] {
+    background: repeating-linear-gradient(90deg, var(--trazo) 0 5px, transparent 5px 9px);
+}
+
+.dashboard-punto {
+    position: absolute;
+    left: 50%;
+    z-index: 2;
+    width: .68rem;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--trazo);
+    border-radius: 50%;
+    background: var(--trazo);
+}
+.dashboard-columnas a[data-parcial="true"] .dashboard-punto { background: var(--bg-surface); }
+.dashboard-mes { position: absolute; inset: calc(100% + .5rem) 0 auto; font-size: .8rem; }
+
+.dashboard-leyenda, .dashboard-saldos { list-style: none; padding: 0; margin: .85rem 0 0; }
+.dashboard-leyenda { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.dashboard-leyenda li { display: flex; align-items: center; gap: .5rem; }
+.dashboard-leyenda i { flex: none; width: .65rem; height: .65rem; border-radius: 50%; }
+.dashboard-tendencia-leyenda {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--report-text-secondary);
+    font-size: .8rem;
+}
+.dashboard-tendencia-leyenda i { background: var(--trazo); }
+.dashboard-tendencia-leyenda .dashboard-marca-parcial { background: transparent; border: 2px solid var(--trazo); }
+.dashboard-tendencia-leyenda .dashboard-marca-referencia {
+    width: 1rem;
+    height: 0;
+    border-radius: 0;
+    border-top: 2px dashed var(--referencia);
+}
+
+.dashboard-saldos li + li { border-top: 1px solid var(--report-border); }
+.dashboard-saldos a {
+    display: block;
+    padding: .5rem .65rem;
+    border-radius: var(--radius-sm);
+    color: inherit;
+    text-decoration: none;
+}
+.dashboard-saldos a:hover, .dashboard-saldos a:focus-visible { background: var(--report-neutral-bg); }
+.dashboard-saldos a > span { display: flex; justify-content: space-between; gap: .6rem; }
+.dashboard-saldos small { color: var(--report-text-secondary); }
+.dashboard-saldo-pista { margin-top: .4rem; background: var(--report-neutral-bg); border-radius: 1rem; overflow: hidden; }
+.dashboard-saldo-pista div { height: .4rem; background: var(--report-travel-text); border-radius: inherit; }
+.dashboard-saldo-pista div div { background: var(--report-danger-text); }
+
+.dashboard-composicion { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: .85rem; }
+.dashboard-composicion .dashboard-leyenda { flex: 1 1 12rem; flex-direction: column; margin: 0; font-size: .88rem; }
+.dashboard-dona { width: 8.5rem; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; }
+.dashboard-dona strong {
+    display: grid;
+    place-items: center;
+    width: 76%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    font-size: .9rem;
+}
+
+.dashboard-indicadores .resumen-kpis { margin: 0; }
+.dashboard-indicadores .resumen-kpi { padding: .8rem 1rem; }
+.dashboard-composicion .dashboard-leyenda li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(3.3rem, auto);
+    padding-block: .45rem;
     border-bottom: 1px solid var(--report-border);
 }
-.dashboard-barra { width: min(22%, 1.5rem); position: relative; }
-.dashboard-barra > span { position: absolute; inset-inline: 0; border-radius: .2rem; }
-.dashboard-leyenda, .dashboard-saldos { list-style: none; padding: 0; margin-block: .75rem 0; }
-.dashboard-leyenda { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
-.dashboard-leyenda li { display: flex; align-items: center; gap: .4rem; }
-.dashboard-leyenda i { display: inline-block; flex: none; width: .7rem; height: .7rem; border-radius: 50%; }
-.dashboard-saldos li + li { margin-top: .7rem; }
-.dashboard-saldos a > span { display: flex; justify-content: space-between; gap: .5rem; }
-.dashboard-saldo-pista { background: var(--bg-primary); }
-.dashboard-saldo-pista div { height: .6rem; background: #6532c9; }
-.dashboard-saldo-pista div div { background: #a24c23; }
-.dashboard-composicion { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.dashboard-composicion .dashboard-leyenda { flex-direction: column; }
-.dashboard-dona { width: 8rem; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; }
-.dashboard-dona::after { content: ''; width: 54%; aspect-ratio: 1; border-radius: 50%; background: var(--bg-surface); }
+.dashboard-composicion small { color: var(--report-text-secondary); text-align: right; }
+.dashboard-indicadores .resumen-kpi strong { font-size: clamp(1.15rem, 1.6vw, 1.6rem); }
+
+@media (max-width: 950px) {
+    .dashboard-evolucion { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-tendencia-controles { justify-self: start; }
+}
 
 @media (max-width: 760px) {
     .dashboard-graficos { grid-template-columns: minmax(0, 1fr); }
-    .dashboard-columnas { font-size: .75rem; }
+    .dashboard-tendencia-controles button { padding-inline: .45rem; }
+    .dashboard-trazado { margin-left: 2.4rem; }
+}
+
+@media (min-width: 1650px) {
+    .dashboard-indicadores .resumen-kpis { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
