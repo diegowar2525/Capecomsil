@@ -1,4 +1,4 @@
-const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
+import { dinero } from '../../domain/dinero.js';
 export const columns = [
     {
         "key": "numero_factura",
@@ -15,21 +15,21 @@ export const columns = [
         "label": "Total a cobrar",
         table: true,
         numeric: true,
-        render: row => row.valor_neto == null ? '—' : moneda.format(Number(row.valor_neto))
+        render: row => row.valor_neto == null ? '—' : dinero(Number(row.valor_neto))
     },
     {
         "key": "total_cobrado",
         "label": "Cobrado",
         table: true,
         numeric: true,
-        render: row => row.total_cobrado == null ? '—' : moneda.format(Number(row.total_cobrado))
+        render: row => row.total_cobrado == null ? '—' : dinero(Number(row.total_cobrado))
     },
     {
         "key": "saldo",
         "label": "Pendiente",
         table: true,
         numeric: true,
-        render: row => row.saldo == null ? '—' : moneda.format(Number(row.saldo))
+        render: row => row.saldo == null ? '—' : dinero(Number(row.saldo))
     },
     {
         "key": "estado_cobro",

@@ -1,6 +1,8 @@
+import { AccionCatalogoPie } from './AccionCatalogoPie.jsx';
+import { AccionCatalogoFormulario } from './AccionCatalogoFormulario.jsx';
+import { BotonAccionRegistro } from '../RowActions/BotonAccionRegistro.jsx';
 import { NotasDetalle } from '../NotasDetalle/NotasDetalle.jsx';
 import { Trash2 } from 'lucide-react';
-import { ConfirmacionEliminar } from './ConfirmacionEliminar.jsx';
 import { actionIcons } from '../RowActions/actionIcons.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { accionesDeFila, accionDisponible } from '../../domain/acciones.js';
@@ -9,13 +11,9 @@ import { AccionesRelacionadas } from './AccionesRelacionadas.jsx';
 import { FotoSelector } from '../FotoSelector/FotoSelector.jsx';
 import { guardarConFoto } from '../../services/guardar-con-foto.js';
 import { Modal } from '../Modal/Modal.jsx';
-import { DataTable } from '../DataTable/DataTable.jsx';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
 import { useForm } from '../../hooks/useForm.js';
 import { valoresIniciales, prepararCampos } from '../../domain/catalogo.js';
-import { CatalogoForm } from './CatalogoForm.jsx';
-import { CatalogoDetalle } from './CatalogoDetalle.jsx';
-import { CatalogoPanel } from './CatalogoPanel.jsx';
 
 export function AccionCatalogo({
     definition,
@@ -132,59 +130,21 @@ export function AccionCatalogo({
         : [];
     const headerActions = detailActions.length > 0 ? (
         <div className="catalogo-detalle__acciones" role="group" aria-label="Acciones del registro">
-            {detailActions.map(item => {
-                const Icon = actionIcons[item.icon];
-                return (
-                    <button
-                        key={item.id}
-                        type="button"
-                        className={`record-action-btn record-action-${item.id}`}
-                        disabled={busy || item.disabled}
-                        onClick={() => onAction(item, id, registro)}
-                        title={item.label}
-                        aria-label={item.label}
-                    >
-                        {Icon ? <Icon size={20} strokeWidth={1.8} aria-hidden="true" /> : item.label}
-                    </button>
-                );
-            })}
+            {detailActions.map(item => (
+                <BotonAccionRegistro
+                    key={item.id}
+                    action={item}
+                    iconSize={20}
+                    disabled={busy}
+                    onClick={() => onAction(item, id, registro)}
+                />
+            ))}
         </div>
     ) : null;
-    const footer = (
-        <>
-            {!embedded && (
-                <button
-                    type="button"
-                    className="btn btn-outline"
-                    disabled={busy}
-                    onClick={close}
-                >
-                    {action.id === 'delete' ? 'Cancelar' : 'Cerrar'}
-                </button>
-            )}
-            {!nestedFormOpen && (!action.readOnly || action.query) && (
-                <button
-                    type="submit"
-                    form={formId}
-                    className={action.id === 'delete' ? 'btn btn-danger' : 'btn btn-primary'}
-                    disabled={busy || !disponible}
-                >
-                    {action.id === 'delete' && <DeleteIcon size={18} aria-hidden="true" />}
-                    {form.saving
-                        ? 'Procesando…'
-                        : action.query
-                          ? 'Consultar'
-                          : action.id === 'delete'
-                            ? action.label
-                            : action.id === 'annul'
-                              ? 'Anular registro'
-                              : !editable
-                                ? action.label
-                                : 'Guardar cambios'}
-                </button>
-            )}
-        </>
-    );
+    const footer = <AccionCatalogoPie
+        {...{ action, embedded, busy, close, nestedFormOpen, formId, disponible, DeleteIcon, editable }}
+        saving={form.saving}
+    />;
     const content = (
         <>
             {form.error && <p role="alert">{form.error}</p>}
@@ -224,73 +184,10 @@ export function AccionCatalogo({
                     action={action}
                 />
             ) : (
-                <form
-                    id={formId}
-                    onSubmit={form.submit}
-                    aria-busy={form.saving}
-                >
-                    <CatalogoPanel enabled={editable || action.panel || (action.id !== 'delete' && !definition.renderActionForm)} title={editable ? 'Datos del registro' : action.label}>
-                        {action.id !== 'delete' && action.message && <NotasDetalle texto={action.message} />}
-                        {!definition.renderForm && fotoSelector}
-                        {action.id === 'delete' ? (
-                            <ConfirmacionEliminar registro={registro} id={id} Icon={DeleteIcon} label={action.confirmLabel} message={action.confirmLabel ? action.message : undefined} />
-                        ) : !editable && definition.renderActionForm ? (
-                            definition.renderActionForm({
-                                form,
-                                registro,
-                                catalogos,
-                                action,
-                                saving: busy,
-                                fields
-                            })
-                        ) : definition.renderForm && editable ? (
-                            definition.renderForm({
-                                form,
-                                registro,
-                                catalogos,
-                                action,
-                                saving: busy,
-                                fotoSelector,
-                                onBusy: setChildBusy
-                            })
-                        ) : (
-                            <CatalogoForm
-                                fields={
-                                    editable && definition.foto
-                                        ? displayFields.filter(
-                                              (field) =>
-                                                  field.name !== 'imagen_url'
-                                          )
-                                        : displayFields
-                                }
-                                values={form.values}
-                                change={form.change}
-                                saving={busy}
-                                catalogos={catalogos}
-                            />
-                        )}
-                        {embedded && <div className="form-actions">{footer}</div>}
-                        {action.query && resultado && (
-                            <>
-                                <CatalogoDetalle
-                                    columns={action.columns ?? []}
-                                    fields={[]}
-                                    registro={resultado}
-                                />
-                                {action.tables?.map((table) => (
-                                    <section key={table.name} className="catalogo-detalle-tabla">
-                                        <h3>{table.label}</h3>
-                                        <DataTable
-                                            columns={table.columns}
-                                            data={resultado[table.name] ?? []}
-                                            rowKey={table.rowKey}
-                                        />
-                                    </section>
-                                ))}
-                            </>
-                        )}
-                    </CatalogoPanel>
-                </form>
+                <AccionCatalogoFormulario {...{
+                    action, definition, editable, embedded, form, formId, fields, displayFields,
+                    registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado
+                }} />
             )}
             <AccionesRelacionadas
                 {...{

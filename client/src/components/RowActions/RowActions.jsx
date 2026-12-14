@@ -1,3 +1,4 @@
+import { BotonAccionRegistro } from './BotonAccionRegistro.jsx';
 
 import { useState, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -99,25 +100,9 @@ export function RowActions({ actions, onAction }) {
     return (
         <div className="record-actions">
             <div className="record-actions-desktop">
-                {availableActions.map((action) => {
-                    const Icon = actionIcons[action.icon];
-
-                    return (
-                        <button
-                            key={action.id}
-                            type="button"
-                            className={`record-action-btn record-action-${action.id}`}
-                            disabled={action.disabled}
-                            onClick={() => selectAction(action)}
-                            title={action.label}
-                            aria-label={action.label}
-                        >
-                            {Icon
-                                ? <Icon size={18} strokeWidth={1.8} />
-                                : action.label}
-                        </button>
-                    );
-                })}
+                {availableActions.map(action => (
+                    <BotonAccionRegistro key={action.id} action={action} onClick={() => selectAction(action)} />
+                ))}
             </div>
 
             <button

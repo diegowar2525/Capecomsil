@@ -1,6 +1,6 @@
+import { SeleccionCostosToolbar } from './components/SeleccionCostosToolbar.jsx';
 import { CostosFiltros } from './components/CostosFiltros.jsx';
 import { useCostosOperativos } from './hooks/useCostosOperativos.js';
-import { dinero } from '../resumen/domain/resumen.js';
 import {
     hoy,
     seleccionCostos,
@@ -104,76 +104,16 @@ export function CostosViajePage() {
                     {data.pendientes_anteriores} pendientes anteriores · Revisar
                 </button>
             )}
-            {puedeResolver && (
-                <div className={`resumen-toolbar${modoSeleccion ? ' costos-seleccion' : ''}`}>
-                    {!modoSeleccion ? (
-                        <button
-                            type="button"
-                            className="btn btn-outline"
-                            disabled={loading || !!error || !disponibles.length}
-                            onClick={() => {
-                                setSeleccion([]);
-                                state.setPage(1);
-                                setSeleccionando(true);
-                            }}
-                        >
-                            Seleccionar costos
-                        </button>
-                    ) : (
-                        <>
-                            <span
-                                role="status"
-                                className="costos-seleccion__resumen"
-                            >
-                                {seleccionados.length} de {MAX_COSTOS} seleccionados
-                                {' · '}
-                                Total estimado: {dinero(totalEstimado)}
-                            </span>
-
-                            <button
-                                type="button"
-                                className="btn btn-outline"
-                                disabled={
-                                    loading ||
-                                    !!error ||
-                                    !pendientesPagina.length ||
-                                    seleccionados.length >= MAX_COSTOS ||
-                                    clavesPagina.every(k => seleccion.includes(k))
-                                }
-                                onClick={() => seleccionarGrupo(true)}
-                            >
-                                Seleccionar página (hasta 10)
-                            </button>
-
-                            <button
-                                type="button"
-                                className="btn btn-outline"
-                                disabled={loading || !!error || !haySeleccionPagina}
-                                onClick={() => seleccionarGrupo(false)}
-                            >
-                                Deseleccionar página
-                            </button>
-
-                            <button
-                                type="button"
-                                className="btn btn-primary"
-                                disabled={!seleccionados.length || loading || !!error}
-                                onClick={() => abrirResolver(seleccionados)}
-                            >
-                                Resolver seleccionados ({seleccionados.length})
-                            </button>
-
-                            <button
-                                type="button"
-                                className="btn btn-outline"
-                                onClick={cancelarSeleccion}
-                            >
-                                Cancelar
-                            </button>
-                        </>
-                    )}
-                </div>
-            )}
+            {puedeResolver && <SeleccionCostosToolbar
+                {...{ modoSeleccion, loading, error, disponibles, seleccionados, totalEstimado,
+                    MAX_COSTOS, pendientesPagina, clavesPagina, seleccion, haySeleccionPagina,
+                    seleccionarGrupo, abrirResolver, cancelarSeleccion }}
+                onIniciar={() => {
+                    setSeleccion([]);
+                    state.setPage(1);
+                    setSeleccionando(true);
+                }}
+            />}
             <Listado
                 columns={[
                     ...(modoSeleccion

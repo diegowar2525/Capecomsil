@@ -1,5 +1,5 @@
 import { prepararCampos } from '../../../domain/catalogo.js';
-import { dinero } from '../../resumen/domain/resumen.js';
+import { dinero } from '../../../domain/dinero.js';
 export const estadosCosto = {
     PENDIENTE_RESOLVER: 'Pendiente de resolver',
     PENDIENTE_ESTIMACION: 'Pendiente de estimación',

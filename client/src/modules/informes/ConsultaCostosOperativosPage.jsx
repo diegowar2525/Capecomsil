@@ -1,10 +1,11 @@
+import { camposPeriodo } from '../../domain/campos-periodo.js';
 import { ClipboardList, Calculator, Receipt, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
 import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
-import { dinero } from '../resumen/domain/resumen.js';
+import { dinero } from '../../domain/dinero.js';
 import { diferenciaCostoVisual } from './domain/diferencia-costo-visual.js';
 import { consolidarCostos, conceptosCosto, desglosarConcepto } from './domain/costos-consolidados.js';
 import { cargarOpciones, consultaUrl } from '../../services/consultas.api.js';
@@ -14,8 +15,7 @@ import { useMemo } from 'react';
 const title = 'Consulta de costos operativos';
 const subtitle = 'Costos consolidados por concepto, vehículo y chofer durante el período seleccionado.';
 const fields = [
-    { name: 'fecha_desde', label: 'Desde', type: 'date', required: true },
-    { name: 'fecha_hasta', label: 'Hasta', type: 'date', required: true },
+    ...camposPeriodo,
     { name: 'id_vehiculo', label: 'Vehículo (opcional)', type: 'select', source: 'id_vehiculo' },
     { name: 'id_chofer', label: 'Chofer (opcional)', type: 'select', source: 'id_chofer' },
     { name: 'concepto', label: 'Concepto (opcional)', type: 'select',

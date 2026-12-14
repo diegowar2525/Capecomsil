@@ -1,3 +1,4 @@
+import { CatalogoRegistroUnico } from './CatalogoRegistroUnico.jsx';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '../PageHeader/PageHeader.jsx';
 import { Listado } from '../Listado/Listado.jsx';
@@ -143,36 +144,12 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
             </div>
             {message && <p role="status">{message}</p>}
             {single ? (
-                <>
-                    {loading && <p role="status">Cargando…</p>}
-                    {error && (
-                        <div>
-                            <p role="alert">{error}</p>
-                            <button type="button" className="btn btn-outline" onClick={recargar}>
-                                Volver a consultar
-                            </button>
-                        </div>
-                    )}
-                    {registro && Card && (
-                        <Card
-                            registro={registro}
-                            onEdit={
-                                definition.editInCard &&
-                                    canEdit &&
-                                    allowed(
-                                        { id: 'edit', permission: definition.createPermission },
-                                        registro
-                                    )
-                                    ? () =>
-                                        open(
-                                            { id: 'edit', label: page.actionLabel },
-                                            registro[rowKey]
-                                        )
-                                    : undefined
-                            }
-                        />
-                    )}
-                </>
+                <CatalogoRegistroUnico {...{ loading, error, recargar, registro, Card }}
+                    onEdit={definition.editInCard && canEdit
+                        && allowed({ id: 'edit', permission: definition.createPermission }, registro)
+                        ? () => open({ id: 'edit', label: page.actionLabel }, registro[rowKey])
+                        : undefined}
+                />
             ) : definition.showList === false ? null : (
                 <>
                     <Listado

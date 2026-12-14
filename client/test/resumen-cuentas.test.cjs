@@ -3,7 +3,9 @@ const assert = require('node:assert/strict');
     const { createServer } = await import('vite');
     const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
     try {
-        const { CuentasContenido, PeriodoContenido, ConsolidadoContenido } = await server.ssrLoadModule('/src/modules/resumen/components/ResumenContenido.jsx');
+        const { CuentasContenido } = await server.ssrLoadModule('/src/modules/resumen/components/CuentasContenido.jsx');
+        const { PeriodoContenido } = await server.ssrLoadModule('/src/modules/resumen/components/PeriodoContenido.jsx');
+        const { ConsolidadoContenido } = await server.ssrLoadModule('/src/modules/resumen/components/ConsolidadoContenido.jsx');
         const React = require('react');
         const { renderToStaticMarkup } = require('react-dom/server');
         const data = { total_pendiente:90,total_vencido:90,cantidad_facturas:1,cantidad_clientes:1,

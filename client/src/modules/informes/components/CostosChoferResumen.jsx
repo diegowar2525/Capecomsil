@@ -1,6 +1,6 @@
 import { Calculator, ClipboardList, Receipt, CircleAlert, Wallet } from 'lucide-react';
 import { Kpis } from '../../../components/Kpis/Kpis.jsx';
-import { dinero } from '../../resumen/domain/resumen.js';
+import { dinero } from '../../../domain/dinero.js';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
 import { mostrarPeriodoMensual } from '../../../domain/fechas.js';

@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
+import { dinero } from './dinero.js';
 
 // Sign describes the economic direction, without modifying the stored amount.
 export function importeVisual(value, tipo = 'resultado') {
@@ -9,7 +9,7 @@ export function importeVisual(value, tipo = 'resultado') {
     const desfavorablePositivo = tipo === 'pendiente' || tipo === 'exceso';
     const tono = importe === 0 ? 'neutro' : (desfavorablePositivo ? importe < 0 : importe > 0) ? 'verde' : 'rojo';
     const signo = importe > 0 ? '+' : importe < 0 ? '−' : '';
-    return createElement('span', { className: `importe-visual importe-visual--${tono}` }, signo + moneda.format(Math.abs(importe)));
+    return createElement('span', { className: `importe-visual importe-visual--${tono}` }, signo + dinero(Math.abs(importe)));
 }
 export const ingresoVisual = value => importeVisual(value, 'entrada');
 export const salidaVisual = value => importeVisual(value, 'salida');

@@ -1,6 +1,5 @@
 import { mostrarFecha } from '../../../domain/fechas.js';
 import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
-export const dinero = value => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(value ?? 0));
 export const fecha = value => mostrarFecha(value, 'Sin vencimiento');
 export const nombreMes = mes => new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T12:00:00Z`));
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];

@@ -1,3 +1,4 @@
+import { dinero } from '../../domain/dinero.js';
 import { columnasVigencia, configurarVigencias } from '../../domain/vigencias.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
@@ -7,8 +8,7 @@ import { filtrarOrdenarCatalogo, opcionesFiltro } from '../../domain/catalogoFil
 import { requestJson } from '../../services/http.js';
 import { filters } from './configuraciones-peaje-trayecto.filters.js';
 
-const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
-const importe = row => moneda.format(Number(row.importe));
+const importe = row => dinero(Number(row.importe));
 const api = {
     listar: signal => requestJson('/api/configuraciones-peaje-trayecto/historial', { signal }),
     consultar: async (clave, signal) => (await api.listar(signal)).find(row => row.clave === clave),

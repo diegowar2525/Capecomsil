@@ -1,5 +1,5 @@
 import { createElement } from 'react';
-import { dinero } from '../resumen/domain/resumen.js';
+import { dinero } from '../../domain/dinero.js';
 import { estadosCosto } from './domain/costos-operativos.js';
 const diferencia = (value) => {
     if (value == null || !Number.isFinite(Number(value))) return '—';

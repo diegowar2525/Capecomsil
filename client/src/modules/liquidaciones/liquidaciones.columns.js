@@ -1,4 +1,4 @@
-const moneda = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' });
+import { dinero } from '../../domain/dinero.js';
 export const columns = [
     {
         "key": "id_liquidacion",
@@ -30,7 +30,7 @@ export const columns = [
         "label": "Total",
         table: true,
         numeric: true,
-        render: row => row.total_liquidacion == null ? '—' : moneda.format(Number(row.total_liquidacion))
+        render: row => row.total_liquidacion == null ? '—' : dinero(Number(row.total_liquidacion))
     },
     {
         "key": "estado",
