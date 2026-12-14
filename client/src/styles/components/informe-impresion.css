@@ -407,6 +407,20 @@
 .informe-impresion:has(.resumen-mes-impreso) .informe-pie { display: none; }
 
 @media print {
+    .informe-impresion .resumen-movimientos-paginados { break-inside: auto; }
+    .informe-impresion .resumen-movimientos-paginados .resumen-tablas-facturacion {
+        align-items: start;
+    }
+    .informe-impresion .resumen-movimientos-paginados .resumen-movimientos {
+        display: block;
+        overflow: visible;
+    }
+    .informe-impresion .resumen-movimientos-paginados .resumen-movimientos .informe-tabla {
+        height: auto;
+    }
+    .informe-impresion .resumen-movimientos-paginados .informe-tabla-espacio {
+        display: none;
+    }
     .informe-impresion .informe-tabla:has(tfoot) tbody tr:last-child {
         break-after: avoid;
     }

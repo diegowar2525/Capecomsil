@@ -9,7 +9,7 @@ export function usePaginacionImpresion(informe, data, print) {
             pagina.parentElement.classList.remove('resumen-mes-dividido', 'resumen-minitablas-en-continuacion');
             pagina.style.removeProperty('zoom');
             [...pagina.children].forEach(parte => {
-                parte.classList.remove('resumen-parte-densa');
+                parte.classList.remove('resumen-parte-densa', 'resumen-movimientos-paginados');
                 parte.style.removeProperty('zoom');
             });
         });
@@ -41,6 +41,7 @@ export function usePaginacionImpresion(informe, data, print) {
                     if (!cabe(partes[0], disponible)) {
                         pagina.parentElement.classList.add('resumen-minitablas-en-continuacion');
                     }
+                    if (!cabe(partes[1], alto)) partes[1].classList.add('resumen-movimientos-paginados');
                 }
             });
             articulo.classList.remove('informe-impresion-midiendo');

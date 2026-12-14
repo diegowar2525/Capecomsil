@@ -215,11 +215,15 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             assert.equal(await cobrosResumen.locator('.resumen-minitabla-importe').nth(fila).textContent(),
                 (await facturacionImpresa.locator('tfoot td').nth(columna).textContent()).replace(/^\+/, ''));
         }
-        const sueldosSinImportes = mesImpreso.locator('tr').filter({ hasText: 'Mechita · Sueldos' });
-        assert.match(await sueldosSinImportes.textContent(), /Sin importes registrados/);
-        assert.deepEqual(await sueldosSinImportes.locator('.importe').allTextContents(), ['—', '—', '—']);
-        const caja = mesImpreso.locator('tr').filter({ hasText: 'Dinero cobrado a clientes' });
+        assert.equal(await mesImpreso.locator('tr').filter({ hasText: 'Mechita · Sueldos' }).count(), 0);
+        const caja = mesImpreso.locator('tr').filter({ hasText: 'Total de cobros' });
         assert.match(await caja.textContent(), /4\.000,00/);
+        assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos tbody').textContent(), /enero 2026/);
+        const pagos = mesImpreso.locator('.resumen-movimientos table').last();
+        assert.doesNotMatch(await pagos.locator('tbody').textContent(), /Pagos a proveedores|1\.700,00/);
+        assert.match(await pagos.locator('tbody').textContent(), /noviembre 2025[\s\S]*1\.000,00/);
+        assert.match(await pagos.locator('tfoot').textContent(), /Total de salidas[\s\S]*1\.100,00/);
+        assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos').textContent(), /combustible histórico|Diferencia entre cobros y pagos/);
         const columnasImpresas = await mesImpreso.evaluate(mes => {
             const [facturacion, costos, proveedores, dinero] = Array.from(mes.querySelectorAll('.resumen-tablas-facturacion > section'), element => element.getBoundingClientRect());
             return {
@@ -235,7 +239,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.deepEqual(await grupos.locator('caption').allTextContents(), ['Operaciones', 'Cobros a clientes', 'Proveedores']);
         assert.equal(await grupos.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length), 3);
         assert.deepEqual(await grupos.locator('.resumen-signo').allTextContents(), ['+', '−', '=', '+', '−', '=', '+', '−', '=']);
-        assert.match(await mesImpreso.locator('.resumen-cobro-mes').textContent(), /diciembre de 2025/);
+        assert.match(await mesImpreso.locator('.resumen-movimientos tbody').first().textContent(), /diciembre 2025/);
         const paginas = bytes => (bytes.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
         const pdfMes = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: process.env.RESUMEN_PDF_PATH });
         assert.equal(paginas(pdfMes), 1 + await print.locator('.resumen-mes-dividido').count());
