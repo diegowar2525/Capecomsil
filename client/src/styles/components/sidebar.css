@@ -16,19 +16,29 @@
 }
 
 .sidebar-brand {
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 12px 12px 0 0;
+  padding: 9px 3px;
+  background-color: var(--bg-surface);
+  color: var(--bg-sidebar);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
 .sidebar-brand-title {
-  color: inherit;
-  text-decoration: none;
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 3px 0;
+}
+
+.sidebar-brand-title img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .sidebar-brand-title:focus-visible {
@@ -214,7 +224,7 @@
     border: none;
     border-radius: 8px;
     background: transparent;
-    color: var(--text-inverse);
+    color: inherit;
 
     font-size: 1.75rem;
     cursor: pointer;

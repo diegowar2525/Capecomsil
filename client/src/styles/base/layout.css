@@ -37,7 +37,8 @@
     }
 
     .mobile-header {
-        display: flex;
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr) 40px;
         align-items: center;
         gap: 16px;
         padding: 12px 20px;
@@ -59,9 +60,11 @@
         cursor: pointer;
     }
 
-    .mobile-header-title {
-        font-size: 1rem;
-        font-weight: 700;
+    .mobile-header-logo {
+        display: block;
+        justify-self: center;
+        width: min(100%, 220px);
+        height: auto;
     }
 
     .view-content {

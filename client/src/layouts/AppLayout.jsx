@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from 'react';
+import logo from '../assets/brand/capecomsil.png';
 import { Sidebar } from '../components/AppSidebar/AppSidebar.jsx';
 
 const MOBILE_BREAKPOINT = '(max-width: 1023px)';
@@ -173,9 +174,7 @@ export function AppLayout({ navigation, activePath, children }) {
                         ☰
                     </button>
 
-                    <span className="mobile-header-title">
-                        Capecomsil S.A
-                    </span>
+                    <img className="mobile-header-logo" src={logo} alt="Capecomsil S.A." />
                 </header>
 
                 <main className="view-content">

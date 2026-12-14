@@ -69,34 +69,15 @@
     margin-bottom: 28px;
 }
 
-.lock-logo-badge {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    background: linear-gradient(135deg, var(--bg-sidebar) 0%, var(--status-info-text) 100%);
-    color: var(--text-inverse);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 14px;
-    box-shadow: 0 8px 16px -4px var(--login-blue-glow);
-}
-
-.lock-logo-icon {
-    width: 32px;
-    height: 32px;
-}
-
 .lock-company-name {
-    font-size: 1.35rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    color: var(--bg-sidebar);
-    text-transform: uppercase;
+    width: min(100%, 315px);
+    margin: 0;
 }
 
-.lock-company-suffix {
-    color: var(--login-blue-primary);
+.lock-company-name img {
+    display: block;
+    width: 100%;
+    height: auto;
 }
 
 .lock-subtitle {

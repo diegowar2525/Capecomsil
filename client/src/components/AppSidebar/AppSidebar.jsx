@@ -1,3 +1,4 @@
+import logo from '../../assets/brand/capecomsil.png';
 import { ChevronDown } from 'lucide-react';
 import { SidebarIcon } from './SidebarIcon.jsx';
 import { SidebarPerfil } from '../../modules/perfil/components/SidebarPerfil.jsx';
@@ -65,9 +66,9 @@ export function Sidebar({
         >
             <div className="sidebar-brand">
                 <a className="sidebar-brand-title" href="#/dashboard" onClick={onClose}
-                    aria-label="Capecomsil S.A — Ir al resumen"
+                    aria-label="Capecomsil S.A. — Ir al Panel de inicio"
                     aria-current={resumenActivo ? 'page' : undefined}>
-                    Capecomsil S.A
+                    <img src={logo} alt="" />
                 </a>
 
                 <button
