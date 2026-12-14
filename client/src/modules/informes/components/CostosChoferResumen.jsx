@@ -3,8 +3,7 @@ import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { dinero } from '../../resumen/domain/resumen.js';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
-import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
-import { mostrarFecha } from '../../../domain/fechas.js';
+import { mostrarPeriodoMensual } from '../../../domain/fechas.js';
 import { diferenciaCostoVisual } from '../domain/diferencia-costo-visual.js';
 import { consolidarCostosChofer } from '../domain/costos-chofer-consolidados.js';
 
@@ -23,7 +22,7 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
     if (error) return <p role="alert">{error}</p>;
     const viaticos = tipo === 'viaticos';
     const title = viaticos ? 'Consulta de viáticos' : 'Remuneraciones de choferes';
-    const periodo = `Del ${mostrarFecha(params.fecha_desde)} al ${mostrarFecha(params.fecha_hasta)}`;
+    const periodo = mostrarPeriodoMensual(params.fecha_desde, params.fecha_hasta);
     const chofer = options?.id_chofer?.find(item => String(item.value) === String(params.id_chofer))?.label
         ?? data[0]?.nombre_chofer ?? data[0]?.nombre ?? 'No disponible';
     const criterios = params.id_chofer ? 'Chofer: ' + chofer : 'Todos los choferes';
@@ -39,24 +38,13 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
     const configuracion = {
         'Días registrados': { icon: ClipboardList, color: 'azul' },
         'Estimado': { icon: Calculator, color: 'violeta' },
-        'Real conocido': { icon: Receipt, color: 'naranja' },
+        'Real conocido': { icon: Receipt, color: 'rojo' },
         'Diferencia': { icon: Calculator, color: t.diferencia == null || t.diferencia === 0 ? 'violeta' : t.diferencia > 0 ? 'rojo' : 'verde' },
-        'Pendientes': { icon: CircleAlert, color: t.pendientes ? 'naranja' : 'verde' },
-        'Remuneración total': { icon: Receipt, color: 'naranja' },
+        'Pendientes': { icon: CircleAlert, color: t.pendientes ? 'rojo' : 'verde' },
+        'Remuneración total': { icon: Receipt, color: 'rojo' },
         'Distribuido en viajes': { icon: Wallet, color: 'azul' },
         'Sin distribuir en viajes': { icon: Calculator, color: 'violeta' }
     };
-    const notas = [
-        'Los días registrados se cuentan por chofer; el total no representa días calendario del período.',
-        '— indica importe desconocido; * indica subtotal parcial de importes conocidos.',
-        ...(viaticos ? [
-            'El desembolso se atribuye al día del viático, aunque se registre después.',
-            'La diferencia compara solo los registros con estimado y real. El asterisco indica que quedaron costos fuera de la comparación.'
-        ] : [
-            'La remuneración total incluye los importes distribuidos en viajes y los que aún no se han distribuido.',
-            'La remuneración calculada no representa un pago efectuado.'
-        ])
-    ];
     return (
         <InformeConsulta title={title} periodo={periodo} criterios={criterios} className={viaticos ? 'consulta-costos-chofer' : 'consulta-costos-chofer consulta-costos-cuatro'} printDisabled={printDisabled}>
             <Kpis items={items} configuracion={configuracion} />
@@ -64,7 +52,6 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
                 <h2>{viaticos ? 'Viáticos por chofer' : 'Remuneraciones por chofer'}</h2>
                 <TablaInforme columns={columnas[tipo]} {...resumen} />
             </section>
-            <NotasDetalle items={notas} />
             {avisos}
         </InformeConsulta>
     );

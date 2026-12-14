@@ -35,6 +35,7 @@ function resumir(rows) {
     }
     return {
         registros: rows.length,
+        pendientes: rows.filter(row => row.situacion === 'PENDIENTE_RESOLVER').length,
         estimado: importe(estimado),
         importe_real: importe(real),
         ...diferenciaCostos(rows, 'importe_real'),
@@ -89,15 +90,11 @@ export function consolidarCostos(rows) {
 export function desglosarConcepto(rows, concepto) {
     const diariosPorChofer = diarios.includes(concepto);
     const registros = rows.filter(row => row.concepto === concepto);
-    const calcular = items => ({
-        ...resumir(items),
-        pendientes: items.filter(row => row.situacion === 'PENDIENTE_RESOLVER').length
-    });
     const grupos = agrupar(registros, diariosPorChofer ? 'id_chofer' : 'id_vehiculo',
         diariosPorChofer ? 'chofer' : 'placa', diariosPorChofer ? 'Sin chofer asignado' : 'Sin vehículo asignado');
     return {
         porChofer: diariosPorChofer,
-        rows: grupos.map(g => ({ etiqueta: g.etiqueta, ...calcular(g.rows) })),
-        totals: calcular(registros)
+        rows: grupos.map(g => ({ etiqueta: g.etiqueta, ...resumir(g.rows) })),
+        totals: resumir(registros)
     };
 }

@@ -4,8 +4,7 @@ import { dinero } from '../resumen/domain/resumen.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
-import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
-import { mostrarFecha } from '../../domain/fechas.js';
+import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { excesoVisual } from '../../domain/importeVisual.js';
 import { consultaUrl } from '../../services/consultas.api.js';
 import { requestJson } from '../../services/http.js';
@@ -32,13 +31,13 @@ function Resumen({ params, options, data, loading, error }) {
     if (error) return <p role="alert">{error}</p>;
     const { medicion, costos } = consolidarCombustible(data.filter(r => r.origen === 'medicion'), data.filter(r => r.origen === 'costos'));
     const m = medicion.totals, c = costos.totals;
-    const periodo = `Del ${mostrarFecha(params.fecha_desde)} al ${mostrarFecha(params.fecha_hasta)}`;
+    const periodo = mostrarPeriodoMensual(params.fecha_desde, params.fecha_hasta);
     const criterios = params.id_vehiculo ? 'Vehículo: ' + (options?.id_vehiculo?.find(r => String(r.value) === String(params.id_vehiculo))?.label ?? params.id_vehiculo) : 'Todos los vehículos';
     return (
         <InformeConsulta title={title} periodo={periodo} criterios={criterios}>
             <Kpis configuracion={{
                 'Estimado de viajes': { icon: Calculator, color: 'violeta' },
-                'Combustible adquirido': { icon: Receipt, color: 'naranja' },
+                'Combustible adquirido': { icon: Receipt, color: 'rojo' },
                 'Sin estimación': { icon: CircleAlert, color: c.pendientes_estimacion ? 'naranja' : 'verde' },
                 'Galones medidos': { icon: Droplets, color: 'amarillo' },
                 'Consumo medido (gal/km)': { icon: Gauge, color: 'azul' }
@@ -51,20 +50,10 @@ function Resumen({ params, options, data, loading, error }) {
                 <h2>Combustible estimado vs. adquirido por vehículo</h2>
                 <TablaInforme columns={colsCosto} {...costos} />
             </section>
-            <NotasDetalle items={[
-                'Compras según fecha de adquisición y estimado según fecha del viaje, incluidos viajes anulados con costos conservados.',
-                'La diferencia puede incluir combustible remanente o comprado en otro período; no mide por sí sola exceso de consumo.',
-                '— indica importe desconocido; * indica subtotal parcial. No se calcula diferencia cuando faltan estimaciones.'
-            ]} />
             <section className="resumen-panel">
                 <h2>Consumo medido entre cargas de tanque lleno</h2>
                 <TablaInforme columns={colsMedicion} {...medicion} empty="No hay intervalos de tanque lleno para el período." />
             </section>
-            <NotasDetalle items={[
-                'Se incluyen intervalos cuyo cierre está en el período, incluso si comenzaron antes. Sin carga inicial o sin avance de odómetro no hay medición válida.',
-                'Las tasas son ponderadas por kilómetros, no promedios de tasas individuales.',
-                'Real comparable y referencia usan únicamente intervalos comparables con estimaciones de viajes suficientes y sin viajes en fechas límite ambiguas.'
-            ]} />
         </InformeConsulta>
     );
 }

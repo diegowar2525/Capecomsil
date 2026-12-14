@@ -10,7 +10,7 @@ import { RowActions } from '../RowActions/RowActions.jsx';
 import { accionDisponible, organizarAcciones, accionesDeFila } from '../../domain/acciones.js';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
 
-export function CatalogoConectado({ definition, controller }) {
+export function CatalogoConectado({ definition, controller, showHeader = true }) {
     const {
         page,
         columns = [],
@@ -104,7 +104,7 @@ export function CatalogoConectado({ definition, controller }) {
 
     return (
         <section>
-            <PageHeader
+            {showHeader && <PageHeader
                 {...page}
                 actionLabel={
                     !definition.editInCard &&
@@ -124,7 +124,7 @@ export function CatalogoConectado({ definition, controller }) {
                         single ? registro[rowKey] : undefined
                     )
                 }
-            />
+            />}
             {controller.toolbar}
             {controller.renderSummary?.(filterState.visible)}
             <div className="record-actions">

@@ -16,7 +16,7 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
     try {
         const { routes } = await server.ssrLoadModule('/src/app/routes.jsx');
         assert.equal(new Set(routes.map((route) => route.path)).size, routes.length);
-        assert.ok(!routes.some((route) => /usuarios|auth|roles|permisos|cuenta/.test(route.path)));
+        assert.ok(!routes.some((route) => /(?:^|\/)(?:usuarios|auth|roles|permisos|cuenta)(?:\/|$)/.test(route.path)));
         for (const route of routes) {
             const html = renderToStaticMarkup(createElement(route.Component));
             assert.match(html, /<h1/, route.path);

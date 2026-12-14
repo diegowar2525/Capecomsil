@@ -23,7 +23,7 @@ export function filtrarOrdenarCatalogo(data, { columns, rowKey, filters = [], se
         if (query && !columns.some(({ key }) => normalizar(row[key]).includes(query))) return false;
         return filters.every((filter) => {
             const selected = values[filter.name];
-            if (selected === '' || selected === undefined) return true;
+            if (selected === '' || selected == null) return true;
             if (filter.matches) return filter.matches(row, selected);
             const actual = row[filter.field ?? filter.name];
             if (filter.operator === 'presence') return String(actual !== null && actual !== undefined && String(actual).trim() !== '') === String(selected);

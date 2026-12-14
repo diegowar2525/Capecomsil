@@ -46,12 +46,15 @@ test('Catálogos: campos explícitos conservan ceros, booleanos y opcionales vac
         const values = valoresIniciales(fields);
         for (const field of fields) {
             if (field.type === 'checkbox') values[field.name] = false;
-            else values[field.name] = field.required ? ' prueba ' : '';
+            else if (field.type !== 'rows') values[field.name] = field.required ? ' prueba ' : '';
         }
         const result = prepare({ ...values, id_ajeno: 99 });
         assert.equal(result.estado, false);
         assert.equal(result.id_ajeno, undefined);
-        for (const field of fields.filter((field) => !field.required && field.type !== 'checkbox' && field.name !== 'id_provincia')) assert.equal(result[field.name], null);
+        for (const field of fields.filter((field) => !field.required && field.type !== 'checkbox' && field.name !== 'id_provincia')) {
+            if (field.type === 'rows') assert.deepEqual(result[field.name], []);
+            else assert.equal(result[field.name], null);
+        }
         assert.equal(result.id_provincia, undefined);
         assert.throws(() => prepare({ ...values, nombre: ' ' }), /obligatorio/);
     }

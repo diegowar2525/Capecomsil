@@ -27,6 +27,12 @@
     font-variant-numeric: tabular-nums;
 }
 
+.resumen-kpi strong > .importe-visual {
+    font-size: inherit;
+    font-weight: inherit;
+    color: inherit;
+}
+
 @media (max-width: 1100px) {
     .resumen-kpis {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -36,27 +42,6 @@
 @media (max-width: 540px) {
     .resumen-kpi {
         padding: .85rem;
-    }
-}
-
-@media print {
-    .resumen-periodo-print .resumen-kpis {
-        grid-template-columns: repeat(4, 1fr);
-        gap: 1.5mm;
-        margin: 2mm 0;
-    }
-
-    .resumen-periodo-print .resumen-kpi {
-        padding: 2mm;
-    }
-
-    .resumen-periodo-print .resumen-kpi strong {
-        font-size: 10pt;
-        margin-top: 1mm;
-    }
-
-    .resumen-periodo-print .resumen-kpi span {
-        font-size: 8pt;
     }
 }
 

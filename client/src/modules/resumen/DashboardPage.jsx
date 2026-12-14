@@ -1,6 +1,7 @@
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
 import { enlaceMes } from '../../domain/atajosResumen.js';
-import { dinero, mesActual, nombreMes } from './domain/resumen.js';
+import { dinero, nombreMes } from './domain/resumen.js';
+import { mesActual } from '../../domain/fechas.js';
 import { useResumen } from './hooks/useResumen.js';
 import './dashboard.css';
 

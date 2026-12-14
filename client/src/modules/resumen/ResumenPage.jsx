@@ -4,12 +4,13 @@ import { useId, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
 import { InformeImpresion } from '../../components/InformeImpresion/InformeImpresion.jsx';
-import { PeriodoContenido, CuentasContenido } from './components/ResumenContenido.jsx';
-import { estadosCobro, filtrarCuentas, mesActual, nombreMes } from './domain/resumen.js';
+import { PeriodoContenido, ConsolidadoContenido, CuentasContenido } from './components/ResumenContenido.jsx';
+import { estadosCobro, filtrarCuentas } from './domain/resumen.js';
+import { mesActual, mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { useResumen } from './hooks/useResumen.js';
 import { SelectField } from '../../components/FormField/SelectField.jsx';
 
-function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente, estado, onEstado }) {
+function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente, estado, onEstado, consolidado, mesDetalle, onVerMes }) {
     const { data: resumen, error, loading, refresh } = useResumen(view, desde, hasta);
     const id = useId();
     const monthly = view === 'mensual';
@@ -17,9 +18,13 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
     const opciones = new Map((resumen?.clientes ?? []).map(row => [String(row.id_empresa), row.empresa]));
     if (cliente.id && !opciones.has(cliente.id)) opciones.set(cliente.id, cliente.nombre);
     const clientes = [...opciones].sort((a, b) => a[1].localeCompare(b[1], 'es'));
-    const title = monthly ? 'Resumen por período' : 'Cuentas por cobrar';
-    const periodo = [...new Set([desde, hasta].filter(Boolean))].map(nombreMes).join(' — ');
+    const title = monthly ? (consolidado ? 'Consolidado' : 'Resumen por período') : 'Cuentas por cobrar';
+    const periodo = mostrarPeriodoMensual(desde, hasta);
     const subtitle = monthly ? periodo : `Facturas emitidas: ${periodo} · ${cliente.nombre || 'Todos los clientes'} · ${estadosCobro[estado]}`;
+    const contenido = print => monthly
+        ? (consolidado ? <ConsolidadoContenido data={data} onVerMes={print ? undefined : onVerMes} />
+            : <PeriodoContenido data={data} print={print} mesDetalle={mesDetalle} />)
+        : <CuentasContenido data={data} print={print} periodo={print ? undefined : periodo} />;
     return <div>
         <div className="resumen-toolbar resumen-filtros">
             <div className="resumen-filtros-rango" role="group" aria-label="Rango de meses">
@@ -54,39 +59,38 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
                 </button>
                 <InformeImpresion inlineHeading orientation="landscape" title={title} subtitle={subtitle} generatedAt={data?.generado_en}
                     disabled={loading || !data || Boolean(error)}>
-                    {data && (monthly ? <PeriodoContenido data={data} print /> : <CuentasContenido data={data} print desde={desde} hasta={hasta} />)}
+                    {data && contenido(true)}
                 </InformeImpresion>
             </div>
         </div>
         {loading && <p role="status">Cargando resumen…</p>}
         {error && <p role="alert" className="resumen-aviso">{error}</p>}
-        {!loading && !error && data && (monthly ? <PeriodoContenido data={data} />
-            : <CuentasContenido data={data} desde={desde} hasta={hasta} />)}
-        {data && !loading && !error && <p className="resumen-actualizado">
-            Actualizado: {data.generado_en.replace('T', ' · ')} · Ecuador. En la ventana de impresión puedes elegir «Guardar como PDF».
-        </p>}
+        {!loading && !error && data && contenido(false)}
     </div>;
 }
 export function ResumenPage({ fixedView }) {
     const periodo = periodoDesdeHash();
     const query = new URLSearchParams(window.location.hash.split('?')[1]);
-    const [view, setView] = useState(fixedView ?? (periodo?.cuentas ? 'cuentas' : 'mensual'));
+    const view = fixedView ?? 'mensual';
+    const [pestana, setPestana] = useState('mensual');
+    const [mesDetalle, setMesDetalle] = useState();
     const [desde, setDesde] = useState(() => limitesMes(query.get('desde')) ? query.get('desde') : periodo?.mes ?? mesActual());
     const [hasta, setHasta] = useState(() => periodo?.mes ?? mesActual());
     const [cliente, setCliente] = useState({ id: query.get('cliente') ?? '', nombre: query.get('nombre') ?? '' });
     const [estado, setEstado] = useState(() => Object.hasOwn(estadosCobro, query.get('estado')) ? query.get('estado') : 'todas');
     return <section className="resumen-page">
-        <PageHeader title={fixedView ? (view === 'cuentas' ? 'Cuentas por cobrar' : 'Resumen por período') : 'Resumen'}
+        <PageHeader title={view === 'cuentas' ? 'Cuentas por cobrar' : 'Resumen'}
             subtitle={view === 'cuentas' ? 'Facturas, cobros y saldos de clientes' : 'Ingresos por viajes, costos y resultados del período'} />
         {!fixedView && <div className="resumen-tabs" aria-label="Vistas del resumen">
-            {[['mensual', 'Resumen por período'], ['cuentas', 'Cuentas por cobrar']].map(([id, label]) =>
-                <button type="button" key={id} aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>)}
+            {[['mensual', 'Resumen por período'], ['consolidado', 'Consolidado']].map(([id, label]) =>
+                <button type="button" key={id} aria-pressed={pestana === id} onClick={() => { setMesDetalle(undefined); setPestana(id); }}>{label}</button>)}
         </div>}
-        <VistaResumen key={view + desde + hasta} view={view}
+        <VistaResumen key={view + desde + hasta} view={view} consolidado={pestana === 'consolidado'} mesDetalle={mesDetalle}
+            onVerMes={mes => { setMesDetalle(mes); setPestana('mensual'); }}
             desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta}
             cliente={cliente} onCliente={setCliente} estado={estado} onEstado={setEstado} />
     </section>;
 }
 
-export const ResumenPeriodoPage = () => <ResumenPage fixedView="mensual" />;
+export const ResumenPeriodoPage = ResumenPage;
 export const CuentasPorCobrarPage = () => <ResumenPage fixedView="cuentas" />;

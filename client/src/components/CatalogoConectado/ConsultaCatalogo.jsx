@@ -1,19 +1,20 @@
 import { limitesMes, periodoDesdeHash } from '../../domain/atajosResumen.js';
+import { mesActual } from '../../domain/fechas.js';
 import { useEffect, useMemo, useState } from 'react';
 import { CatalogoConectado } from './CatalogoConectado.jsx';
 import { CatalogoForm } from './CatalogoForm.jsx';
+import { PageHeader } from '../PageHeader/PageHeader.jsx';
 import { useCatalogo } from '../../hooks/useCatalogo.js';
 import { useForm } from '../../hooks/useForm.js';
 import { prepararCampos, valoresIniciales } from '../../domain/catalogo.js';
 import { AccionesInformeContext } from '../InformeConsulta/AccionesInformeContext.js';
 import './consulta-catalogo.css';
 
-function Resultado({ definition, params, toolbar, options }) {
+function Resultado({ definition, params, options }) {
     const api = useMemo(
         () => ({
             ...definition.api,
-            listar: (signal) =>
-                params ? definition.api.buscar(params, signal) : Promise.resolve([])
+            listar: (signal) => definition.api.buscar(params, signal)
         }),
         [definition.api, params]
     );
@@ -21,11 +22,10 @@ function Resultado({ definition, params, toolbar, options }) {
     return (
         <CatalogoConectado
             definition={definition}
+            showHeader={false}
             controller={{
                 ...controller,
-                toolbar,
                 renderFooter: (data) =>
-                    params &&
                     definition.Footer && (
                         <definition.Footer
                             params={params}
@@ -36,7 +36,6 @@ function Resultado({ definition, params, toolbar, options }) {
                         />
                     ),
                 renderSummary: (data) =>
-                    params &&
                     definition.Summary && (
                         <definition.Summary
                             params={params}
@@ -50,8 +49,8 @@ function Resultado({ definition, params, toolbar, options }) {
         />
     );
 }
-export function ConsultaCatalogo({ definition, fields }) {
-    const prepararConsulta = values => {
+function prepararConsulta(fields, values) {
+    try {
         const params = prepararCampos(fields, values);
         for (const name of ['fecha_desde', 'fecha_hasta']) {
             if (params[name]) {
@@ -61,13 +60,21 @@ export function ConsultaCatalogo({ definition, fields }) {
             }
         }
         if (params.fecha_desde > params.fecha_hasta) throw new Error('El mes inicial debe ser anterior o igual al final.');
-        return params;
-    };
+        return { params, errorFiltros: '' };
+    } catch (failure) {
+        return { params: null, errorFiltros: failure.message };
+    }
+}
+
+export function ConsultaCatalogo({ definition, fields }) {
     const [initialValues] = useState(() => {
-        const periodo = periodoDesdeHash();
-        return { ...valoresIniciales(fields), ...(periodo ? { fecha_desde: periodo.mes, fecha_hasta: periodo.mes } : {}) };
+        const mes = periodoDesdeHash()?.mes ?? mesActual();
+        const values = valoresIniciales(fields);
+        for (const name of ['fecha_desde', 'fecha_hasta']) {
+            if (Object.hasOwn(values, name)) values[name] = mes;
+        }
+        return values;
     });
-    const [params, setParams] = useState(() => periodoDesdeHash() ? prepararConsulta(initialValues) : null);
     const [options, setOptions] = useState({});
     const [error, setError] = useState('');
     const [printTarget, setPrintTarget] = useState(null);
@@ -81,23 +88,19 @@ export function ConsultaCatalogo({ definition, fields }) {
             });
         return () => abort.abort();
     }, [definition.api]);
-    const form = useForm({
-        initialValues,
-        prepare: prepararConsulta,
-        onSubmit: async (values) => setParams(values)
-    });
+    const { values, change } = useForm({ initialValues });
+    const { params, errorFiltros } = useMemo(() => prepararConsulta(fields, values), [fields, values]);
     const dateFields = ['fecha_desde', 'fecha_hasta']
         .map(name => fields.find(field => field.name === name))
         .filter(Boolean);
     const otherFields = fields.filter(field => !dateFields.includes(field));
     const formProps = {
-        values: form.values,
-        change: form.change,
-        catalogos: options,
-        saving: form.saving
+        values,
+        change,
+        catalogos: options
     };
     const toolbar = (
-        <form className="consulta-form" onSubmit={form.submit}>
+        <div className="consulta-form">
             <div className="consulta-filtros">
                 {dateFields.length > 0 && (
                     <div className="consulta-filtros-periodo" role="group" aria-label="Período de consulta">
@@ -111,29 +114,24 @@ export function ConsultaCatalogo({ definition, fields }) {
                     </div>
                 )}
                 <div className="consulta-filtros-acciones">
-                    <button className="btn btn-primary" type="submit">
-                        Consultar
-                    </button>
                     <div ref={setPrintTarget} className="consulta-filtros-impresion" />
                 </div>
             </div>
-            {(error || form.error) && <p role="alert">{error || form.error}</p>}
-            {!params && (
-                <p role="status">
-                    Seleccione los criterios y pulse Consultar para cargar los registros.
-                </p>
-            )}
-        </form>
+            {(errorFiltros || error) && <p role="alert">{errorFiltros || error}</p>}
+        </div>
     );
     return (
-        <AccionesInformeContext.Provider value={printTarget}>
-            <Resultado
-                key={JSON.stringify(params)}
-                definition={definition}
-                params={params}
-                toolbar={toolbar}
-                options={options}
-            />
-        </AccionesInformeContext.Provider>
+        <section>
+            <PageHeader title={definition.page.title} subtitle={definition.page.subtitle} />
+            {toolbar}
+            <AccionesInformeContext.Provider value={printTarget}>
+                {params && <Resultado
+                    key={JSON.stringify(params)}
+                    definition={definition}
+                    params={params}
+                    options={options}
+                />}
+            </AccionesInformeContext.Provider>
+        </section>
     );
 }

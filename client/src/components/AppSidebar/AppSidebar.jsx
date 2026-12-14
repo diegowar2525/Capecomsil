@@ -83,10 +83,16 @@ export function Sidebar({
             <SidebarPerfil activePath={activePath} onClose={onClose} />
 
             <nav className="sidebar-nav">
-                {permisos.includes('informes.consultar') && <a href="#/dashboard" onClick={onClose}
-                    className={`sidebar-link ${resumenActivo ? 'active' : ''}`} aria-current={resumenActivo ? 'page' : undefined}>
-                    <SidebarIcon path="/dashboard" /><span className="sidebar-link-label">Panel de inicio</span>
-                </a>}
+                {permisos.includes('informes.consultar') && [
+                    ['/dashboard', 'Panel de inicio'],
+                    ['/resumen-periodo', 'Resumen']
+                ].map(([path, label]) => (
+                    <a key={path} href={`#${path}`} onClick={onClose}
+                        className={`sidebar-link ${activePath === path ? 'active' : ''}`}
+                        aria-current={activePath === path ? 'page' : undefined}>
+                        <SidebarIcon path={path} /><span className="sidebar-link-label">{label}</span>
+                    </a>
+                ))}
                 {groups.map((group) => (
                     <SidebarGroup
                         key={`${group.section}:${activePath}`}

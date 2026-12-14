@@ -11,7 +11,7 @@ export function Kpis({ items, estados = {}, configuracion = {} }) {
             title={action?.title}>
             <span className="resumen-kpi-cabecera"><span className="resumen-kpi-icono"><Icon size={20} aria-hidden="true" /></span><span>{label}</span></span>
             <strong>{value}</strong>
-            {estado && <span className="resumen-kpi-estado">{estado.texto}</span>}
+            {estado?.texto && <span className="resumen-kpi-estado">{estado.texto}</span>}
             {action && <ArrowUpRight className="resumen-kpi-flecha" size={16} aria-hidden="true" />}
         </Tag>;
     })}</div>;

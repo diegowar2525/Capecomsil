@@ -2,7 +2,6 @@ import { mostrarFecha } from '../../../domain/fechas.js';
 import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 export const dinero = value => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(Number(value ?? 0));
 export const fecha = value => mostrarFecha(value, 'Sin vencimiento');
-export const mesActual = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit' }).format(new Date()).slice(0, 7);
 export const nombreMes = mes => new Intl.DateTimeFormat('es-EC', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${mes}-01T12:00:00Z`));
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
 export const columnasClientes = [
@@ -20,13 +19,15 @@ export const columnasFacturas = [
     { key: 'saldo', label: 'Pendiente', numeric: true, format: pendienteVisual }
 ];
 export const movimientos = data => [
-    { concepto: 'Dinero cobrado a clientes', importe: data.cobros },
-    { concepto: 'Desembolsos directos', importe: data.gastos_pagados },
-    { concepto: 'Pagos a proveedores', importe: data.pagos_proveedores },
-    { concepto: 'Total de salidas de dinero', importe: data.desembolsos },
-    { concepto: 'Diferencia entre cobros y pagos', importe: data.flujo_registrado }
+    { concepto: 'Dinero cobrado a clientes', importe: data.cobros, formato: ingresoVisual },
+    ...(data.cobros_por_mes_servicio ?? []).map(({ desde, hasta, importe }) => ({
+        concepto: desde === hasta ? nombreMes(desde) : `${nombreMes(desde)} a ${nombreMes(hasta)}`,
+        importe, formato: ingresoVisual, detalle: true
+    })),
+    { concepto: 'Otros egresos registrados', nota: '(p. ej., combustible histórico)', importe: data.gastos_pagados, formato: salidaVisual },
+    { concepto: 'Pagos a proveedores', importe: data.pagos_proveedores, formato: salidaVisual },
+    { concepto: 'Total de salidas de dinero', importe: data.desembolsos, formato: salidaVisual }
 ];
-export const criterioMensual = 'Los ingresos se agrupan por fecha del viaje. Los costos incluyen peajes y viáticos resueltos por día operativo, fondos de Mechita para sueldos por fecha de pago, mantenimiento por fecha del trabajo, combustible por fecha de compra y gastos adicionales por fecha de desembolso. La caja recoge los pagos por su fecha efectiva. El resultado no representa el saldo bancario.';
 
 export const estadosCobro = {
     todas: 'Todas', pendiente: 'Con saldo pendiente', pagada: 'Pagadas', vencida: 'Vencidas'
@@ -76,17 +77,8 @@ export function mesesPeriodo(desde, hasta) {
 }
 export const camposTotales = ['ingresos_viajes', 'total_costos', 'resultado', 'cobros_pendientes', 'cobros_inciertos',
     'proveedores_total_cierre', 'proveedores_pagado_cierre', 'proveedores_pendiente_cierre', 'proveedores_inciertos',
-    'cobros', 'desembolsos', 'galones', 'cantidad_viajes'];
+    'cobros', 'desembolsos', 'flujo_registrado', 'galones', 'cantidad_viajes'];
 export function totalesPeriodo(meses) {
     return Object.fromEntries(camposTotales.map(key => [key, meses.reduce((sum, mes) =>
         sum + Math.round(Number(mes[key] ?? 0) * 100), 0) / 100]));
-}
-
-export function explicacionMovimientos(data) {
-    const diferencia = Math.round(Number(data.flujo_registrado ?? 0) * 100) / 100;
-    const periodo = data.mes ? nombreMes(data.mes).split(' de ')[0] : 'este período';
-    if (diferencia < 0) return `Se pagaron ${dinero(Math.abs(diferencia))} más de lo que se cobró en ${periodo}.`;
-    if (diferencia > 0) return `Se cobraron ${dinero(diferencia)} más de lo que se pagó en ${periodo}.`;
-    if (Number(data.cobros) === 0 && Number(data.desembolsos) === 0) return `En ${periodo} no hay cobros ni pagos registrados.`;
-    return `En ${periodo} se cobró lo mismo que se pagó.`;
 }

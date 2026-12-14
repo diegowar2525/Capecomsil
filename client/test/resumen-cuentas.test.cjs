@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
     const { createServer } = await import('vite');
     const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
     try {
-        const { CuentasContenido, PeriodoContenido } = await server.ssrLoadModule('/src/modules/resumen/components/ResumenContenido.jsx');
+        const { CuentasContenido, PeriodoContenido, ConsolidadoContenido } = await server.ssrLoadModule('/src/modules/resumen/components/ResumenContenido.jsx');
         const React = require('react');
         const { renderToStaticMarkup } = require('react-dom/server');
         const data = { total_pendiente:90,total_vencido:90,cantidad_facturas:1,cantidad_clientes:1,
@@ -47,6 +47,8 @@ const assert = require('node:assert/strict');
             assert.match(filtrado, /PLUMAROL/);
             assert.match(filtrado, />244</);
             assert.doesNotMatch(filtrado, /MAXFUEL|>245</);
+            assert.equal((filtrado.match(/resumen-kpi--rojo/g) ?? []).length, 3);
+            assert.doesNotMatch(filtrado, /resumen-kpi-estado/);
         }
         assert.deepEqual(mesesPeriodo('2025-12', '2026-02'), ['2025-12', '2026-01', '2026-02']);
         assert.throws(() => mesesPeriodo('2026-02', '2026-01'));
@@ -54,7 +56,11 @@ const assert = require('node:assert/strict');
         const meses = mesesPeriodo('2025-12', '2026-02').map((mes, i) => ({
             mes, cantidad_viajes: i, galones: i * 100, ingresos_viajes: i * 0.1,
             cobros_pendientes: i * 10, total_costos: 0, resultado: i * 0.1, conceptos: [],
-            remuneraciones_hasta: '2026-02-28'
+            remuneraciones_hasta: '2026-02-28', sueldos_estimados: 90,
+            proveedores_al_cierre: [
+                { proveedor: 'Taller Norte', total: 120, pagado: 60, pendiente: 60, incierto: 0 },
+                { proveedor: 'Mechita · Sueldos', tipo_prestamo_mechita: 'SUELDOS', total: 80, pagado: 30, pendiente: 50, incierto: 0 }
+            ]
         }));
         const totales = totalesPeriodo(meses);
         assert.equal(totales.ingresos_viajes, 0.3);
@@ -62,13 +68,26 @@ const assert = require('node:assert/strict');
         assert.equal(totales.cobros_pendientes, 30);
         for (const print of [false, true]) {
             const html = renderToStaticMarkup(React.createElement(PeriodoContenido, { data: { meses, totales }, print }));
-            for (const label of ['diciembre de 2025', 'enero de 2026', 'febrero de 2026', 'Totales del período'])
+            for (const label of ['diciembre de 2025', 'enero de 2026', 'febrero de 2026'])
                 assert.ok(html.includes(label), label);
+            assert.doesNotMatch(html, /Totales del período/);
             assert.equal((html.match(/<details/g) ?? []).length, print ? 0 : 3);
-            assert.ok(html.includes('Producción por gasolinera'));
+            assert.match(html, /Facturación y cobros por gasolinera[\s\S]*Costos y gastos del mes[\s\S]*Pagos a proveedores/);
+            assert.match(html, /Pagos a proveedores<\/h2>[\s\S]*Total a pagar<\/th>[\s\S]*Pagado<\/th>[\s\S]*Pendiente<\/th>[\s\S]*Taller Norte[\s\S]*>Mechita · Sueldos<\/td>/);
+            assert.doesNotMatch(html, /Mechita · Sueldos del período<\/h2>/);
+            assert.match(html, />Viajes<\/th>/);
+            assert.doesNotMatch(html, />(?:Empresa dueña|Galones)<\/th>/);
+            assert.match(html, /Dinero cobrado y pagado en[^<]*<\/h2>[\s\S]*>Dinero cobrado a clientes<\/td>[\s\S]*<tfoot[^>]*><tr><td[^>]*>Diferencia entre cobros y pagos<\/td>/);
+            assert.doesNotMatch(html, /Total cobrado a clientes/);
+            assert.match(html, />Por cobrar<[\s\S]*>Total a pagar a proveedores<[\s\S]*>Pagado a proveedores<[\s\S]*>Por pagar</);
+            assert.doesNotMatch(html, /al cierre|El cierre considera las facturas|Remuneraciones automáticas|resumen-kpi-estado/);
         }
-        const filtrado = renderToStaticMarkup(React.createElement(CuentasContenido, {data, desde: '2026-01', hasta: '2026-02'}));
-        assert.ok(filtrado.includes('emitidas entre enero de 2026 y febrero de 2026'));
+        const consolidado = renderToStaticMarkup(React.createElement(ConsolidadoContenido, {data: { meses, totales }}));
+        for (const texto of ['Totales del período', 'Operación', 'Movimientos de dinero', 'Flujo neto', 'Saldos'])
+            assert.ok(consolidado.includes(texto), texto);
+        assert.match(consolidado, /<td class="importe">—<\/td><td class="importe">—<\/td><\/tr><\/tfoot>/);
+        const filtrado = renderToStaticMarkup(React.createElement(CuentasContenido, {data}));
+        assert.doesNotMatch(filtrado, /Saldo actual de las facturas vigentes/);
         console.log('Resumen: pantalla e impresión, desglose y documentos históricos correctos.');
     } finally { await server.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

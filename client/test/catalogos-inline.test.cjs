@@ -15,14 +15,14 @@ const assert = require('node:assert/strict');
         const html = render(CatalogosInlineForm, { fields, form: { values: { id_banco: '1' }, change() {} },
             catalogos: { id_banco: [option(1, 'Banco existente')] }, descriptors: [{ name: 'id_banco', label: 'Banco', api: {} }] });
         assert.ok(html.includes('Banco existente'));
-        assert.ok(html.includes('Administrar banco'));
+        assert.match(html, /aria-label="Más opciones de banco"/);
         assert.ok(html.includes('name="monto"'));
         assert.ok(!html.includes('name="banco"'));
-        const geo = render(UbicacionForm, { fields: [{ name: 'id_provincia', label: 'Provincia' }, { name: 'id_ciudad', label: 'Ciudad' }],
-            form: { values: { id_provincia: '1' }, change() {} }, catalogos: { id_provincia: [option(1, 'Provincia A')],
+        const geo = id_ciudad => render(UbicacionForm, { fields: [{ name: 'id_provincia', label: 'Provincia' }, { name: 'id_ciudad', label: 'Ciudad' }],
+            form: { values: { id_provincia: '1', id_ciudad }, change() {} }, catalogos: { id_provincia: [option(1, 'Provincia A')],
                 id_ciudad: [option(1, 'Ciudad correcta', 1), option(2, 'Ciudad de otra provincia', 2)] } });
-        assert.ok(geo.includes('Ciudad correcta'));
-        assert.ok(!geo.includes('Ciudad de otra provincia'));
+        assert.ok(geo('1').includes('Ciudad correcta'));
+        assert.ok(!geo('2').includes('Ciudad de otra provincia'));
         console.log('Formularios: banco integrado y ciudades filtradas por provincia.');
     } finally { await server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

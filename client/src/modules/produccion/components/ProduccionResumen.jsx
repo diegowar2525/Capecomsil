@@ -2,9 +2,8 @@ import { Banknote, Receipt, Calculator, Truck, Droplets, CircleAlert, ClipboardL
 import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
-import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { ingresoVisual, salidaVisual, importeVisual } from '../../../domain/importeVisual.js';
-import { mostrarFecha } from '../../../domain/fechas.js';
+import { mostrarPeriodoMensual } from '../../../domain/fechas.js';
 import { columns } from '../produccion.columns.js';
 import { matriz, totales } from '../domain/produccion.js';
 
@@ -19,7 +18,7 @@ export function ProduccionResumen({ data, params, options, loading, error }) {
     const terminal = Boolean(params.id_terminal);
     const selected = name => options?.[name]?.find(o => String(o.value) === String(params[name]))?.label ?? params[name];
     const criteria = [params.id_vehiculo && 'Placa ' + selected('id_vehiculo'), terminal && 'Terminal: ' + selected('id_terminal')].filter(Boolean).join(' · ') || 'General';
-    const periodo = `Del ${mostrarFecha(params.fecha_desde)} al ${mostrarFecha(params.fecha_hasta)}`;
+    const periodo = mostrarPeriodoMensual(params.fecha_desde, params.fecha_hasta);
     const totals = totales(data);
     const cruce = matriz(data);
     const matrixColumns = [{ key: 'placa', label: 'Placa' }, ...cruce.terminales.map(([id, label]) => numeric(`terminal_${id}`, label, ingresoVisual)), numeric('ingresos', 'Total', ingresoVisual)];
@@ -39,17 +38,9 @@ export function ProduccionResumen({ data, params, options, loading, error }) {
     const configuracion = {
         'Viajes realizados': { icon: Truck, color: 'azul' }, 'Entregas': { icon: ClipboardList, color: 'azul' },
         'Galones transportados': { icon: Droplets, color: 'amarillo' }, 'Ingresos por viajes': { icon: Banknote, color: 'verde' },
-        'Costo estimado': { icon: Receipt, color: 'naranja' }, 'Margen estimado': { icon: Calculator, color: totals.margen_estimado == null ? 'violeta' : totals.margen_estimado < 0 ? 'rojo' : 'verde' },
+        'Costo estimado': { icon: Receipt, color: 'rojo' }, 'Margen estimado': { icon: Calculator, color: totals.margen_estimado == null ? 'violeta' : totals.margen_estimado < 0 ? 'rojo' : 'verde' },
         'Anulados con costos': { icon: CircleAlert, color: 'naranja' }, 'Sin estimación de combustible': { icon: CircleAlert, color: totals.pendientes_estimacion ? 'naranja' : 'verde' }
     };
-    const notas = [
-        'Los ingresos corresponden a viajes registrados, no a facturación ni cobros.',
-        ...(terminal ? ['Los costos, anulaciones con costos conservados y margen se omiten al filtrar por terminal: el costo de un viaje no se reparte arbitrariamente entre terminales.'] :
-            ['Los viajes anulados con costos conservados no aportan viajes realizados, entregas, galones ni ingresos; sus costos se incluyen en el costo estimado.',
-                'El margen se calcula sobre ingresos menos costos estimados; no equivale al resultado mensual.',
-                '* indica costo parcial por estimaciones faltantes de combustible. El margen se omite mientras falten estimaciones.']),
-        'El porcentaje de ingresos corresponde al conjunto consultado.'
-    ];
     return (
         <InformeConsulta title={title} periodo={periodo} criterios={criteria} className="consulta-costos-cuatro">
             <Kpis items={items} configuracion={configuracion} />
@@ -60,7 +51,6 @@ export function ProduccionResumen({ data, params, options, loading, error }) {
             </section>}
             <section className="resumen-panel"><h2>Ingresos por placa y terminal</h2><TablaInforme columns={matrixColumns} rows={cruce.rows} totals={matrixTotals} /></section>
             <section className="resumen-panel"><h2>Gasolineras atendidas</h2><TablaInforme columns={[{ key: 'placa', label: 'Placa' }, { key: 'gasolineras', label: 'Gasolineras' }]} rows={data.filter(r => r.entregas > 0)} /></section>
-            <NotasDetalle items={notas} />
         </InformeConsulta>
     );
 }

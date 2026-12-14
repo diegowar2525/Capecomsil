@@ -1,10 +1,9 @@
 import { ClipboardList, Calculator, Receipt, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
-import { mostrarFecha } from '../../domain/fechas.js';
+import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
-import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
 import { dinero } from '../resumen/domain/resumen.js';
 import { diferenciaCostoVisual } from './domain/diferencia-costo-visual.js';
 import { consolidarCostos, conceptosCosto, desglosarConcepto } from './domain/costos-consolidados.js';
@@ -42,7 +41,7 @@ const columnasChofer = [
     monto('total', 'Total conocido')
 ];
 
-function Resultados({ resumen, detalle, concepto, notas, print }) {
+function Resultados({ resumen, detalle, concepto, print }) {
     const { conceptos, vehiculos, choferes } = resumen;
     const total = conceptos.totals;
     const especificas = detalle && [
@@ -56,15 +55,17 @@ function Resultados({ resumen, detalle, concepto, notas, print }) {
             <Kpis configuracion={{
                 'Costos consultados': { icon: ClipboardList, color: 'azul' },
                 'Estimado conocido': { icon: Calculator, color: 'violeta' },
-                'Real conocido': { icon: Receipt, color: 'naranja' },
+                'Real conocido': { icon: Receipt, color: 'rojo' },
                 'Diferencia': { icon: Calculator, color: total.diferencia == null ? 'violeta' : total.diferencia > 0 ? 'rojo' : total.diferencia < 0 ? 'verde' : 'violeta' },
-                'Sin importe real conocido': { icon: CircleAlert, color: total.importe_real.desconocidos > 0 ? 'naranja' : 'verde' }
+                'Sin importe real conocido': { icon: CircleAlert, color: total.importe_real.desconocidos > 0 ? 'naranja' : 'verde' },
+                'Costos por resolver': { icon: ClipboardList, color: total.pendientes > 0 ? 'rojo' : 'verde' }
             }} items={[
                 ['Costos consultados', total.registros],
                 ['Estimado conocido', formato(total.estimado)],
                 ['Real conocido', formato(total.importe_real)],
                 ['Diferencia', diferenciaCostoVisual(total.diferencia, total)],
-                ['Sin importe real conocido', total.importe_real.desconocidos]
+                ['Sin importe real conocido', total.importe_real.desconocidos],
+                ['Costos por resolver', total.pendientes]
             ]} />
             {detalle ? <section className="resumen-panel">
                 <h2>{conceptosCosto[concepto]} por {detalle.porChofer ? 'chofer' : 'vehículo'}</h2>
@@ -83,7 +84,6 @@ function Resultados({ resumen, detalle, concepto, notas, print }) {
                     <TablaInforme columns={columnasVehiculo} {...vehiculos} />
                 </section>
             </div>}
-            <NotasDetalle items={notas} />
         </>
     );
 }
@@ -100,21 +100,10 @@ function Resumen({ params, options, data, loading, error }) {
         params.id_chofer && ('Chofer: ' + seleccionado('id_chofer')),
         params.concepto && conceptosCosto[params.concepto]
     ].filter(Boolean).join(' · ') || 'General';
-    const periodo = `Del ${mostrarFecha(params.fecha_desde)} al ${mostrarFecha(params.fecha_hasta)}`;
-    const notas = [
-        'Los importes corresponden a los costos seleccionados.',
-        ...(!detalle ? ['Las tablas por origen desglosan el total por concepto, no constituyen costos adicionales.'] : []),
-        ...(params.concepto === 'VIATICO' ? ['Se consideran los viáticos asociados a viajes registrados o con costos conservados, o con resolución vigente. Los pendientes no equivalen a cero.'] : []),
-        '— indica un importe desconocido o no estimado. * indica un subtotal parcial de importes conocidos. $0,00 indica ausencia de costos en el grupo o importe conocido igual a cero.',
-        'La diferencia compara solo los registros con estimado y real. El asterisco indica que quedaron costos fuera de la comparación.',
-        'Combustible y remuneraciones se calculan automáticamente; el importe real no equivale necesariamente a un pago.',
-        'Los viáticos y remuneraciones diarios no se atribuyen arbitrariamente a vehículos.',
-        ...(params.id_vehiculo ? ['El filtro por vehículo incluye los costos diarios completos de los choferes con viajes asociados; no representa una distribución exclusiva a esa placa.'] : []),
-        ...(resumen.otros ? ['Existen conceptos no incluidos en los desgloses por origen; se conservan en el resumen por concepto.'] : [])
-    ];
+    const periodo = mostrarPeriodoMensual(params.fecha_desde, params.fecha_hasta);
     return (
-        <InformeConsulta title={title} periodo={periodo} criterios={criterios}>
-            {print => <Resultados resumen={resumen} detalle={detalle} concepto={params.concepto} notas={notas} print={print} />}
+        <InformeConsulta title={title} periodo={periodo} criterios={criterios} className="consulta-costos-seis">
+            {print => <Resultados resumen={resumen} detalle={detalle} concepto={params.concepto} print={print} />}
         </InformeConsulta>
     );
 }

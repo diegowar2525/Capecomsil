@@ -45,7 +45,7 @@ export const routes = [
     { path: '/perfil', label: 'Mi perfil', Component: PerfilPage },
     { path: '/resumen', label: 'Resumen', Component: ResumenPage },
     { path: '/dashboard', label: 'Panel de inicio', Component: DashboardPage },
-    { path: '/resumen-periodo', label: 'Resumen por período', section: 'Consultas e informes', Component: ResumenPeriodoPage },
+    { path: '/resumen-periodo', label: 'Resumen', Component: ResumenPeriodoPage },
     { path: '/cuentas-por-cobrar', label: 'Cuentas por cobrar', section: 'Consultas e informes', Component: CuentasPorCobrarPage },
     { path: '/viajes', label: "Viajes", section: "Operaciones", Component: Viajes },
     { path: '/control-combustible', label: 'Vehículos / Tanqueros', Component: VehiculosPage },
