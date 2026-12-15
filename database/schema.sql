@@ -2132,6 +2132,17 @@ CREATE TABLE factura_proveedor (
     fila_origen integer,
     huella_origen character varying(64),
     importe_final_sin_desglose boolean DEFAULT false NOT NULL,
+    importe_ajuste_cierre numeric(14,2) NOT NULL DEFAULT 0,
+    fecha_ajuste_cierre timestamptz,
+    motivo_ajuste_cierre varchar(150),
+    usuario_ajuste_cierre integer,
+    factura_proveedor_ajuste_cierre_check CHECK (
+        (importe_ajuste_cierre = 0 AND fecha_ajuste_cierre IS NULL
+            AND motivo_ajuste_cierre IS NULL AND usuario_ajuste_cierre IS NULL)
+        OR (importe_ajuste_cierre > 0 AND importe_ajuste_cierre * 20 < total
+            AND fecha_ajuste_cierre IS NOT NULL AND motivo_ajuste_cierre IS NOT NULL
+            AND btrim(motivo_ajuste_cierre) <> '' AND usuario_ajuste_cierre IS NOT NULL)
+    ),
     CONSTRAINT chk_factura_proveedor_estado CHECK (((estado)::text = ANY ((ARRAY['REGISTRADA'::character varying, 'ANULADA'::character varying])::text[]))),
     CONSTRAINT chk_factura_proveedor_monto CHECK (((subtotal >= (0)::numeric) AND (descuento_total >= (0)::numeric) AND (impuestos >= (0)::numeric) AND (total = (subtotal + impuestos)))),
     CONSTRAINT factura_proveedor_desglose CHECK (((historico AND (subtotal IS NULL) AND (descuento_total IS NULL) AND (impuestos IS NULL) AND (total >= (0)::numeric)) OR ((subtotal IS NOT NULL) AND (descuento_total IS NOT NULL) AND (impuestos IS NOT NULL)))),
@@ -4377,3 +4388,5 @@ CREATE OR REPLACE VIEW factura_liquidacion_consulta AS
     FROM conciliacion_historica_grupo_factura gf JOIN factura f USING(id_factura)
     JOIN conciliacion_historica_grupo_liquidacion gl USING(id_grupo)
     JOIN conciliacion_historica_grupo cg USING(id_grupo);
+
+ALTER TABLE factura_proveedor ADD CONSTRAINT factura_proveedor_usuario_ajuste_fkey FOREIGN KEY (usuario_ajuste_cierre) REFERENCES usuario(id_usuario);

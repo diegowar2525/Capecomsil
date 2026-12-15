@@ -1,0 +1,244 @@
+.registro-cheques-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.registro-cheques-cabecera .page-header { margin: 0; flex: 1; }
+.registro-cheques-hoja {
+    background: var(--bg-surface);
+    border: 1px solid var(--report-border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+.view-content:has(> .registro-cheques[data-seguimiento="true"]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+}
+.registro-cheques[data-seguimiento="true"],
+.registro-cheques-hoja[data-seguimiento="true"] {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+.registro-cheques-hoja[data-seguimiento="true"] > :not(.cheques-seguimiento-scroll) { flex-shrink: 0; }
+.registro-cheques-hoja > p { padding: 1rem; }
+.registro-cheques-tabla-scroll { overflow-x: auto; }
+.registro-cheques-tabla,
+.registro-cheques-detalle {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+.registro-cheques-tabla { min-width: 52rem; }
+.registro-cheques :is(th, td) {
+    padding: .65rem .85rem;
+    border: 1px solid var(--report-border);
+}
+.registro-cheques :is(thead, tfoot) {
+    background: var(--report-neutral-bg);
+    font-weight: 700;
+}
+.registro-cheques .importe { text-align: right; font-variant-numeric: tabular-nums; }
+.registro-cheques td.importe { white-space: nowrap; }
+.registro-cheques-fila[data-expandido="true"] { background: var(--accent-light); }
+.registro-cheques-fila > td:first-child { width: 1%; }
+.registro-cheques-expandir {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--accent-hover);
+    background: transparent;
+    cursor: pointer;
+}
+.registro-cheques-expandir:hover { background: var(--accent-light); }
+.registro-cheques-expandir[aria-expanded="true"] svg { transform: rotate(90deg); }
+.registro-cheques td.registro-cheques-expandido { padding: .75rem 1rem .75rem 3rem; }
+.registro-cheques-estado {
+    display: inline-block;
+    padding: .15rem .45rem;
+    border-radius: var(--radius-sm);
+    font-size: .8rem;
+}
+.registro-cheques-estado { background: var(--status-success-bg); color: var(--report-money-text); }
+.registro-cheques-navegacion {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .3rem;
+    padding-inline: .45rem;
+    background: var(--report-month-bg);
+    border-bottom: 1px solid var(--report-document-border);
+}
+.registro-cheques-navegacion[data-seguimiento="true"] { grid-template-columns: minmax(0, 1fr); }
+.registro-cheques-flechas-hoja {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem;
+    padding: .5rem .7rem;
+    border-bottom: 1px solid var(--report-border);
+    background: var(--bg-surface);
+    text-align: center;
+}
+.registro-cheques-flechas-hoja > span { color: var(--report-text-secondary); font-size: .9rem; font-weight: 650; }
+:is(.registro-cheques-navegacion, .registro-cheques-flechas-hoja) > button {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--report-document-border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--accent-hover);
+    cursor: pointer;
+}
+:is(.registro-cheques-navegacion, .registro-cheques-flechas-hoja) > button:enabled:hover { background: var(--accent-light); }
+:is(.registro-cheques-navegacion, .registro-cheques-flechas-hoja) > button:disabled { color: var(--text-muted); opacity: .65; cursor: default; }
+.registro-cheques-meses {
+    display: flex;
+    overflow-x: auto;
+    padding: .55rem .7rem;
+    gap: .3rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--report-document-border) transparent;
+    overscroll-behavior-inline: contain;
+}
+.registro-cheques-meses a {
+    flex: 0 0 auto;
+    padding: .55rem .7rem;
+    color: var(--report-text-secondary);
+    text-decoration: none;
+    border-radius: var(--radius-md);
+    transition: background-color .15s ease, color .15s ease;
+}
+.registro-cheques-meses a:hover { background: var(--bg-surface); }
+.registro-cheques-meses a:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
+.registro-cheques-meses a[aria-current="page"] {
+    background: var(--accent-primary);
+    color: var(--text-inverse);
+    font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+    .registro-cheques-meses a { transition: none; }
+}
+.registro-cheques-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+}
+
+.registro-cheques-vistas {
+    display: flex;
+    align-items: center;
+    gap: .2rem;
+    padding: .2rem;
+    border-radius: var(--radius-md);
+    background: var(--report-neutral-bg);
+}
+.registro-cheques-vistas a {
+    padding: .4rem .65rem;
+    border-radius: var(--radius-sm);
+    color: var(--report-text-secondary);
+    text-decoration: none;
+}
+.registro-cheques-vistas a[aria-current="page"] {
+    background: var(--bg-surface);
+    color: var(--accent-hover);
+}
+.cheques-calendario {
+    width: 100%;
+    min-width: 39rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+.cheques-calendario td { height: 5.5rem; vertical-align: top; padding: .4rem; }
+.cheques-calendario th { color: var(--report-text-secondary); font-size: .85rem; }
+.cheques-calendario-fuera { background: var(--bg-primary); }
+.cheques-calendario time { display: block; font-size: .85rem; margin: 0 .3rem .3rem; }
+.cheques-calendario button {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: .25rem .5rem;
+    width: 100%;
+    padding: .25rem .4rem;
+    margin-bottom: .2rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--accent-light);
+    color: var(--accent-hover);
+    text-align: left;
+    font: inherit;
+    font-size: .8rem;
+    cursor: pointer;
+}
+.cheques-calendario button:hover { background: var(--report-document-border); }
+.cheques-calendario button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cheques-calendario-proveedor { flex-basis: 100%; }
+.cheques-calendario-numero { font-variant-numeric: tabular-nums; }
+.registro-cheques-total { display: flex; justify-content: flex-end; gap: .75rem; }
+
+.cheques-seguimiento-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: scroll;
+    scrollbar-color: var(--report-neutral-border) var(--report-neutral-bg);
+    container-type: inline-size;
+}
+.cheques-seguimiento {
+    --ancho-factura: 11rem;
+    --ancho-mes: max(12rem, calc((100cqw - var(--ancho-factura)) / 3));
+    width: max(100%, calc(var(--ancho-factura) + var(--cantidad-meses) * var(--ancho-mes)));
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    text-align: left;
+}
+.cheques-seguimiento :is(th, td) { vertical-align: top; border-width: 0 1px 1px 0; }
+.cheques-seguimiento th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: var(--ancho-factura);
+    background: var(--report-neutral-bg);
+}
+.cheques-seguimiento th > span { display: block; margin-top: .15rem; font-size: .85rem; color: var(--report-text-secondary); }
+.cheques-seguimiento th[data-mes-activo="true"] { background: var(--accent-light); color: var(--accent-hover); }
+.cheques-seguimiento-pago {
+    display: grid;
+    gap: .25rem;
+    width: 100%;
+    padding: .55rem .65rem;
+    border: 1px solid var(--report-border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.cheques-seguimiento-pago:hover { border-color: var(--report-accent-border); }
+.cheques-seguimiento-pago + .cheques-seguimiento-pago { margin-top: .4rem; }
+.cheques-seguimiento-pago > span { font-size: .8rem; }
+.cheques-seguimiento-estado {
+    padding: .2rem .4rem;
+    border-radius: var(--radius-sm);
+    background: var(--report-neutral-bg);
+    color: var(--report-text-secondary);
+}
+.cheques-seguimiento-estado[data-estado="liquidada"] {
+    background: var(--status-success-bg);
+    color: var(--report-money-text);
+}

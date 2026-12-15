@@ -17,5 +17,5 @@ export function AppRoutes({ path }) {
     }
     const { Component } = route;
     if (!puedeVerRuta(route, permisos)) return <section><h1>Acceso restringido</h1><p>No tienes permiso para consultar esta página.</p></section>;
-    return <Component key={path + hash} />;
+    return <Component key={route.conservarAlCambiarConsulta ? path : path + hash} />;
 }

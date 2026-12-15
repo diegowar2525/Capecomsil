@@ -34,8 +34,12 @@ export const columns = [
     {
         "key": "estado_pago",
         "label": "Estado de pago",
-        table: true
+        table: true,
+        render: row => row.estado_pago === 'LIQUIDADA_POR_AJUSTE' ? 'Liquidada por ajuste' : row.estado_pago
     },
+    { key: 'importe_ajuste_cierre', label: 'Ajuste de cierre', table: false,
+        render: row => Number(row.importe_ajuste_cierre) > 0 ? dinero(row.importe_ajuste_cierre) : '—' },
+    { key: 'motivo_ajuste_cierre', label: 'Motivo del ajuste', table: false },
     {
         "key": "fecha_emision",
         "label": "Emisión",

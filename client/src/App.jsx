@@ -12,6 +12,10 @@ import { useLocation } from './app/useLocation.js';
 function Panel() {
     const path = useLocation();
     const { permisos } = useAuth();
+    const route = routes.find(route => route.path === path);
+    if (route?.independiente) {
+        return <main className="view-content"><AppRoutes path={path} /></main>;
+    }
     const navigation = getNavigation(routes.filter(route => puedeVerRuta(route, permisos)));
     return <AppLayout navigation={navigation} activePath={path}><AppRoutes path={path} /></AppLayout>;
 }

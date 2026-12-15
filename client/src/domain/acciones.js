@@ -29,7 +29,8 @@ export function accionesDeFila(actions, row, permisos = []) {
         .map(action => ({
             ...action,
             disabled: Boolean(action.disabled) || !accionDisponible(action, row, permisos)
-        }));
+        }))
+        .filter(action => !action.ocultarSiDeshabilitada || !action.disabled);
 
     const annul = acciones.find(action => action.id === 'annul');
     const deleteAction = acciones.find(action => action.id === 'delete');

@@ -25,6 +25,7 @@ import { FacturacionPage } from '../modules/facturacion/FacturacionPage.jsx';
 import { PagosPage } from '../modules/pagos/PagosPage.jsx';
 import { FacturasProveedoresPage } from '../modules/facturas-proveedores/FacturasProveedoresPage.jsx';
 import { PagosProveedoresPage } from '../modules/pagos-proveedores/PagosProveedoresPage.jsx';
+import { RegistroChequesPage } from '../modules/pagos-proveedores/RegistroChequesPage.jsx';
 import { GastosPage } from '../modules/gastos/GastosPage.jsx';
 import { MantenimientoPage } from '../modules/mantenimiento/MantenimientoPage.jsx';
 import { VehiculosPage } from '../modules/vehiculos/VehiculosPage.jsx';
@@ -57,6 +58,7 @@ export const routes = [
     { path: '/facturas-proveedores', label: "Facturas Proveedores", section: "Finanzas y Facturación", Component: FacturasProveedoresPage },
     { path: '/prestamos-mechita', label: 'Préstamos a Mechita', section: 'Finanzas y Facturación', Component: PrestamosMechitaPage },
     { path: '/pagos-proveedores', label: "Pagos Proveedores", section: "Finanzas y Facturación", Component: PagosProveedoresPage },
+    { path: '/registro-cheques', label: 'Registro de cheques', independiente: true, conservarAlCambiarConsulta: true, Component: RegistroChequesPage },
     { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
     { path: '/vehiculos', label: "Vehículos / Tanqueros", section: "Catálogos", Component: VehiculosPage },
     { path: '/choferes', label: "Choferes", section: "Catálogos", Component: ChoferesPage },

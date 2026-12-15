@@ -1,4 +1,5 @@
 import { accionesRecepciones } from './recepciones.actions.js';
+import { admiteAjuste } from './domain/ajuste-cierre.js';
 
 export const actions = [
     {
@@ -90,6 +91,18 @@ export const actions = [
                 ]
             }
         ]
+    },
+    {
+        id: 'ajuste-cierre',
+        label: 'Cerrar por ajuste',
+        permission: 'pagos_proveedor.crear',
+        placement: 'row',
+        ocultarSiDeshabilitada: true,
+        states: ['REGISTRADA'],
+        available: row => admiteAjuste(row?.total, row?.saldo_pendiente),
+        message: 'Confirma el cierre del saldo pendiente e indica el motivo. El ajuste queda separado de los pagos.',
+        submitLabel: 'Confirmar ajuste',
+        fields: [{ name: 'motivo', label: 'Motivo del ajuste', type: 'textarea', required: true, maxLength: 150 }]
     },
     ...accionesRecepciones
 ];

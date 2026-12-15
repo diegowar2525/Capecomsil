@@ -2,7 +2,7 @@ const pool=require('../config/database');
 const findByMantenimiento=async(id,client=pool)=>(await client.query(`SELECT *,fecha::text FROM mantenimiento_pago WHERE id_mantenimiento=$1 ORDER BY mantenimiento_pago.fecha DESC,clave`,[id])).rows;
 const resumen=async(id,client=pool)=>(await client.query(`SELECT
  (COALESCE(f.importe_pagado_previo,0)+COALESCE(p.total,0))::text total_pagado,
- (m.monto-COALESCE(f.importe_pagado_previo,0)-COALESCE(p.total,0))::text saldo_pendiente
+ (m.monto-COALESCE(f.importe_pagado_previo,0)-COALESCE(p.total,0)-COALESCE(f.importe_ajuste_cierre,0))::text saldo_pendiente
  FROM mantenimiento m LEFT JOIN factura_proveedor f USING(id_factura_proveedor)
  LEFT JOIN LATERAL(SELECT sum(monto) total FROM mantenimiento_pago WHERE id_mantenimiento=m.id_mantenimiento AND estado='REGISTRADO') p ON true
  WHERE m.id_mantenimiento=$1`,[id])).rows[0];

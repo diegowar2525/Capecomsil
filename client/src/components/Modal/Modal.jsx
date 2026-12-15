@@ -1,7 +1,8 @@
 import { BackButton } from '../BackButton/BackButton.jsx';
 import { useEffect, useId, useRef } from 'react';
 
-export function Modal({ isOpen, title, onClose, children, footer, onBack, backLabel, backDisabled = false, className = '' }) {
+export function Modal({ isOpen, title, onClose, children, footer, onBack, backLabel, backDisabled = false,
+    className = '', conservarDesplazamiento = false }) {
     const titleId = useId();
     const ref = useRef(null);
     const closeRef = useRef(onClose);
@@ -30,9 +31,9 @@ export function Modal({ isOpen, title, onClose, children, footer, onBack, backLa
         return () => {
             document.body.style.overflow = previousOverflow;
             document.removeEventListener('keydown', handleKey);
-            if (previousFocus?.isConnected) previousFocus.focus();
+            if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: conservarDesplazamiento });
         };
-    }, [isOpen]);
+    }, [isOpen, conservarDesplazamiento]);
     if (!isOpen) return null;
     return <div className="modal-overlay" onClick={onClose}>
         <div ref={ref} className={`modal-container ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId}

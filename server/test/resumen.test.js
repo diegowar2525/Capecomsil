@@ -84,7 +84,8 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             ALTER TABLE pago ADD COLUMN id_pago serial, ADD COLUMN numero_comprobante text, ADD COLUMN fecha_anulacion timestamp;
             CREATE TEMP TABLE saldo_favor_cliente_historico(id_pago int,monto numeric);
             ALTER TABLE factura_proveedor ADD COLUMN fecha_emision date DEFAULT '2026-10-01', ADD COLUMN total numeric DEFAULT 100,
-                ADD COLUMN importe_pagado_previo numeric DEFAULT 0, ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp;
+                ADD COLUMN importe_pagado_previo numeric DEFAULT 0, ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp,
+                ADD COLUMN importe_ajuste_cierre numeric DEFAULT 0, ADD COLUMN fecha_ajuste_cierre timestamptz;
             CREATE TEMP TABLE prestamo_mechita(id_factura_proveedor int PRIMARY KEY,tipo_prestamo_mechita text,mes_sueldos date);
             INSERT INTO prestamo_mechita VALUES (1,'SUELDOS','2026-10-01'),(2,'OTROS',NULL);
             ALTER TABLE pago_proveedor ADD COLUMN fecha_anulacion timestamp;

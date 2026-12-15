@@ -23,7 +23,7 @@ export function AccionCatalogoPie({
                     {action.id === 'delete' && <DeleteIcon size={18} aria-hidden="true" />}
                     {saving
                         ? 'Procesando…'
-                        : action.query
+                        : action.submitLabel ?? (action.query
                           ? 'Consultar'
                           : action.id === 'delete'
                             ? action.label
@@ -31,7 +31,7 @@ export function AccionCatalogoPie({
                               ? 'Anular registro'
                               : !editable
                                 ? action.label
-                                : 'Guardar cambios'}
+                                : 'Guardar cambios')}
                 </button>
             )}
         </>

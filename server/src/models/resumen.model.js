@@ -177,7 +177,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
         ), documentos AS (
             SELECT 'cliente' tipo, f.valor_neto total, f.importe_pagado_previo previo, f.fecha_corte,
                 COALESCE(p.importe,0) abonos, NULL::integer id_proveedor, NULL::text proveedor,
-                NULL::text tipo_prestamo_mechita
+                NULL::text tipo_prestamo_mechita, 0::numeric ajuste
             FROM factura f
             LEFT JOIN LATERAL (
                 SELECT SUM(monto) importe FROM pago
@@ -188,7 +188,9 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
                 AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= $2::date+1)
             UNION ALL
             SELECT 'proveedor', f.total, f.importe_pagado_previo, f.fecha_corte, COALESCE(p.importe,0),
-                f.id_proveedor, pr.nombre, m.tipo_prestamo_mechita
+                f.id_proveedor, pr.nombre, m.tipo_prestamo_mechita,
+                CASE WHEN (f.fecha_ajuste_cierre AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+                     THEN f.importe_ajuste_cierre ELSE 0 END
             FROM factura_proveedor f JOIN proveedor pr USING(id_proveedor)
             LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
             LEFT JOIN LATERAL (
@@ -200,7 +202,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
                        ELSE f.fecha_emision END BETWEEN $1::date AND $2::date
                 AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= $2::date+1)
         ), limites AS (
-            SELECT tipo, id_proveedor, proveedor, tipo_prestamo_mechita, total,
+            SELECT tipo, id_proveedor, proveedor, tipo_prestamo_mechita, total, ajuste,
                 LEAST(total,abonos+previo) pagado_max,
                 LEAST(total,abonos+CASE WHEN fecha_corte <= $2::date+1 THEN previo ELSE 0 END) pagado_min
             FROM documentos
@@ -208,7 +210,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
             SELECT id_proveedor, tipo_prestamo_mechita,
                 CASE tipo_prestamo_mechita WHEN 'SUELDOS' THEN 'Mechita · Sueldos'
                     WHEN 'OTROS' THEN 'Mechita · Otros préstamos' ELSE proveedor END proveedor,
-                SUM(total) total, SUM(pagado_min) pagado, SUM(total-pagado_max) pendiente,
+                SUM(total) total, SUM(pagado_min) pagado, SUM(total-pagado_max-ajuste) pendiente,
                 SUM(pagado_max-pagado_min) incierto
             FROM limites WHERE tipo='proveedor'
             GROUP BY id_proveedor, proveedor, tipo_prestamo_mechita
@@ -219,7 +221,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
             COALESCE(SUM(pagado_max-pagado_min) FILTER (WHERE tipo='cliente'),0) cobros_inciertos,
             COALESCE(SUM(total) FILTER (WHERE tipo='proveedor'),0) proveedores_total_cierre,
             COALESCE(SUM(pagado_min) FILTER (WHERE tipo='proveedor'),0) proveedores_pagado_cierre,
-            COALESCE(SUM(total-pagado_max) FILTER (WHERE tipo='proveedor'),0) proveedores_pendiente_cierre,
+            COALESCE(SUM(total-pagado_max-ajuste) FILTER (WHERE tipo='proveedor'),0) proveedores_pendiente_cierre,
             COALESCE(SUM(pagado_max-pagado_min) FILTER (WHERE tipo='proveedor'),0) proveedores_inciertos,
             COALESCE((SELECT json_agg(d ORDER BY d.total DESC, d.proveedor, d.id_proveedor)
                 FROM desglose_proveedores d),'[]') proveedores_al_cierre

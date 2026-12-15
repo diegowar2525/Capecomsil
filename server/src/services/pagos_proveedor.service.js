@@ -55,6 +55,9 @@ const createPago = async (data) => {
         if (factura.estado === "ANULADA") {
             throw createHttpError("No se puede pagar una factura anulada", 409);
         }
+        if (Number(factura.importe_ajuste_cierre) > 0) {
+            throw createHttpError("La factura está liquidada por ajuste", 409);
+        }
         if (factura.historico && datosValidados.fecha_pago < new Date(factura.fecha_corte).toISOString().slice(0,10)) {
             throw createHttpError("El pago anterior al corte pertenece al saldo previo", 400);
         }
@@ -90,7 +93,10 @@ const anularPago = async (id, data) => {
             throw createHttpError("Pago de proveedor no encontrado", 404);
         }
         // Mismo bloqueo que en altas: serializa pagos y anulaciones de la factura.
-        await facturaModel.findByIdForUpdate(client, original.id_factura_proveedor);
+        const factura = await facturaModel.findByIdForUpdate(client, original.id_factura_proveedor);
+        if (Number(factura?.importe_ajuste_cierre) > 0) {
+            throw createHttpError("El pago pertenece a una factura liquidada por ajuste", 409);
+        }
         const pago = await pagoModel.anular(client, id, motivo);
         if (!pago) {
             throw createHttpError("El pago ya está anulado", 409);

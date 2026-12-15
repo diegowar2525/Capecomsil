@@ -6,7 +6,7 @@ export const api = {
     ...crearCatalogoApi(path),
     opciones: (signal) => cargarOpciones({"id_proveedor": ["/api/proveedores", "id_proveedor", "nombre"], "id_producto": ["/api/productos", "id_producto", "nombre"]}, signal),
     ejecutar: (action, id, data) => {
-        const route = { annul: 'anular', finish: 'finalizar', fulfill: 'cumplimientos' }[action];
+        const route = { annul: 'anular', finish: 'finalizar', fulfill: 'cumplimientos', 'ajuste-cierre': 'ajuste-cierre' }[action];
         if (!route) throw new Error('Acción no admitida.');
         return requestJson(`${path}/${id}/${route}`, { method: 'POST', data });
     }
