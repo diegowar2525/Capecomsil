@@ -8,13 +8,16 @@ import {
 } from '../services/costos-operativos.api.js';
 export function useCostosOperativos() {
     const periodo = periodoDesdeHash();
+    const aviso = new URLSearchParams(window.location.hash.split('?')[1]);
+    const desde = aviso.get('desde'), hasta = aviso.get('hasta');
+    const rangoAviso = /^\d{4}-\d{2}-\d{2}$/.test(desde ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(hasta ?? '') && desde <= hasta;
     const [f, actualizarFiltros] = useState({
-        desde: periodo?.fecha_desde ?? hoy(),
-        hasta: periodo?.fecha_hasta ?? hoy(),
+        desde: rangoAviso ? desde : periodo?.fecha_desde ?? hoy(),
+        hasta: rangoAviso ? hasta : periodo?.fecha_hasta ?? hoy(),
         situacion: !periodo || periodo.pendientes ? 'PENDIENTE_RESOLVER' : '',
         id_vehiculo: '',
         id_chofer: '',
-        concepto: ''
+        concepto: rangoAviso ? aviso.get('concepto') ?? '' : ''
     });
     const [data, setData] = useState(null),
         [error, setError] = useState(''),

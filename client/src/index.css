@@ -5,8 +5,10 @@
 
 /* Components */
 @import './styles/components/sidebar.css';
+@import './styles/components/app-navbar.css';
 @import './styles/modules/registro-cheques.css';
 @import './styles/modules/registro-cheques-detalle.css';
+@import './styles/components/marca-capecomsil.css';
 @import './styles/components/page-header.css';
 @import './styles/components/badge.css';
 @import './styles/components/modal.css';

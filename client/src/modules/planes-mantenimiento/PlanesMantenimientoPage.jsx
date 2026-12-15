@@ -32,5 +32,7 @@ const definition = {
     permissionResource: 'planes_mantenimiento'
 };
 export function PlanesMantenimientoPage() {
-    return <CatalogoConectado definition={definition} controller={usePlanesMantenimiento()} />;
+    const detalle = new URLSearchParams(window.location.hash.split('?')[1]).get('detalle');
+    const openOnLoad = /^[1-9][0-9]*$/.test(detalle ?? '') ? { action: 'detail', id: Number(detalle) } : undefined;
+    return <CatalogoConectado definition={{ ...definition, openOnLoad }} controller={usePlanesMantenimiento()} />;
 }

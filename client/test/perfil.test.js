@@ -34,21 +34,21 @@ test('Perfil API: consulta sesión, envía cookies y CSRF, informa sesión venci
     await assert.rejects(consultarPerfil(), { status: 401 });
 });
 
-test('Sidebar y página muestran identidad real y solo edición de perfil', async () => {
+test('El navbar muestra el avatar y la página permite editar el perfil', async () => {
     const server = await createServer({ server: { middlewareMode: true, watch: null, hmr: false }, appType: 'custom' });
     try {
         const { PerfilContext } = await server.ssrLoadModule('/src/modules/perfil/context/perfil.context.js');
-        const { SidebarPerfil } = await server.ssrLoadModule('/src/modules/perfil/components/SidebarPerfil.jsx');
+        const { NavbarPerfil } = await server.ssrLoadModule('/src/modules/perfil/components/NavbarPerfil.jsx');
         const { PerfilPage } = await server.ssrLoadModule('/src/modules/perfil/PerfilPage.jsx');
         const usuario = { id_usuario: 1, nombre: 'Ana Pérez', nombre_usuario: 'ana.perez', correo: 'ana@example.com', rol: 'OPERADOR', imagen_url: 'https://example.com/avatar.jpg' };
         const render = (Component, value) => renderToStaticMarkup(createElement(PerfilContext.Provider, { value }, createElement(Component)));
         const value = { usuario, loading: false, error: '' };
-        const sidebar = render(SidebarPerfil, value);
-        assert.match(sidebar, /href="#\/perfil"/);
-        assert.match(sidebar, /Ana Pérez/);
-        assert.match(sidebar, /Operador/);
-        assert.match(sidebar, /src="https:\/\/example.com\/avatar.jpg"/);
-        assert.match(render(SidebarPerfil, { ...value, usuario: { ...usuario, imagen_url: null } }), />AP</);
+        const navbar = render(NavbarPerfil, value);
+        assert.match(navbar, /href="#\/perfil"/);
+        assert.match(navbar, /aria-label="Editar perfil de Ana Pérez"/);
+        assert.doesNotMatch(navbar, />Ana Pérez<|>Operador</);
+        assert.match(navbar, /src="https:\/\/example.com\/avatar.jpg"/);
+        assert.match(render(NavbarPerfil, { ...value, usuario: { ...usuario, imagen_url: null } }), />AP</);
         const page = render(PerfilPage, value);
         assert.match(page, /Editar perfil/);
         assert.match(page, /ana@example.com/);

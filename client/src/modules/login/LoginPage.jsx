@@ -1,4 +1,4 @@
-import logo from '../../assets/brand/capecomsil.png';
+import { MarcaCapecomsil } from '../../components/MarcaCapecomsil/MarcaCapecomsil.jsx';
 import { useLogin } from './hooks/useLogin.js';
 import { LimiteIntentos } from './components/LimiteIntentos.jsx';
 
@@ -16,7 +16,7 @@ export function LoginPage({ onLoginSuccess, message = '' }) {
                 {message && <p role="status">{message}</p>}
                 <div className="lock-card-top-bar" />
                 <div className="lock-brand">
-                    <h1 className="lock-company-name"><img src={logo} alt="Capecomsil S.A." /></h1>
+                    <h1 className="lock-company-name"><MarcaCapecomsil /></h1>
                     <p className="lock-subtitle">Sistema de Gestión y Transporte de Combustible</p>
 
                     <span className="lock-status-pill">Acceso Bloqueado</span>

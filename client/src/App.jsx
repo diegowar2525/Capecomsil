@@ -17,7 +17,7 @@ function Panel() {
         return <main className="view-content"><AppRoutes path={path} /></main>;
     }
     const navigation = getNavigation(routes.filter(route => puedeVerRuta(route, permisos)));
-    return <AppLayout navigation={navigation} activePath={path}><AppRoutes path={path} /></AppLayout>;
+    return <AppLayout navigation={navigation} activePath={path} pageTitle={route?.label}><AppRoutes path={path} /></AppLayout>;
 }
 
 export function App() {

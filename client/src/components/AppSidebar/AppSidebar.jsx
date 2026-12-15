@@ -1,7 +1,5 @@
-import logo from '../../assets/brand/capecomsil.png';
 import { ChevronDown } from 'lucide-react';
 import { SidebarIcon } from './SidebarIcon.jsx';
-import { SidebarPerfil } from '../../modules/perfil/components/SidebarPerfil.jsx';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
 
 import { useId, useState } from 'react';
@@ -50,38 +48,27 @@ export function Sidebar({
     isOpen,
     onClose,
     sidebarRef,
-    isMobile
+    isMobile,
+    desktopHidden,
+    onBlur
 }) {
     const { permisos } = useAuth();
-    const resumenActivo = activePath === '/dashboard';
     return (
         <aside
             id="app-sidebar"
             ref={sidebarRef}
+            onBlur={onBlur}
             className={`sidebar ${isOpen ? 'sidebar-open' : ''}`}
             aria-label="Navegación principal"
             aria-modal={isMobile && isOpen ? 'true' : undefined}
             role={isMobile && isOpen ? 'dialog' : undefined}
-            inert={isMobile && !isOpen}
+            inert={desktopHidden || (isMobile && !isOpen)}
         >
-            <div className="sidebar-brand">
-                <a className="sidebar-brand-title" href="#/dashboard" onClick={onClose}
-                    aria-label="Capecomsil S.A. — Ir al Panel de inicio"
-                    aria-current={resumenActivo ? 'page' : undefined}>
-                    <img src={logo} alt="" />
-                </a>
-
-                <button
-                    type="button"
-                    className="sidebar-close-btn"
-                    onClick={onClose}
-                    aria-label="Cerrar menú"
-                >
+            {isMobile && <div className="sidebar-menu-header">
+                <button type="button" className="sidebar-close-btn" onClick={onClose} aria-label="Cerrar menú">
                     &times;
                 </button>
-            </div>
-
-            <SidebarPerfil activePath={activePath} onClose={onClose} />
+            </div>}
 
             <nav className="sidebar-nav">
                 {permisos.includes('informes.consultar') && [

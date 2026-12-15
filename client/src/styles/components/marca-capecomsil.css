@@ -1,0 +1,43 @@
+.marca-capecomsil {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5em;
+    max-width: 100%;
+    font-size: inherit;
+    font-weight: 750;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.marca-capecomsil-simbolo {
+    position: relative;
+    flex: 0 0 1.7em;
+    height: 1em;
+}
+
+.marca-capecomsil-simbolo::before,
+.marca-capecomsil-simbolo::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: .47em;
+    border-radius: .13em;
+    transform: skewX(-37deg);
+}
+
+.marca-capecomsil-simbolo::before {
+    left: .32em;
+    height: 1em;
+    background: var(--accent-primary);
+}
+
+.marca-capecomsil-simbolo::after {
+    left: .94em;
+    height: .83em;
+    background: var(--accent-border);
+}
+
+.sidebar-brand .marca-capecomsil-simbolo::before {
+    background: var(--report-accent-border);
+}

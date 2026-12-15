@@ -18,43 +18,6 @@
     object-fit: cover;
 }
 
-.sidebar-profile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 16px 20px;
-    color: var(--text-inverse);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(255, 255, 255, .08);
-}
-
-.sidebar-profile:hover,
-.sidebar-profile[aria-current="page"] {
-    background: var(--bg-sidebar-hover);
-}
-
-.sidebar-profile:focus-visible {
-    outline: 3px solid var(--sidebar-category-color);
-    outline-offset: -3px;
-}
-
-.sidebar-profile-info {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.sidebar-profile-info strong {
-    font-size: .875rem;
-}
-
-.sidebar-profile-info>span {
-    font-size: .8rem;
-    color: var(--sidebar-category-color);
-}
-
 .profile-card {
     width: 100%;
     max-width: 640px;

@@ -47,7 +47,7 @@ WITH origenes AS (
       WHEN concepto='REMUNERACION' THEN 'AUTOMATICO'
       WHEN importe_real IS NULL THEN 'PENDIENTE_RESOLVER'
       WHEN importe_real=0 THEN 'SIN_COSTO'
-      WHEN f.id_factura_proveedor IS NOT NULL AND f.total>COALESCE(f.importe_pagado_previo,0)+COALESCE(p.pagado,0) THEN 'PENDIENTE_PAGO'
+      WHEN f.id_factura_proveedor IS NOT NULL AND f.total>COALESCE(f.importe_pagado_previo,0)+COALESCE(p.pagado,0)+f.importe_ajuste_cierre THEN 'PENDIENTE_PAGO'
       WHEN f.id_factura_proveedor IS NULL AND id_mantenimiento IS NOT NULL AND importe_real>desembolsado_directo THEN 'PENDIENTE_PAGO'
       ELSE 'PAGADO' END situacion
  FROM datos d LEFT JOIN factura_proveedor f ON f.id_factura_proveedor=d.factura
@@ -85,5 +85,10 @@ const combustible = async (f,client=pool) => (await client.query(`
  FROM vehiculo v LEFT JOIN estimado e USING(id_vehiculo) LEFT JOIN real r USING(id_vehiculo)
  WHERE ($3::int IS NULL OR v.id_vehiculo=$3) AND (e.id_vehiculo IS NOT NULL OR r.id_vehiculo IS NOT NULL)
  ORDER BY v.placa`,[f.desde,f.hasta,f.id_vehiculo])).rows;
-module.exports={listar,buscar,anteriores,combustible};
+const avisosPendientes = async (client = pool) => (await client.query(origenes + `
+ SELECT concepto, count(*)::int cantidad, min(fecha)::text desde, max(fecha)::text hasta
+ FROM listado
+ WHERE situacion = 'PENDIENTE_RESOLVER' AND fecha <= (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date
+ GROUP BY concepto ORDER BY concepto`)).rows;
+module.exports={listar,buscar,anteriores,combustible,avisosPendientes};
 

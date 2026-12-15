@@ -1,12 +1,13 @@
 
 import { useEffect, useRef, useState } from 'react';
-import logo from '../assets/brand/capecomsil.png';
+import { AppNavbar } from '../components/AppNavbar/AppNavbar.jsx';
 import { Sidebar } from '../components/AppSidebar/AppSidebar.jsx';
 
 const MOBILE_BREAKPOINT = '(max-width: 1023px)';
 
-export function AppLayout({ navigation, activePath, children }) {
+export function AppLayout({ navigation, activePath, pageTitle, children }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [sidebarVisible, setSidebarVisible] = useState(false);
     const [isMobile, setIsMobile] = useState(
         () => window.matchMedia(MOBILE_BREAKPOINT).matches
     );
@@ -14,6 +15,9 @@ export function AppLayout({ navigation, activePath, children }) {
     const sidebarRef = useRef(null);
     const menuButtonRef = useRef(null);
     const previousFocusRef = useRef(null);
+    const edgeRef = useRef(null);
+    const edgeTimer = useRef(null);
+    const enfocarMenu = useRef(false);
 
     const isDrawerOpen = isMobile && sidebarOpen;
 
@@ -24,11 +28,14 @@ export function AppLayout({ navigation, activePath, children }) {
         const handleChange = (event) => {
             setIsMobile(event.matches);
             setSidebarOpen(false);
+            setSidebarVisible(false);
+            clearTimeout(edgeTimer.current);
         };
 
         mediaQuery.addEventListener('change', handleChange);
 
         return () => {
+            clearTimeout(edgeTimer.current);
             mediaQuery.removeEventListener('change', handleChange);
         };
     }, []);
@@ -36,7 +43,34 @@ export function AppLayout({ navigation, activePath, children }) {
     // Cerrar al cambiar de sección
     useEffect(() => {
         setSidebarOpen(false);
+        setSidebarVisible(false);
+        clearTimeout(edgeTimer.current);
     }, [activePath]);
+
+    useEffect(() => {
+        if (!sidebarVisible || isMobile) return;
+        if (enfocarMenu.current) {
+            enfocarMenu.current = false;
+            sidebarRef.current?.querySelector('a')?.focus();
+        }
+        const cerrarConEscape = event => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            const focoEnMenu = sidebarRef.current?.contains(document.activeElement);
+            setSidebarVisible(false);
+            if (focoEnMenu) edgeRef.current?.focus();
+        };
+        const cerrarAlSalir = event => {
+            const sidebar = sidebarRef.current;
+            if (event.pointerType === 'mouse' && sidebar && !sidebar.contains(event.target) &&
+                !sidebar.contains(document.activeElement)) setSidebarVisible(false);
+        };
+        document.addEventListener('keydown', cerrarConEscape);
+        window.addEventListener('pointermove', cerrarAlSalir);
+        return () => {
+            document.removeEventListener('keydown', cerrarConEscape);
+            window.removeEventListener('pointermove', cerrarAlSalir);
+        };
+    }, [sidebarVisible, isMobile]);
 
     // Bloquear scroll y administrar el foco
     useEffect(() => {
@@ -136,10 +170,11 @@ export function AppLayout({ navigation, activePath, children }) {
 
     const closeSidebar = () => {
         setSidebarOpen(false);
+        setSidebarVisible(false);
     };
 
     return (
-        <div className="app-layout">
+        <div className="app-layout" data-sidebar-hidden={!isMobile && !sidebarVisible}>
             <Sidebar
                 groups={navigation}
                 activePath={activePath}
@@ -147,6 +182,10 @@ export function AppLayout({ navigation, activePath, children }) {
                 onClose={closeSidebar}
                 sidebarRef={sidebarRef}
                 isMobile={isMobile}
+                desktopHidden={!isMobile && !sidebarVisible}
+                onBlur={!isMobile ? event => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setSidebarVisible(false);
+                } : undefined}
             />
 
             {isDrawerOpen && (
@@ -157,25 +196,29 @@ export function AppLayout({ navigation, activePath, children }) {
                 />
             )}
 
+            {!isMobile && <button type="button" ref={edgeRef} className="desktop-sidebar-edge"
+                onPointerEnter={event => {
+                    if (event.pointerType !== 'mouse' || sidebarVisible) return;
+                    clearTimeout(edgeTimer.current);
+                    edgeTimer.current = setTimeout(() => setSidebarVisible(true), 180);
+                }}
+                onPointerLeave={() => clearTimeout(edgeTimer.current)}
+                onClick={() => {
+                    clearTimeout(edgeTimer.current);
+                    if (sidebarVisible) sidebarRef.current?.querySelector('a')?.focus();
+                    else {
+                        enfocarMenu.current = true;
+                        setSidebarVisible(true);
+                    }
+                }}
+                aria-label="Abrir menú de navegación"
+                aria-expanded={sidebarVisible} aria-controls="app-sidebar" />}
             <div
                 className="main-container"
                 inert={isDrawerOpen}
             >
-                <header className="mobile-header">
-                    <button
-                        ref={menuButtonRef}
-                        type="button"
-                        className="sidebar-toggle-btn"
-                        onClick={openSidebar}
-                        aria-label="Abrir menú de navegación"
-                        aria-expanded={isDrawerOpen}
-                        aria-controls="app-sidebar"
-                    >
-                        ☰
-                    </button>
-
-                    <img className="mobile-header-logo" src={logo} alt="Capecomsil S.A." />
-                </header>
+                <AppNavbar activePath={activePath} pageTitle={pageTitle} isMobile={isMobile}
+                    isDrawerOpen={isDrawerOpen} menuButtonRef={menuButtonRef} openSidebar={openSidebar} />
 
                 <main className="view-content">
                     {children}
