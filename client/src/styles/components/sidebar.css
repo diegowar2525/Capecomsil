@@ -22,6 +22,19 @@
   gap: 20px;
 }
 
+.sidebar-brand {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  padding-block: 1.5rem .5rem;
+}
+
+@media (min-width: 1024px) {
+  .sidebar-brand {
+    min-height: max(3.75rem, calc(12.5dvh - 1rem));
+  }
+}
+
 .sidebar-section-label {
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -97,7 +110,7 @@
   bottom: 12px;
   width: 3px;
   border-radius: 3px;
-  background: var(--text-inverse);
+  background: var(--brand-orange);
 }
 
 .sidebar-link.active {

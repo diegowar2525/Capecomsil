@@ -149,8 +149,8 @@
 }
 
 .liquidacion-estado--preparada {
-    background: #ede9fe;
-    color: #6d28d9;
+    background: var(--accent-light);
+    color: var(--accent-primary);
 }
 
 .liquidacion-estado--confirmada {
@@ -184,17 +184,17 @@
 }
 
 .liquidacion-progreso li.completado {
-    border-color: #7c3aed;
-    color: #6d28d9;
-    background: #f5f3ff;
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+    background: var(--bg-form-card);
 }
 
 .liquidacion-progreso li[aria-current] {
     font-weight: 700;
-    background: #6d28d9;
+    background: var(--accent-primary);
     color: #fff;
-    border-color: #4c1d95;
-    box-shadow: 0 0 0 2px #c4b5fd;
+    border-color: var(--accent-hover);
+    box-shadow: 0 0 0 2px var(--accent-border);
     border-radius: .5rem .5rem 0 0;
 }
 

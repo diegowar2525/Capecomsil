@@ -1,0 +1,27 @@
+.aviso-operacion {
+    position: fixed;
+    z-index: 210;
+    inset-inline-end: max(1rem, env(safe-area-inset-right));
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    max-inline-size: min(24rem, calc(100% - 2rem));
+    pointer-events: none;
+}
+
+.aviso-operacion-cuerpo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .65rem .85rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-md);
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.aviso-operacion-cuerpo svg {
+    flex-shrink: 0;
+    color: var(--status-success-text);
+}

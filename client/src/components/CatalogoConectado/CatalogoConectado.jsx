@@ -1,4 +1,5 @@
 import { CatalogoRegistroUnico } from './CatalogoRegistroUnico.jsx';
+import { avisarOperacion } from '../../services/avisos-operacion.js';
 import { useEffect, useState } from 'react';
 import { PageHeader } from '../PageHeader/PageHeader.jsx';
 import { Listado } from '../Listado/Listado.jsx';
@@ -57,18 +58,12 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
             : actions.find(item => item.id === request.action));
         return action && allowed(action) ? {action, id: request.id} : null;
     });
-    const [message, setMessage] = useState('');
     const open = (action, id) => {
-        setMessage('');
         setDialog({ action, id });
     };
     const saved = (action) => {
         setDialog(null);
-        setMessage(
-            definition.successMessages?.[action] ?? (action === 'delete'
-                ? 'Registro eliminado correctamente.'
-                : 'Cambios guardados correctamente.')
-        );
+        avisarOperacion(action, definition.successMessages?.[action]);
         if (!single) recargar();
     };
 
@@ -142,7 +137,6 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
                         </button>
                     ))}
             </div>
-            {message && <p role="status">{message}</p>}
             {single ? (
                 <CatalogoRegistroUnico {...{ loading, error, recargar, registro, Card }}
                     onEdit={definition.editInCard && canEdit
@@ -212,7 +206,6 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
                     onBack={dialog.previous ? () => setDialog(dialog.previous) : undefined}
                     backLabel="Volver al detalle"
                     onAction={(action, id) => {
-                        setMessage('');
                         setDialog({ action, id, previous: dialog });
                     }}
                 />

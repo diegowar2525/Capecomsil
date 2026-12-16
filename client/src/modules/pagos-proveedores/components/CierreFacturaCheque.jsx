@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../../auth/hooks/useAuth.js';
 import { dinero } from '../../../domain/dinero.js';
 import { requestJson } from '../../../services/http.js';
+import { avisarOperacion } from '../../../services/avisos-operacion.js';
 import { admiteAjuste } from '../../facturas-proveedores/domain/ajuste-cierre.js';
 
 export function CierreFacturaCheque({ factura, alAjustar }) {
@@ -30,6 +31,7 @@ export function CierreFacturaCheque({ factura, alAjustar }) {
                 method: 'POST', data: { motivo: motivo.trim() }
             });
             alAjustar(factura.id_factura, ajuste);
+            avisarOperacion('ajuste', 'Factura liquidada por ajuste.');
         } catch (fallo) {
             setError(fallo.message);
         } finally {

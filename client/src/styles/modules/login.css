@@ -18,7 +18,7 @@
     width: 480px;
     height: 480px;
     border-radius: 50%;
-    background: radial-gradient(circle, var(--login-blue-glow) 0%, transparent 70%);
+    background: radial-gradient(circle, var(--login-accent-glow) 0%, transparent 70%);
     top: -140px;
     right: -100px;
     pointer-events: none;
@@ -57,7 +57,7 @@
     left: 0;
     right: 0;
     height: 5px;
-    background: linear-gradient(90deg, var(--bg-sidebar) 0%, var(--login-blue-primary) 50%, var(--status-info-text) 100%);
+    background: linear-gradient(90deg, var(--bg-sidebar) 0%, var(--login-accent-primary) 50%, var(--status-info-text) 100%);
 }
 
 /* Encabezado y Logo CAPECOMSIL S.A. */
@@ -128,8 +128,8 @@
 
 .lock-input:focus {
     background-color: var(--bg-surface);
-    border-color: var(--login-blue-primary);
-    box-shadow: 0 0 0 3px var(--login-blue-glow);
+    border-color: var(--login-accent-primary);
+    box-shadow: 0 0 0 3px var(--login-accent-glow);
 }
 
 .lock-input:disabled {
@@ -144,7 +144,7 @@
     padding: 12px 16px;
     border: none;
     border-radius: var(--radius-md);
-    background-color: var(--login-blue-primary);
+    background-color: var(--login-accent-primary);
     color: var(--text-inverse);
     font-size: 0.925rem;
     font-weight: 600;
@@ -157,7 +157,7 @@
 }
 
 .lock-submit-btn:hover:not(:disabled) {
-    background-color: var(--login-blue-hover);
+    background-color: var(--login-accent-hover);
 }
 
 .lock-submit-btn:active:not(:disabled) {
@@ -175,7 +175,7 @@
     margin-top: 16px;
     padding: 12px 14px;
     border-radius: var(--radius-md);
-    background-color: var(--login-blue-light);
+    background-color: var(--login-accent-light);
     border: 1px solid rgba(3, 105, 161, 0.2);
     display: flex;
     flex-direction: column;
@@ -213,7 +213,7 @@
 .lock-progress-bar {
     width: 45%;
     height: 100%;
-    background-color: var(--login-blue-primary);
+    background-color: var(--login-accent-primary);
     border-radius: 999px;
     animation: lock-progress-slide 1.2s ease-in-out infinite;
 }

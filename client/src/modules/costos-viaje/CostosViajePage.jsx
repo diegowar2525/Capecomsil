@@ -1,4 +1,5 @@
 import { SeleccionCostosToolbar } from './components/SeleccionCostosToolbar.jsx';
+import { avisarOperacion } from '../../services/avisos-operacion.js';
 import { CostosFiltros } from './components/CostosFiltros.jsx';
 import { useCostosOperativos } from './hooks/useCostosOperativos.js';
 import {
@@ -189,8 +190,9 @@ export function CostosViajePage() {
                     onBack={dialog.previous ? () => setDialog(dialog.previous) : undefined}
                     backLabel="Volver al detalle"
                     onClose={() => setDialog(null)}
-                    onSaved={() => {
+                    onSaved={(accion) => {
                         setDialog(null);
+                        avisarOperacion(accion);
                         recargar();
                     }}
                 />

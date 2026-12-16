@@ -1,4 +1,5 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
+import { avisarOperacion } from '../../../services/avisos-operacion.js';
 import { useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { ajustarCombustible } from '../services/combustible.api.js';
@@ -26,8 +27,9 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
         .sort((a, b) =>
             String(b.registrado_en).localeCompare(String(a.registrado_en))
         )[0];
-    const saved = () => {
+    const saved = (accion) => {
         setVista('resumen');
+        avisarOperacion(accion);
         setBusy(false);
         recargar();
         onSaved();

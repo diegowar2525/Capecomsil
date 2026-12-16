@@ -2136,7 +2136,7 @@ CREATE TABLE factura_proveedor (
     fecha_ajuste_cierre timestamptz,
     motivo_ajuste_cierre varchar(150),
     usuario_ajuste_cierre integer,
-    factura_proveedor_ajuste_cierre_check CHECK (
+    CONSTRAINT factura_proveedor_ajuste_cierre_check CHECK (
         (importe_ajuste_cierre = 0 AND fecha_ajuste_cierre IS NULL
             AND motivo_ajuste_cierre IS NULL AND usuario_ajuste_cierre IS NULL)
         OR (importe_ajuste_cierre > 0 AND importe_ajuste_cierre * 20 < total

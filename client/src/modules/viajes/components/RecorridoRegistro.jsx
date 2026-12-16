@@ -1,4 +1,5 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
+import { avisarOperacion } from '../../../services/avisos-operacion.js';
 import { BackButton } from '../../../components/BackButton/BackButton.jsx';
 import { useMemo } from 'react';
 import { CatalogoModal } from '../../../components/CatalogoConectado/CatalogoModal.jsx';
@@ -32,6 +33,6 @@ export function RecorridoRegistro({ dialog, busy, onBusy, onClose, onTrayecto, o
         <h3>{esTrayecto ? 'Crear trayecto' : 'Configurar peaje'}</h3>
         <NotasDetalle items={[<>{esTrayecto ? 'Completa la conexión y continúa con el viaje.' : 'El importe entrará en vigencia inmediatamente y finalizará la configuración anterior. No cubre fechas anteriores del viaje. Si no hay peaje, indica 0.'}</>]} />
         <CatalogoModal embedded definition={definition} action={{ id: 'create', label: esTrayecto ? 'Crear trayecto' : 'Configurar peaje' }}
-            guardar={guardar} onBusy={onBusy} onSaved={onClose} />
+            guardar={guardar} onBusy={onBusy} onSaved={(accion) => { onClose(); avisarOperacion(accion); }} />
     </section>;
 }

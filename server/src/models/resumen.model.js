@@ -245,21 +245,27 @@ async function facturacionAlCierre({ fecha_desde, fecha_hasta }, client = pool) 
             FROM liquidaciones_facturadas GROUP BY id_factura
         ), facturas AS (
             SELECT f.id_factura, f.id_empresa, f.numero_factura, f.fecha_emision::text,
+                c.fecha_ultimo_cobro,
                 fuente.gasolinera_documento, p.id_factura IS NOT NULL vinculada, p.id_grupo, p.diferencia_neta,
+                COALESCE(p.mes_servicio,fuente.mes_servicio,date_trunc('month',f.fecha_emision)::date) mes_servicio,
                 COALESCE(p.mes_servicio,fuente.mes_servicio,date_trunc('month',f.fecha_emision)::date) BETWEEN $1::date AND $2::date principal,
                 f.valor_neto total_cobrable,
-                LEAST(f.valor_neto, COALESCE(c.abonos,0)+CASE WHEN f.fecha_corte <= $2::date+1
+                LEAST(f.valor_neto, COALESCE(c.abonos,0)+CASE WHEN f.fecha_corte <= plazo.fecha_vencimiento+1
                     THEN f.importe_pagado_previo ELSE 0 END) total_cobrado,
                 LEAST(f.valor_neto, COALESCE(c.abonos,0)+f.importe_pagado_previo) cobrado_max
             FROM factura f
             LEFT JOIN periodos p USING(id_factura)
             LEFT JOIN factura_periodo_fuente fuente USING(id_factura)
+            CROSS JOIN LATERAL (
+                SELECT (f.fecha_emision + interval '1 month')::date fecha_vencimiento
+            ) plazo
             LEFT JOIN LATERAL (
-                SELECT SUM(p.monto) abonos FROM pago p
-                WHERE p.id_factura=f.id_factura AND p.fecha_pago <= $2::date
-                    AND (p.estado='REGISTRADO' OR p.fecha_anulacion >= $2::date+1)
+                SELECT SUM(p.monto) abonos, MAX(p.fecha_pago)::text fecha_ultimo_cobro FROM pago p
+                WHERE p.id_factura=f.id_factura AND p.fecha_pago <= plazo.fecha_vencimiento
+                    AND (p.estado='REGISTRADO' OR p.fecha_anulacion >= plazo.fecha_vencimiento+1)
             ) c ON true
-            WHERE COALESCE(p.visible, COALESCE(fuente.mes_servicio,f.fecha_emision) BETWEEN $1::date AND $2::date)
+            WHERE COALESCE(p.visible, COALESCE(fuente.mes_servicio,date_trunc('month',f.fecha_emision)::date)
+                    BETWEEN $1::date AND $2::date)
                 AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= $2::date+1)
         ), liquidaciones_mes AS (
             SELECT lf.* FROM liquidaciones_facturadas lf JOIN facturas f USING(id_factura)
@@ -278,29 +284,31 @@ async function facturacionAlCierre({ fecha_desde, fecha_hasta }, client = pool) 
             GROUP BY dl.id_detalle_viaje
         ), viajes_mes AS (
             SELECT fe.id_factura, CASE WHEN fe.id_factura IS NULL THEN d.id_gasolinera END id_gasolinera,
-                COUNT(DISTINCT v.id_viaje)::int viajes
+                COUNT(DISTINCT v.id_viaje)::int viajes, SUM(d.galones) galones
             FROM viaje v JOIN detalle_viaje d USING(id_viaje)
             LEFT JOIN factura_por_entrega fe USING(id_detalle_viaje)
             WHERE v.estado='REGISTRADO' AND v.fecha_inicio >= $1::date AND v.fecha_inicio < $2::date+1
             GROUP BY 1,2
         ), desglose AS (
             SELECT f.id_factura, COALESCE(ef.id_empresa, f.id_empresa) id_empresa, ef.orden_estacion,
-                COALESCE(ef.gasolinera,f.gasolinera_documento) gasolinera, vm.viajes, f.numero_factura, f.fecha_emision, f.vinculada,
-                f.id_grupo, f.diferencia_neta,
-                CASE WHEN f.principal THEN f.total_cobrable END total_cobrable,
-                CASE WHEN f.principal THEN f.total_cobrado END total_cobrado,
-                CASE WHEN f.principal THEN f.total_cobrable-f.cobrado_max END pendiente,
-                CASE WHEN f.principal THEN f.cobrado_max-f.total_cobrado END incierto
+                COALESCE(ef.gasolinera,f.gasolinera_documento) gasolinera, vm.viajes, vm.galones, f.numero_factura, f.fecha_emision, f.fecha_ultimo_cobro, f.vinculada,
+                f.id_grupo, f.diferencia_neta, f.mes_servicio, f.principal,
+                f.total_cobrable, f.total_cobrado,
+                f.total_cobrable-f.cobrado_max pendiente,
+                f.cobrado_max-f.total_cobrado incierto
             FROM facturas f
             LEFT JOIN estaciones_facturadas ef USING(id_factura)
             LEFT JOIN viajes_mes vm USING(id_factura)
             UNION ALL
-            SELECT NULL, g.id_empresa, g.id_gasolinera, g.nombre, vm.viajes, NULL, NULL, false, NULL, NULL, NULL, NULL, NULL, NULL
+            SELECT NULL, g.id_empresa, g.id_gasolinera, g.nombre, vm.viajes, vm.galones, NULL, NULL, NULL, false, NULL, NULL,
+                NULL, false, NULL, NULL, NULL, NULL
             FROM viajes_mes vm JOIN gasolinera g USING(id_gasolinera)
             WHERE vm.id_factura IS NULL
         )
-        SELECT d.id_factura, d.gasolinera, d.viajes, d.numero_factura, d.fecha_emision, d.vinculada, d.id_grupo, d.diferencia_neta,
-            d.total_cobrable, d.total_cobrado, d.pendiente, d.incierto
+        SELECT d.id_factura, d.gasolinera, d.viajes, d.galones, d.numero_factura, d.fecha_emision, d.vinculada, d.id_grupo, d.diferencia_neta,
+            d.fecha_ultimo_cobro,
+            d.total_cobrable, d.total_cobrado, d.pendiente, d.incierto, d.principal,
+            to_char(d.mes_servicio,'YYYY-MM') mes_servicio
         FROM desglose d LEFT JOIN empresa e USING(id_empresa)
         ORDER BY e.nombre NULLS LAST, d.id_empresa NULLS LAST, d.orden_estacion NULLS LAST, d.numero_factura NULLS LAST
     `, [fecha_desde, fecha_hasta]);

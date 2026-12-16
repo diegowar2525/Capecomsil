@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { resolver } = require('./referencias');
 const { centavos, periodo } = require('./paquete');
+const { vencimientoCliente } = require('./vencimiento-cliente');
 const documentos = require('../../../src/models/documento_historico.model');
 const { validateData } = require('../../../src/utils/validators/documento_historico.validators');
 const liquidaciones = require('../../../src/models/liquidacion.model');
@@ -85,6 +86,7 @@ async function crear(c, m, mapa, p) {
         const titular = cliente ? 'empresa' : 'proveedor';
         const fuente = p.fuentes.find(f => f.clave === m.fuente.archivo);
         const data = campos(d, { campos: 'numero_factura fecha_emision fecha_vencimiento fecha_corte total importe_pagado_previo retencion', refs: { ['id_' + titular]: titular } }, mapa);
+        if (cliente) data.fecha_vencimiento = await vencimientoCliente(c, data.fecha_emision);
         const validado = validateData({ ...data, archivo_origen: path.basename(fuente.archivo), huella_origen: fuente.sha256, hoja_origen: m.fuente.hoja, fila_origen: m.fuente.fila }, tipo);
         const row = await (cliente ? documentos.createCliente : documentos.createProveedor)(c, validado);
         const tabla = cliente ? 'factura' : 'factura_proveedor';
@@ -122,6 +124,7 @@ async function crear(c, m, mapa, p) {
     if (m.tipo === 'factura_liquidacion') {
         assert(Array.isArray(d.liquidaciones) && d.liquidaciones.length, 'Factura sin liquidaciones');
         const valores = campos(Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'liquidaciones')), { campos: 'numero_factura fecha_emision subtotal retencion valor_neto', refs: { id_empresa: 'empresa' } }, mapa);
+        valores.fecha_vencimiento = await vencimientoCliente(c, valores.fecha_emision);
         const id = await insertar(c, 'factura', valores);
         for (const ref of d.liquidaciones) await c.query('INSERT INTO factura_liquidacion(id_factura,id_liquidacion) VALUES($1,$2)', [id, resolver(mapa, ref, 'liquidacion')]);
         return { tabla: 'factura', id };

@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import { SidebarIcon } from './SidebarIcon.jsx';
-import { useAuth } from '../../modules/auth/hooks/useAuth.js';
+import { MarcaCapecomsil } from '../MarcaCapecomsil/MarcaCapecomsil.jsx';
 
 import { useId, useState } from 'react';
 
@@ -11,7 +11,7 @@ function SidebarGroup({ group, activePath, onClose }) {
     );
 
     return (
-        <div>
+        <div className={group.section === 'Catálogos' ? 'sidebar-catalogos' : undefined}>
             <button
                 type="button"
                 className="sidebar-section-label"
@@ -52,7 +52,6 @@ export function Sidebar({
     desktopHidden,
     onBlur
 }) {
-    const { permisos } = useAuth();
     return (
         <aside
             id="app-sidebar"
@@ -70,17 +69,8 @@ export function Sidebar({
                 </button>
             </div>}
 
+            <div className="sidebar-brand"><MarcaCapecomsil compacta /></div>
             <nav className="sidebar-nav">
-                {permisos.includes('informes.consultar') && [
-                    ['/dashboard', 'Panel de inicio'],
-                    ['/resumen-periodo', 'Resumen']
-                ].map(([path, label]) => (
-                    <a key={path} href={`#${path}`} onClick={onClose}
-                        className={`sidebar-link ${activePath === path ? 'active' : ''}`}
-                        aria-current={activePath === path ? 'page' : undefined}>
-                        <SidebarIcon path={path} /><span className="sidebar-link-label">{label}</span>
-                    </a>
-                ))}
                 {groups.map((group) => (
                     <SidebarGroup
                         key={`${group.section}:${activePath}`}

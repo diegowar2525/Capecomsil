@@ -8,6 +8,7 @@ import { AppRoutes } from './app/AppRoutes.jsx';
 import { routes } from './app/routes.jsx';
 import { getNavigation } from './app/navigation.js';
 import { useLocation } from './app/useLocation.js';
+import { AvisoOperacion } from './components/AvisoOperacion/AvisoOperacion.jsx';
 
 function Panel() {
     const path = useLocation();
@@ -24,6 +25,7 @@ export function App() {
     return (
         <AuthProvider><PerfilProvider><SesionGate>
             <Panel />
+            <AvisoOperacion />
         </SesionGate></PerfilProvider></AuthProvider>
     );
 }

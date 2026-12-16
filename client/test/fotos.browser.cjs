@@ -125,7 +125,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
         await page.getByRole('alert').filter({ hasText: 'Los datos se guardaron' }).waitFor();
         await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
-        await page.getByText('Cambios guardados correctamente.', { exact: true }).waitFor();
+        await page.getByText('Registro creado.', { exact: true }).waitFor();
         assert.equal(calls.filter(call => call.path === '/api/choferes' && call.method === 'POST').length, 1);
         assert.equal(records.choferes.length, 2);
 

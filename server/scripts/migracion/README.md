@@ -1,5 +1,21 @@
 # Migración histórica por mes
 
+## Reconstrucción desde las fuentes de enero a noviembre de 2026
+
+Desde la raíz del repositorio, indique una base de ensayo nueva.
+
+```powershell
+node server/scripts/migracion/revision-enero-noviembre.js capecomsil_ensayo_enero_noviembre_nuevo
+```
+
+El lanzador usa los Excel, las decisiones confirmadas y los manifiestos locales de `.local-migracion`. Requiere el archivo `2026/identidades-referencias.json`, la corrección de julio `07/correccion-transp-336.json` y las decisiones documentales de `11-actualizado` para el cierre, los viáticos reclasificados y los préstamos Mechita. El inventario incluye también `plan-conciliacion-liquidaciones.json`. Los archivos contienen datos operativos y se mantienen fuera del repositorio. Los resultados y las copias de trabajo se guardan bajo `.local-migracion/revisiones/<base>/`.
+
+El viaje adicional se identifica por su fila de origen. Las liquidaciones recuperan sus entregas por fecha, vehículo, chofer, producto e importe. En las coincidencias idénticas se usa el orden de la referencia de origen para distinguir las ocurrencias. El cierre de viáticos usa chofer y fecha. El de peajes usa la identidad del viaje. Los estados y los vínculos entre documentos se recrean mediante las decisiones de conciliación. El proceso es independiente de la base original y del respaldo una vez que están disponibles los manifiestos.
+
+La opción `--continuar-abril` inicia mayo en un ensayo que ya completó el lanzador de enero a abril y carece de una carpeta de trabajo mensual. El lanzador completo crea una base nueva en cada ejecución.
+
+El manifiesto local `11-actualizado/catalogos-al-corte.json` incorpora las correcciones documentadas de estaciones, retención y viáticos por trayecto. Al terminar, el lanzador coteja la hoja FACTURACION y guarda `COTEJO-FACTURACION-NOVIEMBRE.json` en la carpeta de revisión. El cotejo conserva el mes de emisión y el mes de servicio de las facturas y verifica los cobros y excedentes de las filas 132 a 149.
+
 ## Base limpia para revisar enero a abril de 2026
 
 La reconstrucción completa la cobertura de peajes, viático diario histórico, modalidades de tarifa y configuración de remuneración desde enero de 2026. Conserva las filas y valores históricos ya utilizados. La última vigencia de cada ámbito queda abierta, incluidos los viáticos por ruta que mantienen su fecha de inicio de operación. Los siguientes lotes deben reutilizar la cobertura existente cuando coincidan los valores. El combustible y las tarifas de transporte conservan sus vigencias por período.
@@ -11,6 +27,8 @@ node server/scripts/migracion/revision-enero-abril.js capecomsil_ensayo_enero_ab
 ```
 
 El usuario de PostgreSQL necesita permiso para crear bases y disponer de la extensión `btree_gist`. El comando exige un nombre de ensayo nuevo, crea el esquema con enero y añade febrero, el complemento de bancarización, marzo y abril. Usa los paquetes conciliados de `.local-migracion` y vuelve a ejecutar cada lote mensual para verificar que no inserta duplicados. Al terminar, cierra como **Sin costo** los peajes y viáticos importados que siguen pendientes. Los paquetes con las referencias de la nueva base y el informe `RESULTADO_REVISION.json` quedan en `.local-migracion/revisiones/<nombre-de-base>/`. Si una carga falla, el ensayo queda disponible para diagnóstico. Use un nombre nuevo para repetir la reconstrucción.
+
+Para continuar con lotes posteriores a abril, añadir `--continuar`. El lanzador conserva la cobertura anual de peajes y viático diario y difiere la extensión de las modalidades de tarifa y de remuneración que puede solaparse con los períodos de los lotes siguientes.
 
 Para revisar la base ya creada desde la aplicación, abra dos terminales. En la primera, desde `server`, seleccione su base y cree un usuario con el asistente interactivo si aún no existe. Inicie solo la API para evitar que las tareas programadas recalculen remuneraciones durante la revisión.
 

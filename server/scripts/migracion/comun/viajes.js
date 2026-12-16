@@ -13,7 +13,7 @@ const costoModel = require(base + 'models/costo_viaje.model');
 const combustible = require(base + 'models/configuracion_combustible.model');
 const { resolver } = require('./referencias');
 
-async function crear(c, m, mapa, periodo) {
+async function crear(c, m, mapa, periodo, { generarCostos = true } = {}) {
     const d = m.datos;
     assert(d.fecha_inicio?.startsWith(periodo + '-'), 'Viaje fuera del período');
     assert(['REGISTRADO', 'ANULADO'].includes(d.estado), 'Indique estado del viaje');
@@ -34,17 +34,19 @@ async function crear(c, m, mapa, periodo) {
         assert(d.conservar_costos || d.kilometraje_efectivo == null, 'Anulado sin costos no admite kilometraje');
         await viaje.anular(c, nuevo.id_viaje, d.motivo_anulacion, d.conservar_costos, d.kilometraje_efectivo ?? null);
     }
-    await remuneracion.recalcular(c, datos.id_chofer, datos.fecha_inicio);
-    if (d.estado === 'REGISTRADO') await costos.crearAutomaticos(c, nuevo.id_viaje, datos.fecha_inicio);
-    else if (d.conservar_costos) {
-        await costoModel.createPeaje(c, nuevo.id_viaje);
-        if (d.kilometraje_efectivo != null && Number(d.kilometraje_efectivo) > 0) {
-            const config = await combustible.findVigenteForShare(c, datos.instante_configuracion);
-            assert(config, 'Falta configuración histórica de combustible');
-            await costoModel.createCombustible(c, nuevo.id_viaje, config, d.kilometraje_efectivo);
+    if (generarCostos) {
+        await remuneracion.recalcular(c, datos.id_chofer, datos.fecha_inicio);
+        if (d.estado === 'REGISTRADO') await costos.crearAutomaticos(c, nuevo.id_viaje, datos.fecha_inicio);
+        else if (d.conservar_costos) {
+            await costoModel.createPeaje(c, nuevo.id_viaje);
+            if (d.kilometraje_efectivo != null && Number(d.kilometraje_efectivo) > 0) {
+                const config = await combustible.findVigenteForShare(c, datos.instante_configuracion);
+                assert(config, 'Falta configuración histórica de combustible');
+                await costoModel.createCombustible(c, nuevo.id_viaje, config, d.kilometraje_efectivo);
+            }
         }
+        await viaticos.recalcular(c, datos.id_chofer, datos.fecha_inicio);
     }
-    await viaticos.recalcular(c, datos.id_chofer, datos.fecha_inicio);
     const total = await viaje.getTotales(c, nuevo.id_viaje);
     assert.equal(Number(total.valor_transporte), Number(d.transporte_esperado), `Transporte distinto del documento: ${m.clave}`);
     for (let i = 0; i < ids.length; i++) mapa.set(`${m.clave}/detalle/${i + 1}`, { tabla: 'detalle_viaje', id: ids[i] });

@@ -40,8 +40,9 @@
 .profile-banner {
     height: 112px;
     padding: 22px 28px;
-    color: #ede9fe;
-    background: radial-gradient(ellipse at 90% 10%, #8b5cf6 0, transparent 65%), linear-gradient(120deg, #312e81, #6d28d9);
+    color: var(--text-inverse);
+    background: radial-gradient(ellipse at 90% 10%, var(--accent-primary) 0, transparent 65%),
+        linear-gradient(120deg, var(--bg-sidebar), var(--accent-hover));
     text-align: right;
     font-size: .7rem;
     letter-spacing: .14em;

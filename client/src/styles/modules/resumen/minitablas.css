@@ -97,14 +97,10 @@
     background: color-mix(in srgb, var(--resumen-minitabla-fondo) 75%, var(--resumen-minitabla-borde));
 }
 
-.resumen-movimientos .informe-grupos th {
-    text-align: center;
-    background: var(--accent-light);
-}
-
-.resumen-movimientos :is(td, th):nth-child(3),
-.resumen-movimientos .informe-grupos th + th {
-    border-inline-start: 1px solid var(--report-border);
+.resumen-otro-pago {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
 }
 
 @media screen and (max-width: 1050px) {

@@ -6,22 +6,32 @@ import { puedeVerRuta } from '../../../app/routePermissions.js';
 import { enlaceMes } from '../../../domain/atajosResumen.js';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { dinero } from '../../../domain/dinero.js';
-import { columnasConceptos, filasMovimientos } from '../domain/resumen.js';
+import { columnasConceptos, filasOtrosPagos } from '../domain/resumen.js';
 
 import { importeCierre } from '../domain/importe-cierre.js';
-import { mostrarPeriodoMensual, nombreMes } from '../../../domain/fechas.js';
+import { mostrarFecha, mostrarPeriodoMensual, nombreMes } from '../../../domain/fechas.js';
 
 const cobradoFacturacion = (valor, fila) => importeCierre(valor, fila.incierto, ingresoVisual);
 
 const pendienteFacturacion = (valor, fila) => importeCierre(valor, fila.incierto);
 
+const formatoGalones = new Intl.NumberFormat('es-EC', { maximumFractionDigits: 2 });
+
 const columnasFacturacion = [
     { key: 'gasolinera', label: 'Gasolinera' },
     { key: 'viajes', label: 'Viajes', numeric: true },
-    { key: 'numero_factura', label: 'N. FACT', format: numero => numero || <span className="resumen-factura-nota" title="Sin factura vinculada">S/F</span> },
+    { key: 'galones', label: 'Galones', numeric: true, format: valor => valor == null ? '—' : formatoGalones.format(valor) },
+    { key: 'numero_factura', label: 'N. FACT', format: numero =>
+        numero || <span className="resumen-factura-nota" title="Sin factura vinculada">S/F</span> },
+    { key: 'fecha_emision', label: 'Emisión', format: fecha => fecha
+        ? <time className="resumen-factura-emision" dateTime={fecha}>{mostrarFecha(fecha)}</time>
+        : '—' },
     { key: 'total_cobrable', label: 'Generado', numeric: true, format: value => importeCierre(value, 0, ingresoVisual) },
     { key: 'total_cobrado', label: 'Cobrado', numeric: true, format: cobradoFacturacion },
-    { key: 'pendiente', label: 'Pendiente', numeric: true, format: pendienteFacturacion }
+    { key: 'pendiente', label: 'Pendiente', numeric: true, format: pendienteFacturacion },
+    { key: 'fecha_ultimo_cobro', label: 'Último cobro', format: fecha => fecha
+        ? <time className="resumen-factura-emision" dateTime={fecha}>{mostrarFecha(fecha)}</time>
+        : '—' }
 ];
 
 const columnasProveedores = [
@@ -31,13 +41,14 @@ const columnasProveedores = [
     { key: 'pendiente', label: 'Pendiente', numeric: true, format: (value, row) => importeCierre(value, row.incierto) }
 ];
 
-const gruposMovimientos = [{ label: 'Cobros clientes', span: 2 }, { label: 'Pagos proveedores', span: 2 }];
-const columnasMovimientos = [
-    { key: 'cobro', label: 'Mes', totalLabel: 'Total de cobros', colSpan: fila => fila.egreso ? 3 : undefined },
-    { key: 'importeCobro', label: 'Importe', numeric: true, colSpan: fila => fila.egreso ? 0 : undefined,
-        format: valor => valor == null ? '' : ingresoVisual(valor) },
-    { key: 'pago', label: 'Mes', totalLabel: 'Total de salidas', colSpan: fila => fila.egreso ? 0 : undefined },
-    { key: 'importePago', label: 'Importe', numeric: true, format: valor => valor == null ? '' : salidaVisual(valor) }
+function filaOtrosPagos(concepto, importe) {
+    return <span className="resumen-otro-pago">
+        <span>{concepto}</span><span className="importe">{importe == null ? '—' : salidaVisual(importe)}</span>
+    </span>;
+}
+
+const columnasOtrosPagos = [
+    { key: 'concepto', label: 'Pagos', format: (concepto, fila) => filaOtrosPagos(concepto, fila.importe) }
 ];
 
 function sumarImportes(rows, keys) {
@@ -83,7 +94,9 @@ export function MensualContenido({ data, compact = false }) {
     };
     const facturacion = data.facturacion ?? [];
     const totalesFacturacion = { viajes: data.cantidad_viajes,
-        ...sumarImportes(facturacion, ['total_cobrable', 'total_cobrado', 'pendiente', 'incierto']) };
+        ...sumarImportes(facturacion, ['galones']),
+        ...sumarImportes(facturacion.filter(fila => fila.principal !== false),
+            ['total_cobrable', 'total_cobrado', 'pendiente', 'incierto']) };
     const proveedores = data.proveedores_al_cierre ?? [];
     const camposProveedor = ['total', 'pagado', 'pendiente', 'incierto'];
     const resultado = Number(data.resultado);
@@ -95,7 +108,7 @@ export function MensualContenido({ data, compact = false }) {
             ]} />
             <MiniTabla titulo="Cobros a clientes" tono="azul" filas={[
                 ['Generado por los servicios del mes', dinero(totalesFacturacion.total_cobrable), 'verde'],
-                ['Cobrado de los servicios del mes', importeCierre(totalesFacturacion.total_cobrado, totalesFacturacion.incierto, dinero), 'verde',
+                ['Cobrado hasta el vencimiento', importeCierre(totalesFacturacion.total_cobrado, totalesFacturacion.incierto, dinero), 'verde',
                     irATabla(tablaFacturacion, 'Ver facturación y cobros por gasolinera')],
                 ['Por cobrar', importeCierre(totalesFacturacion.pendiente, totalesFacturacion.incierto, dinero), 'rojo',
                     irATabla(tablaFacturacion, 'Ver pendiente de los servicios del mes')]
@@ -118,17 +131,17 @@ export function MensualContenido({ data, compact = false }) {
                     totals={{ importe: data.total_costos }} />
             </section>
     </>;
-    const movimientos = filasMovimientos(data);
-    const totalesMovimientos = sumarImportes(movimientos, ['importeCobro', 'importePago']);
+    const otrosPagos = filasOtrosPagos(data);
+    const totalOtrosPagos = sumarImportes(otrosPagos, ['importe']);
     const pagosMovimientos = <>
             <section className="resumen-panel">
                 <h2>Pagos a proveedores</h2>
                 <TablaInforme fillHeight columns={columnasProveedores} rows={proveedores} totals={sumarImportes(proveedores, camposProveedor)} />
             </section>
             <section className="resumen-panel resumen-movimientos">
-                <h2>Otros movimientos de dinero {mostrarPeriodoMensual(data.mes).toLocaleLowerCase('es-EC')}</h2>
-                <TablaInforme fillHeight groups={gruposMovimientos} columns={columnasMovimientos} rows={movimientos}
-                    totals={totalesMovimientos} />
+                <h2>Otros pagos de {mostrarPeriodoMensual(data.mes).toLocaleLowerCase('es-EC')}</h2>
+                <TablaInforme fillHeight columns={columnasOtrosPagos} rows={otrosPagos}
+                    totals={totalOtrosPagos} totalLabel={filaOtrosPagos('Total de salidas', totalOtrosPagos.importe)} />
             </section>
     </>;
 

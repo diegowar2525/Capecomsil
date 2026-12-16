@@ -1,35 +1,37 @@
 :root {
-  /* Paleta de colores limpia (Grises ejecutivos + Acento) */
-  --bg-primary: #f8fafc;
+  /* Paleta de Capecomsil */
+  --bg-primary: #faf8f6;
   --bg-surface: #ffffff;
-  --bg-subpanel: #eeedf6;
-  --bg-form-card: #f7f4ff;
-  --bg-form-section: #f7f7fb;
-  --border-form-section: #e8e8f0;
-  --bg-sidebar: #0f172a;
-  --bg-sidebar-hover: #1e293b;
+  --bg-subpanel: #f4eeeb;
+  --bg-form-card: #fff8f2;
+  --bg-form-section: #faf6f3;
+  --border-form-section: #eae0da;
+  --bg-sidebar: #171719;
+  --bg-sidebar-hover: #303034;
 
-  --text-primary: #2a0f0f;
+  --text-primary: #231e20;
   --text-secondary: #64748b;
   --text-muted: #94a3b8;
   --text-inverse: #ffffff;
-  --sidebar-category-color: #c4b5fd;
+  --sidebar-category-color: #ffc18b;
 
-  --accent-primary: #6d28d9;
-  --accent-hover: #5b21b6;
-  --accent-light: #ede9fe;
+  --accent-primary: #29292d;
+  --accent-hover: #131315;
+  --accent-light: #eeedef;
+  --brand-red: #b91f2b;
+  --brand-orange: #f59b48;
 
-  --accent-border: #c4b5fd;
+  --accent-border: #c8c5c9;
   --status-danger-border: #fecaca;
   --status-info-border: #bae6fd;
 
-  --border-color: #e2e8f0;
+  --border-color: #e9e0dc;
 
-  /* Variables adicionales para Login / Bloqueo (Tonos Azules Ejecutivos) */
-  --login-blue-primary: #0284c7;
-  --login-blue-hover: #0369a1;
-  --login-blue-light: #e0f2fe;
-  --login-blue-glow: rgba(2, 132, 199, 0.25);
+  /* Login y bloqueo */
+  --login-accent-primary: var(--accent-primary);
+  --login-accent-hover: var(--accent-hover);
+  --login-accent-light: var(--accent-light);
+  --login-accent-glow: color-mix(in srgb, var(--accent-primary) 25%, transparent);
   --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.35), 0 8px 10px -6px rgba(15, 23, 42, 0.2);
 
   /* Estados para Badges */
@@ -50,14 +52,14 @@
   --icon-secondary: #64748b;
   --icon-muted: #94a3b8;
   --icon-inverse: #ffffff;
-  --icon-accent: #6d28d9;
+  --icon-accent: var(--accent-primary);
   --icon-disabled: #cbd5e1;
 
   /* Colores de íconos de navegación */
   /* SIN USAR */
   --icon-sidebar: #94a3b8;
   --icon-sidebar-hover: #f8fafc;
-  --icon-sidebar-active: #c4b5fd;
+  --icon-sidebar-active: var(--sidebar-category-color);
 
   /* Colores de íconos de acciones */
   --icon-view: #4896bd;
@@ -99,7 +101,7 @@
 
 :root {
   /* Resumen e informes: colores compartidos por pantalla e impresión. */
-  --report-accent-border: #aa8ae8;
+  --report-accent-border: var(--accent-border);
   --report-border: #e0e5ef;
   --report-cost-bg: #fff7ed;
   --report-cost-border: #eab18a;
@@ -107,8 +109,8 @@
   --report-danger-bg: #fff1f2;
   --report-danger-border: #e48a94;
   --report-danger-text: #a61b29;
-  --report-document-bg: #f5f3ff;
-  --report-document-border: #b5a0e8;
+  --report-document-bg: #fff5eb;
+  --report-document-border: #eab78e;
   --report-fuel-bg: #fffbeb;
   --report-fuel-border: #e4bc58;
   --report-fuel-text: #854d0e;
@@ -116,7 +118,7 @@
   --report-money-bg: #ecfdf3;
   --report-money-border: #79ba92;
   --report-money-text: #166534;
-  --report-month-bg: #f3effb;
+  --report-month-bg: #faf0eb;
   --report-neutral-bg: #f1f5f9;
   --report-neutral-border: #cbd5e1;
   --report-note: #617087;
@@ -128,10 +130,10 @@
   --report-table-border: #e3e7ef;
   --report-text: #172033;
   --report-text-secondary: #526078;
-  --report-total-border: #7c3aed;
-  --report-total-text: #33204f;
+  --report-total-border: var(--accent-primary);
+  --report-total-text: var(--text-primary);
   --report-travel-bg: #eff6ff;
   --report-travel-border: #93b4ef;
   --report-travel-text: #1d4ed8;
-  --report-value: #25183f;
+  --report-value: var(--text-primary);
 }

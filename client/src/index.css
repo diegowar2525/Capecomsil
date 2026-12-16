@@ -6,6 +6,7 @@
 /* Components */
 @import './styles/components/sidebar.css';
 @import './styles/components/app-navbar.css';
+@import './styles/components/aviso-operacion.css';
 @import './styles/modules/registro-cheques.css';
 @import './styles/modules/registro-cheques-detalle.css';
 @import './styles/components/marca-capecomsil.css';

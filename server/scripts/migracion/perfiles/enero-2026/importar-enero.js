@@ -10,6 +10,7 @@ const historicos = require('../../../../src/models/documento_historico.model');
 const liquidaciones = require('../../../../src/models/liquidacion.model');
 const detallesLiquidacion = require('../../../../src/models/detalle_liquidacion.model');
 const { completarLiquidaciones } = require('./liquidaciones-enero');
+const { vencimientoCliente } = require('../../comun/vencimiento-cliente');
 const args = process.argv.slice(2);
 const opt = key => args[args.indexOf(key)+1];
 const destino = opt('--base');
@@ -54,6 +55,7 @@ const id = (tabla, clave) => {
     return n;
 };
 async function documento(tipo, clave, data) {
+    if (tipo === 'CLIENTE') data = { ...data, fecha_vencimiento: await vencimientoCliente(c, data.fecha_emision) };
     const v = validateData({ ...data, archivo_origen:d.fuente.archivo, huella_origen:d.fuente.sha256,
         fecha_corte:'2026-01-01'},tipo);
     const r = await (tipo==='CLIENTE'?historicos.createCliente:historicos.createProveedor)(c,v);
@@ -86,7 +88,8 @@ async function facturaCadme(f, empresa) {
     // Con entrega comprobada se usa el circuito normal. Los históricos sin entregas
     // no admiten asociaciones; no se desactivan sus restricciones para forzarlas.
     const factura=await guardar('factura',f.numero,{id_empresa:empresa,numero_factura:f.numero,
-        fecha_emision:f.fecha_emision,subtotal:f.total_transporte,retencion:f.retencion,valor_neto:f.neto});
+        fecha_emision:f.fecha_emision,fecha_vencimiento:await vencimientoCliente(c,f.fecha_emision),
+        subtotal:f.total_transporte,retencion:f.retencion,valor_neto:f.neto});
     await c.query('INSERT INTO factura_liquidacion(id_factura,id_liquidacion) VALUES($1,$2)',[factura,liq]);
     await c.query('INSERT INTO importacion_origen VALUES($1,$2,$3)',['factura:FACTURACION:12','factura',factura]);
     return factura;

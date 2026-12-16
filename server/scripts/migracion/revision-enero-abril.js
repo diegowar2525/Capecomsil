@@ -162,7 +162,7 @@ async function verificarTotales(c) {
     return { viajes, entregas, bancarizacion };
 }
 
-async function main(base) {
+async function main(base, { continuar = false } = {}) {
     assert.match(base || '', /^capecomsil_ensayo_enero_[a-z0-9_]{1,30}$/, 'Indique un nombre nuevo capecomsil_ensayo_enero_*');
     assert.notEqual(base, process.env.DB_NAME, 'Indique una base distinta de la base configurada');
     const paquetes = archivosMensuales.map(leer);
@@ -206,7 +206,7 @@ async function main(base) {
             console.log(paquete.periodo + ' cargado y verificado.');
         }
         const cierre_costos = await cerrarCostos(c, { desde: '2026-01', hasta: paquetes.at(-1).paquete.periodo });
-        const cobertura_anual_costos = await completarCoberturaAnual(c, 2026, { indefinida: true });
+        const cobertura_anual_costos = await completarCoberturaAnual(c, 2026, { indefinida: !continuar });
         const totales = await verificarTotales(c);
         const informe = path.join(carpeta, 'RESULTADO_REVISION.json');
         guardar(informe, { base, totales, informes, movimientos_bancarizacion_enero_febrero: bancarizacion, cierre_costos, cobertura_anual_costos });
@@ -214,7 +214,7 @@ async function main(base) {
     } finally { await c.end(); }
 }
 
-if (require.main === module) main(process.argv[2]).catch(error => {
+if (require.main === module) main(process.argv[2], { continuar: process.argv.includes('--continuar') }).catch(error => {
     console.error(error.message);
     process.exitCode = 1;
 });

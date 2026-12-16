@@ -211,13 +211,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.deepEqual(await cabeceras(mesImpreso.locator('.resumen-minitabla:visible')), cabecerasPantalla);
         const cobrosResumen = mesImpreso.locator('.resumen-minitabla:visible').nth(1);
         const facturacionImpresa = mesImpreso.locator('.resumen-tablas-facturacion > section').first();
-        for (const [fila, columna] of [[1, 4], [2, 5]]) {
+        for (const [fila, columna] of [[1, 6], [2, 7]]) {
             assert.equal(await cobrosResumen.locator('.resumen-minitabla-importe').nth(fila).textContent(),
                 (await facturacionImpresa.locator('tfoot td').nth(columna).textContent()).replace(/^\+/, ''));
         }
         assert.equal(await mesImpreso.locator('tr').filter({ hasText: 'Mechita · Sueldos' }).count(), 0);
-        const caja = mesImpreso.locator('tr').filter({ hasText: 'Total de cobros' });
-        assert.match(await caja.textContent(), /4\.000,00/);
+        assert.equal(await mesImpreso.locator('.resumen-movimientos thead th').count(), 1);
+        assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos').textContent(), /Total de cobros|4\.000,00/);
         assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos tbody').textContent(), /enero 2026/);
         const pagos = mesImpreso.locator('.resumen-movimientos table').last();
         assert.doesNotMatch(await pagos.locator('tbody').textContent(), /Pagos a proveedores|1\.700,00/);
@@ -232,7 +232,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
                 proveedoresDebajo: proveedores.left === facturacion.left && proveedores.top >= facturacion.bottom && dinero.left === costos.left && dinero.top === proveedores.top
             };
         });
-        assert.ok(Math.abs(columnasImpresas.proporcion - 0.6) < 0.02, JSON.stringify(columnasImpresas));
+        assert.ok(Math.abs(columnasImpresas.proporcion - 0.7) < 0.02, JSON.stringify(columnasImpresas));
         assert.ok(columnasImpresas.juntos && columnasImpresas.proveedoresDebajo);
         const grupos = mesImpreso.locator('.resumen-minitablas:visible');
         assert.doesNotMatch(await grupos.textContent(), /Total cobrado a clientes/);

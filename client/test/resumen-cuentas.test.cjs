@@ -60,6 +60,11 @@ const assert = require('node:assert/strict');
             mes, cantidad_viajes: i, galones: i * 100, ingresos_viajes: i * 0.1,
             cobros_pendientes: i * 10, total_costos: 0, resultado: i * 0.1, conceptos: [],
             remuneraciones_hasta: '2026-02-28', sueldos_estimados: 90,
+            facturacion: [
+                { id_factura: 245, numero_factura: '245', fecha_emision: '2026-03-07', viajes: 1, galones: 10000,
+                    total_cobrado: 5, fecha_ultimo_cobro: '2026-03-23' },
+                { id_factura: 246, numero_factura: '246', total_cobrado: 0 }
+            ],
             proveedores_al_cierre: [
                 { proveedor: 'Taller Norte', total: 120, pagado: 60, pendiente: 60, incierto: 0 },
                 { proveedor: 'Mechita · Sueldos', tipo_prestamo_mechita: 'SUELDOS', total: 80, pagado: 30, pendiente: 50, incierto: 0 }
@@ -79,9 +84,15 @@ const assert = require('node:assert/strict');
             assert.match(html, /Pagos a proveedores<\/h2>[\s\S]*Total a pagar<\/th>[\s\S]*Pagado<\/th>[\s\S]*Pendiente<\/th>[\s\S]*Taller Norte[\s\S]*>Mechita · Sueldos<\/td>/);
             assert.doesNotMatch(html, /Mechita · Sueldos del período<\/h2>/);
             assert.match(html, />Viajes<\/th>/);
-            assert.doesNotMatch(html, />(?:Empresa dueña|Galones)<\/th>/);
-            assert.match(html, /Otros movimientos de dinero[\s\S]*>Cobros clientes<[\s\S]*>Pagos proveedores<[\s\S]*Total de cobros[\s\S]*Total de salidas/);
-            assert.match(html, /<td colSpan="3"[^>]*>Otros egresos registrados<\/td>/i);
+            assert.match(html, />Galones<\/th>/);
+            assert.doesNotMatch(html, />Empresa dueña<\/th>/);
+            assert.match(html, />Emisión<\/th>/);
+            assert.match(html, />Último cobro<\/th>/);
+            assert.match(html, /<time[^>]*>23\/03\/2026<\/time><\/td><\/tr>/);
+            assert.match(html, />246<\/td>(?:<td[^>]*>(?:(?!<\/td>)[\s\S])*<\/td>){4}<td[^>]*>—<\/td><\/tr>/);
+            assert.match(html, /<\/td><td[^>]*><time[^>]*>07\/03\/2026<\/time><\/td>/);
+            assert.match(html, /Otros pagos de enero 2026<\/h2>[\s\S]*<th scope="col"[^>]*>Pagos<\/th><\/tr>[\s\S]*Otros egresos registrados[\s\S]*Total de salidas/);
+            assert.doesNotMatch(html, /Total de cobros|Otros movimientos de dinero/);
             assert.doesNotMatch(html, /combustible histórico|Diferencia entre cobros y pagos/);
             assert.doesNotMatch(html, /Total cobrado a clientes/);
             assert.match(html, />Por cobrar<[\s\S]*>Total a pagar a proveedores<[\s\S]*>Pagado a proveedores<[\s\S]*>Por pagar</);

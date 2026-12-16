@@ -18,20 +18,11 @@ export const columnasFacturas = [
 ];
 const mesMovimiento = (desde, hasta = desde) => mostrarPeriodoMensual(desde, hasta).toLocaleLowerCase('es-EC');
 
-export function filasMovimientos(data) {
-    const cobros = (data.cobros_por_mes_servicio ?? [])
-        .filter(({ hasta }) => hasta < data.mes)
-        .map(({ desde, hasta, importe }) => ({ concepto: mesMovimiento(desde, hasta), importe }));
+export function filasOtrosPagos(data) {
     const pagos = (data.pagos_por_mes_anterior ?? []).map(({ mes, importe }) => ({
         concepto: mesMovimiento(mes), importe
     }));
-    const filas = Array.from({ length: Math.max(cobros.length, pagos.length) }, (_, indice) => ({
-        cobro: cobros[indice]?.concepto ?? (indice === 0 && !cobros.length ? 'Sin cobros de meses anteriores' : ''),
-        importeCobro: cobros[indice]?.importe,
-        pago: pagos[indice]?.concepto,
-        importePago: pagos[indice]?.importe
-    }));
-    return [...filas, { cobro: 'Otros egresos registrados', importePago: data.gastos_pagados, egreso: true }];
+    return [...pagos, { concepto: 'Otros egresos registrados', importe: data.gastos_pagados }];
 }
 
 export const estadosCobro = {
