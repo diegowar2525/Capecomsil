@@ -12,6 +12,7 @@ const definition = {
     rowKey: 'id_usuario',
     Card: PerfilFicha,
     page: {
+        variant: 'perfil',
         title: 'Mi perfil',
         subtitle: 'Tus datos personales y tu foto de perfil',
         actionLabel: 'Editar perfil'

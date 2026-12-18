@@ -63,8 +63,11 @@ test("Autenticación HTTP: instalación, cookies, CSRF, sesiones y cambio atómi
         const missing = await request("/login", { method: "POST", body: { nombre_usuario: "inexistente", password } });
         assert.equal(bad.status, 401);
         assert.deepEqual(bad.body, missing.body);
+        const claveCuenta = createHash("sha256").update("login:cuenta:jefe.test").digest();
+        assert.equal(await intentoModel.consultarIntentosVigentes(claveCuenta), 1);
         const first = await login();
         assert.equal(first.status, 200);
+        assert.equal(await intentoModel.consultarIntentosVigentes(claveCuenta), 0);
         assert.match(first.headers.get("set-cookie"), /HttpOnly/);
         assert.match(first.headers.get("set-cookie"), /SameSite=Strict/);
         assert.equal(first.headers.get("cache-control"), "no-store");
@@ -125,6 +128,12 @@ test("Autenticación HTTP: instalación, cookies, CSRF, sesiones y cambio atómi
         assert.equal(fresh.body.usuario.requiere_cambio_password, false);
         await isolated.query("UPDATE sesion SET fecha_creacion=clock_timestamp()-interval '2 hours', fecha_expiracion=clock_timestamp()-interval '1 hour' WHERE fecha_revocacion IS NULL");
         assert.equal((await request("/me", { cookie: cookieOf(fresh) })).status, 401);
+        for (let i = 0; i < 11; i++) {
+            const sesion = await request("/login", { method: "POST", body: { nombre_usuario: "jefe.test", password: nueva } });
+            assert.equal(sesion.status, 200);
+            assert.equal((await request("/logout", { method: "POST", cookie: cookieOf(sesion) })).status, 200);
+        }
+        assert.equal(await intentoModel.consultarIntentosVigentes(claveCuenta), 0);
 
         // Cuenta bloqueada antes de ejecutar scrypt; el límite persiste entre peticiones.
         const key = createHash("sha256").update("login:cuenta:bloqueado").digest();

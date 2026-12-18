@@ -28,8 +28,22 @@ const consultarEspera = async (claveHash) => {
     return result.rows[0]?.segundos ?? 1;
 };
 
+const consultarIntentosVigentes = async (claveHash) => {
+    const { rows } = await pool.query(
+        "SELECT intentos FROM autenticacion_intento WHERE clave_hash = $1 AND fecha_limite > clock_timestamp()",
+        [claveHash]
+    );
+    return rows[0]?.intentos ?? 0;
+};
+
+const reiniciar = async (claveHash, client = pool) => {
+    await client.query("DELETE FROM autenticacion_intento WHERE clave_hash = $1", [claveHash]);
+};
+
 module.exports = {
     consultarEspera,
+    consultarIntentosVigentes,
     registrar,
+    reiniciar,
     limpiarVencidos
 };

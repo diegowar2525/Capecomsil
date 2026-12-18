@@ -1,3 +1,41 @@
+.page-header[data-variant="perfil"] {
+    justify-content: center;
+}
+
+.page-header[data-variant="perfil"] .page-header-info {
+    position: relative;
+    isolation: isolate;
+    align-items: center;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 1.25rem clamp(1rem, 10vw, 7.5rem) .85rem;
+    text-align: center;
+}
+
+.page-header[data-variant="perfil"] .page-header-info::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    clip-path: polygon(
+        3% 0, 97% 0, 98.2% 1.5%, 98.5% 3.5%, 97.7% 6%,
+        51.5% 96%, 50% 98%, 48.5% 96%,
+        2.3% 6%, 1.5% 3.5%, 1.8% 1.5%);
+    background: linear-gradient(to bottom,
+        color-mix(in srgb, var(--brand-red) 24%, transparent),
+        color-mix(in srgb, var(--brand-orange) 22%, transparent) 48%,
+        transparent 94%);
+}
+
+.page-header[data-variant="perfil"] .page-header-info::after {
+    content: '';
+    width: 3rem;
+    height: 3px;
+    margin-top: .5rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--brand-red), var(--brand-orange));
+}
+
 .profile-avatar {
     width: 48px;
     height: 48px;

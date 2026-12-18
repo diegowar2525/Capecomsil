@@ -1,5 +1,5 @@
 import logo from '../../assets/brand/capecomsil.png';
-import icono from '../../assets/brand/icono.jpeg';
+import icono from '../../assets/brand/icono.png';
 
 export function MarcaCapecomsil({ compacta = false }) {
     return <img

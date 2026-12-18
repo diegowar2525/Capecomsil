@@ -1,4 +1,3 @@
-import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { useEffect, useState } from 'react';
 
 export function LimiteIntentos({ segundos = 900, onRetry }) {
@@ -11,12 +10,14 @@ export function LimiteIntentos({ segundos = 900, onRetry }) {
     return <div className="lock-screen"><div className="lock-card">
         <div className="lock-password-intro">
             <h1>Límite de intentos alcanzado</h1>
-            <NotasDetalle texto="Se ha pausado temporalmente esta operación por demasiados intentos." />
+            <p>Se ha pausado temporalmente esta operación por demasiados intentos.</p>
         </div>
         <p className="lock-limit-countdown" aria-label="Tiempo restante">
             {Math.floor(remaining / 60).toString().padStart(2, '0')}:{(remaining % 60).toString().padStart(2, '0')}
         </p>
-        <NotasDetalle role="status" items={[<>{remaining > 0 ? 'Espera a que termine el contador para volver a intentar.' : 'Ya puedes volver al formulario e intentarlo de nuevo.'}</>]} />
+        <p className="lock-message" role="status">
+            {remaining > 0 ? 'Espera a que termine el contador para volver a intentar.' : 'Ya puedes volver al formulario e intentarlo de nuevo.'}
+        </p>
         <button type="button" className="lock-submit-btn" disabled={remaining > 0} onClick={onRetry}>Volver a intentar</button>
     </div></div>;
 }

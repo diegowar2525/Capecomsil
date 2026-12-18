@@ -1,3 +1,4 @@
+import { LockKeyhole } from 'lucide-react';
 import { MarcaCapecomsil } from '../../components/MarcaCapecomsil/MarcaCapecomsil.jsx';
 import { useLogin } from './hooks/useLogin.js';
 import { LimiteIntentos } from './components/LimiteIntentos.jsx';
@@ -11,16 +12,15 @@ export function LoginPage({ onLoginSuccess, message = '' }) {
     const userError = form.failure?.field === 'nombre_usuario' ? form.error : '';
     const passwordError = form.failure?.field === 'password' ? form.error : '';
     return (
-        <div className="lock-screen">
-            <div className="lock-card">
-                {message && <p role="status">{message}</p>}
-                <div className="lock-card-top-bar" />
-                <div className="lock-brand">
-                    <h1 className="lock-company-name"><MarcaCapecomsil /></h1>
-                    <p className="lock-subtitle">Sistema de Gestión y Transporte de Combustible</p>
-
-                    <span className="lock-status-pill">Acceso Bloqueado</span>
-                </div>
+        <main className="lock-screen">
+            <section className="lock-card" aria-labelledby="lock-title">
+                <header className="lock-brand">
+                    <MarcaCapecomsil compacta />
+                    <p className="lock-brand-name" aria-hidden="true">Capecomsil S.A.</p>
+                    <h1 id="lock-title">Acceso bloqueado</h1>
+                    <LockKeyhole className="lock-symbol" size={52} aria-hidden="true" />
+                </header>
+                {message && <p className="lock-message" role="status">{message}</p>}
 
                 {/* Formulario de Desbloqueo / Login */}
                 <form className="lock-form" onSubmit={form.submit} aria-busy={isLoading} noValidate>
@@ -92,7 +92,7 @@ export function LoginPage({ onLoginSuccess, message = '' }) {
 
                 {/* Visualizador de Carga Sencillo */}
                 {isLoading && (
-                    <div className="lock-loader-box" role="status" aria-live="polite">
+                    <div className="lock-message lock-loader-box" role="status" aria-live="polite">
                         <div className="lock-loader-row">
                             <span className="lock-spinner" />
                             <span>Validando credenciales y cargando módulos...</span>
@@ -103,11 +103,8 @@ export function LoginPage({ onLoginSuccess, message = '' }) {
                     </div>
                 )}
 
-                <footer className="lock-footer">
-                    CAPECOMSIL S.A. · Panel Administrativo y Operativo
-                </footer>
-            </div>
-        </div>
+            </section>
+        </main>
     );
 }
 

@@ -17,6 +17,7 @@ export function AppNavbar({ activePath, pageTitle, isMobile, isDrawerOpen, menuB
     const { permisos } = useAuth();
     const puedeVerInformes = puedeVerRuta({ path: '/dashboard' }, permisos);
     const accesos = accesosRapidos.filter(acceso => puedeVerRuta(acceso, permisos));
+    const marca = <><MarcaCapecomsil /><span className="app-navbar-franjas" aria-hidden="true" /></>;
     return <header className="app-navbar">
         <div className="app-navbar-identidad">
         {isMobile && <button ref={menuButtonRef} type="button" className="sidebar-toggle-btn" onClick={openSidebar}
@@ -25,8 +26,8 @@ export function AppNavbar({ activePath, pageTitle, isMobile, isDrawerOpen, menuB
         </button>}
         {puedeVerInformes ? <a className="app-navbar-marca" href="#/dashboard" aria-label="Capecomsil S.A. — Ir al Panel de inicio"
             aria-current={activePath === '/dashboard' ? 'page' : undefined}>
-            <MarcaCapecomsil />
-        </a> : <span className="app-navbar-marca"><MarcaCapecomsil /></span>}
+            {marca}
+        </a> : <span className="app-navbar-marca">{marca}</span>}
         </div>
             {accesos.length > 0 && <nav className="app-navbar-accesos" aria-label="Accesos rápidos">
                 {accesos.map(({ path, label, Icon }) => (

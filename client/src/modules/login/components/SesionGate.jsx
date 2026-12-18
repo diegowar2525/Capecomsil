@@ -8,8 +8,8 @@ export function SesionGate({ children }) {
     const [message, setMessage] = useState('');
     if (loading || error) return <div className="lock-screen"><div className="lock-card">
         <h1 className="lock-company-name">CAPECOMSIL S.A.</h1>
-        {loading ? <p role="status">Comprobando sesión…</p> : <>
-            <p role="alert">{error}</p>
+        {loading ? <p className="lock-message" role="status">Comprobando sesión…</p> : <>
+            <p className="lock-message lock-field-error" role="alert">{error}</p>
             <button className="lock-submit-btn" onClick={recargar}>Reintentar</button>
         </>}
     </div></div>;

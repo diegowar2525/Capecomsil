@@ -14,28 +14,29 @@ const digest = (value) => {
     return createHash("sha256").update(value).digest();
 };
 
-const limitarIntentos = async (ip, cuenta, operacion) => {
+const rechazarPorLimite = async (clave) => {
+    const error = createHttpError("Se alcanzó el límite de intentos. Espera antes de volver a intentar.", 429);
+    error.retryAfter = await intentoModel.consultarEspera(clave);
+    throw error;
+};
+
+const limitarPorIp = async (ip, operacion) => {
     await intentoModel.limpiarVencidos();
-    const ipIntentos = await intentoModel.registrar(digest(`${operacion}:ip:${ip}`));
-    if (ipIntentos > 30) {
-        const error = createHttpError("Se alcanzó el límite de intentos. Espera antes de volver a intentar.", 429);
-        error.retryAfter = await intentoModel.consultarEspera(digest(`${operacion}:ip:${ip}`));
-        throw error;
-    }
-    const cuentaIntentos = await intentoModel.registrar(digest(`${operacion}:cuenta:${cuenta}`));
-    if (cuentaIntentos > 10) {
-        const error = createHttpError("Se alcanzó el límite de intentos. Espera antes de volver a intentar.", 429);
-        error.retryAfter = await intentoModel.consultarEspera(digest(`${operacion}:cuenta:${cuenta}`));
-        throw error;
-    }
+    const clave = digest(`${operacion}:ip:${ip}`);
+    if (await intentoModel.registrar(clave) > 30) await rechazarPorLimite(clave);
 };
 
 const login = async (data, ip, tokenAnterior) => {
     const datosValidados = validateLogin(data);
-    await limitarIntentos(ip, datosValidados.nombre_usuario, "login");
+    await limitarPorIp(ip, "login");
+    const claveCuenta = digest(`login:cuenta:${datosValidados.nombre_usuario}`);
+    if (await intentoModel.consultarIntentosVigentes(claveCuenta) >= 10) {
+        await rechazarPorLimite(claveCuenta);
+    }
     const credenciales = await authModel.findCredenciales(datosValidados.nombre_usuario);
     const valida = await verifyPassword(datosValidados.password, credenciales?.password_hash);
     if (!valida || !credenciales?.activo) {
+        await intentoModel.registrar(claveCuenta);
         throw createHttpError("Usuario o contraseña incorrectos", 401);
     }
     const client = await pool.connect();
@@ -53,6 +54,7 @@ const login = async (data, ip, tokenAnterior) => {
             await sesionModel.revocar(digest(tokenAnterior), client);
         }
         const usuario = await usuarioModel.findById(actual.id_usuario, client);
+        await intentoModel.reiniciar(claveCuenta, client);
         await client.query("COMMIT");
         return { token, usuario, fecha_expiracion: sesion.fecha_expiracion };
     } catch (error) {
@@ -89,7 +91,9 @@ const logout = async (token) => {
 const cambiarPassword = async (token, data, ip) => {
     const datosValidados = validateCambioPassword(data);
     const contexto = await autenticar(token);
-    await limitarIntentos(ip, String(contexto.usuario.id_usuario), "password");
+    await limitarPorIp(ip, "password");
+    const claveCuenta = digest(`password:cuenta:${contexto.usuario.id_usuario}`);
+    if (await intentoModel.registrar(claveCuenta) > 10) await rechazarPorLimite(claveCuenta);
     const client = await pool.connect();
     try {
         await client.query("BEGIN");

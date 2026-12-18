@@ -1,294 +1,230 @@
-/* Contenedor principal de pantalla de bloqueo */
 .lock-screen {
-    min-height: 100vh;
+    --lock-text-muted: #dedcde;
+    --lock-error: #ffaaa9;
+    --lock-highlight: var(--sidebar-category-color);
+    min-height: 100dvh;
     width: 100%;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: radial-gradient(circle at top right, var(--bg-sidebar-hover) 0%, var(--bg-sidebar) 65%, #090e1a 100%);
+    background:
+        radial-gradient(ellipse at 76% 85%, rgb(245 155 72 / 13%), transparent 48%),
+        linear-gradient(145deg, #333337, var(--bg-sidebar) 60%, #111113);
     position: relative;
     overflow: hidden;
 }
 
-/* Decoración sutil de fondo en azul */
 .lock-screen::before {
     content: '';
     position: absolute;
-    width: 480px;
-    height: 480px;
-    border-radius: 50%;
-    background: radial-gradient(circle, var(--login-accent-glow) 0%, transparent 70%);
-    top: -140px;
-    right: -100px;
+    inset: 0;
     pointer-events: none;
+    background: url('../../assets/brand/cuadros-bloqueo.svg') left top / 100% auto repeat-y;
+    opacity: .3;
+    transform: perspective(220vw) rotateY(9deg) scaleX(1.09);
+    transform-origin: left center;
 }
 
-.lock-screen::after {
-    content: '';
-    position: absolute;
-    width: 420px;
-    height: 420px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(3, 105, 161, 0.18) 0%, transparent 70%);
-    bottom: -140px;
-    left: -100px;
-    pointer-events: none;
-}
-
-/* Tarjeta central de bloqueo */
 .lock-card {
-    width: 100%;
-    max-width: 420px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-lg);
-    padding: 36px 32px;
     position: relative;
-    z-index: 10;
-    overflow: hidden;
+    width: 100%;
+    max-width: 480px;
+    padding: clamp(24px, 6vw, 40px);
+    color: var(--text-inverse);
+    background: linear-gradient(to right, rgb(255 255 255 / 7%), transparent 48%), #252528;
+    border: 1px solid #555458;
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
 }
 
-/* Barra superior decorativa azul */
-.lock-card-top-bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 5px;
-    background: linear-gradient(90deg, var(--bg-sidebar) 0%, var(--login-accent-primary) 50%, var(--status-info-text) 100%);
-}
-
-/* Encabezado y Logo CAPECOMSIL S.A. */
 .lock-brand {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    margin-bottom: 28px;
+    margin-bottom: 24px;
 }
 
-.lock-company-name {
-    margin: 0;
-    font-size: clamp(1.35rem, 5vw, 2rem);
-    color: var(--bg-sidebar);
-}
+.lock-brand .marca-capecomsil { width: 96px; height: 96px; }
 
-.lock-subtitle {
-    font-size: 0.825rem;
-    color: var(--text-secondary);
-    margin-top: 4px;
-}
-
-/* Indicador de sesión bloqueada */
-.lock-status-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 10px;
-    padding: 4px 12px;
-    border-radius: 9999px;
-    background-color: var(--status-danger-bg);
-    color: var(--status-danger-text);
-    font-size: 0.75rem;
+.lock-brand-name {
+    margin: 10px 0 18px;
+    font-size: 1.25rem;
     font-weight: 600;
+    color: var(--lock-text-muted);
 }
 
-/* Formulario */
-.lock-form {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+.lock-symbol {
+    margin-top: 10px;
+    color: var(--lock-highlight);
 }
 
-.lock-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+.lock-brand h1,
+.lock-company-name,
+.lock-password-intro h1 {
+    margin: 0;
+    font-size: clamp(1.4rem, 5vw, 1.85rem);
+    line-height: 1.2;
 }
+
+.lock-brand h1 { color: #ff777b; }
+
+.lock-form,
+.lock-field,
+.lock-password-intro,
+.lock-loader-box {
+    display: grid;
+}
+
+.lock-form { gap: 18px; }
+.lock-field { gap: 6px; }
 
 .lock-label {
-    font-size: 0.8rem;
+    color: var(--lock-text-muted);
+    font-size: .8rem;
     font-weight: 600;
-    color: var(--text-secondary);
 }
 
 .lock-input {
     width: 100%;
+    min-height: 46px;
     padding: 11px 14px;
-    border: 1px solid var(--border-color);
+    border: 1px solid #666569;
     border-radius: var(--radius-md);
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    font-size: 0.9rem;
-    outline: none;
-    transition: all 0.15s ease;
+    background: var(--bg-sidebar);
+    color: var(--text-inverse);
+    color-scheme: dark;
+    font-size: .9rem;
+    transition: border-color .15s ease, box-shadow .15s ease;
 }
+
+.lock-input::placeholder { color: #a6a4a8; }
 
 .lock-input:focus {
-    background-color: var(--bg-surface);
-    border-color: var(--login-accent-primary);
-    box-shadow: 0 0 0 3px var(--login-accent-glow);
+    outline: none;
+    border-color: var(--brand-orange);
+    box-shadow: 0 0 0 3px rgb(245 155 72 / 25%);
 }
 
-.lock-input:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-}
+.lock-input[aria-invalid="true"] { border-color: var(--lock-error); }
+.lock-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgb(255 170 169 / 25%); }
+.lock-input:disabled { opacity: .65; cursor: not-allowed; }
 
-/* Botón Azul de Inicio de Sesión */
 .lock-submit-btn {
     width: 100%;
+    min-height: 46px;
     margin-top: 6px;
     padding: 12px 16px;
-    border: none;
+    border: 0;
     border-radius: var(--radius-md);
-    background-color: var(--login-accent-primary);
-    color: var(--text-inverse);
-    font-size: 0.925rem;
+    background: var(--lock-highlight);
+    color: var(--bg-sidebar);
+    font-size: .925rem;
     font-weight: 600;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    transition: background-color 0.15s ease, transform 0.1s ease;
+    transition: background-color .15s ease, transform .1s ease;
 }
 
-.lock-submit-btn:hover:not(:disabled) {
-    background-color: var(--login-accent-hover);
+.lock-submit-btn:hover:not(:disabled) { background: #ffd0a5; }
+.lock-submit-btn:active:not(:disabled) { transform: translateY(1px); }
+.lock-submit-btn:disabled { opacity: .65; cursor: not-allowed; }
+.lock-form[aria-busy="true"] .lock-submit-btn:disabled { cursor: wait; }
+
+.lock-submit-btn:focus-visible {
+    outline: 2px solid var(--lock-highlight);
+    outline-offset: 3px;
 }
 
-.lock-submit-btn:active:not(:disabled) {
-    transform: translateY(1px);
-}
-
-.lock-submit-btn:disabled {
-    background-color: var(--status-info-text);
-    opacity: 0.85;
-    cursor: wait;
-}
-
-/* Visualizador de Carga Sencillo (Overlay + Spinner + Barra) */
-.lock-loader-box {
-    margin-top: 16px;
+.lock-message {
+    margin: 16px 0;
     padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--lock-highlight) 32%, transparent);
     border-radius: var(--radius-md);
-    background-color: var(--login-accent-light);
-    border: 1px solid rgba(3, 105, 161, 0.2);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    background: color-mix(in srgb, var(--lock-highlight) 8%, var(--bg-sidebar));
+    color: var(--lock-text-muted);
+    font-size: .85rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
+
+.lock-loader-box { gap: 10px; margin-bottom: 0; }
 
 .lock-loader-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    color: var(--status-info-text);
-    font-size: 0.8rem;
+    color: var(--lock-highlight);
     font-weight: 600;
 }
 
 .lock-spinner {
+    flex-shrink: 0;
     width: 16px;
     height: 16px;
-    border: 2.5px solid rgba(3, 105, 161, 0.25);
-    border-top-color: var(--status-info-text);
+    border: 2px solid color-mix(in srgb, var(--lock-highlight) 28%, transparent);
+    border-top-color: var(--lock-highlight);
     border-radius: 50%;
-    animation: lock-spin 0.75s linear infinite;
-    flex-shrink: 0;
+    animation: lock-spin .75s linear infinite;
 }
 
 .lock-progress-track {
-    width: 100%;
     height: 4px;
-    background-color: rgba(3, 105, 161, 0.15);
-    border-radius: 999px;
     overflow: hidden;
-    position: relative;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lock-highlight) 20%, transparent);
 }
 
 .lock-progress-bar {
     width: 45%;
     height: 100%;
-    background-color: var(--login-accent-primary);
-    border-radius: 999px;
+    border-radius: inherit;
+    background: var(--lock-highlight);
     animation: lock-progress-slide 1.2s ease-in-out infinite;
 }
 
 @keyframes lock-spin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
 @keyframes lock-progress-slide {
-    0% {
-        transform: translateX(-100%);
-    }
-
-    100% {
-        transform: translateX(250%);
-    }
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
 }
 
-.lock-password-intro {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 28px;
-}
-
-.lock-password-intro h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    line-height: 1.3;
-}
-
-.lock-password-intro p {
-    margin: 0;
-    color: var(--text-secondary);
-    line-height: 1.6;
-}
+.lock-password-intro { gap: 12px; margin-bottom: 24px; }
+.lock-password-intro p { margin: 0; color: var(--lock-text-muted); line-height: 1.6; }
 
 .lock-field-error {
-    margin: 2px 0 0;
-    color: var(--status-danger-text);
+    color: var(--lock-error);
     font-size: .8rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
-.lock-input[aria-invalid="true"] {
-    border-color: var(--status-danger-text);
-}
+.lock-field .lock-field-error,
+.lock-form > .lock-field-error { margin: 2px 0 0; }
 
-.lock-input[aria-invalid="true"]:focus {
-    box-shadow: 0 0 0 3px rgb(220 38 38 / 15%);
+.lock-message.lock-field-error {
+    border-color: color-mix(in srgb, var(--lock-error) 40%, transparent);
+    background: color-mix(in srgb, var(--lock-error) 10%, var(--bg-sidebar));
 }
 
 .lock-limit-countdown {
     margin: 24px 0;
+    color: var(--lock-highlight);
     text-align: center;
     font-size: 2.5rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
 }
 
-/* Pie de tarjeta */
-.lock-footer {
-    margin-top: 24px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border-color);
-    text-align: center;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
+@media (prefers-reduced-motion: reduce) {
+    .lock-input,
+    .lock-submit-btn { transition: none; }
 
-@media (max-width: 480px) {
-    .lock-card {
-        padding: 28px 20px;
-    }
+    .lock-spinner,
+    .lock-progress-bar { animation: none; }
+
+    .lock-submit-btn:active:not(:disabled) { transform: none; }
 }
