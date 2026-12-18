@@ -16,6 +16,8 @@ La opción `--continuar-abril` inicia mayo en un ensayo que ya completó el lanz
 
 El manifiesto local `11-actualizado/catalogos-al-corte.json` incorpora las correcciones documentadas de estaciones, retención y viáticos por trayecto. Al terminar, el lanzador coteja la hoja FACTURACION y guarda `COTEJO-FACTURACION-NOVIEMBRE.json` en la carpeta de revisión. El cotejo conserva el mes de emisión y el mes de servicio de las facturas y verifica los cobros y excedentes de las filas 132 a 149.
 
+El cierre también reproduce las conciliaciones de las facturas 179, 210, 217 y 256, el producto INDUSTRIAL de CADME CORP y las correcciones recientes de sueldos, anticipo de enero, flete, peajes, viáticos y categorías. Las vigencias coincidentes con el cierre de noviembre quedan abiertas. Si falta una vigencia o difiere su valor, se crea una nueva a partir del instante de ejecución.
+
 ## Base limpia para revisar enero a abril de 2026
 
 La reconstrucción completa la cobertura de peajes, viático diario histórico, modalidades de tarifa y configuración de remuneración desde enero de 2026. Conserva las filas y valores históricos ya utilizados. La última vigencia de cada ámbito queda abierta, incluidos los viáticos por ruta que mantienen su fecha de inicio de operación. Los siguientes lotes deben reutilizar la cobertura existente cuando coincidan los valores. El combustible y las tarifas de transporte conservan sus vigencias por período.

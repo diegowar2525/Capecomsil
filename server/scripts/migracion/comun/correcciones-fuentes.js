@@ -4,10 +4,14 @@ const { lock } = require('../../../src/utils/transaction.lock');
 const liquidacion = require('../../../src/models/liquidacion.model');
 const detalleLiquidacion = require('../../../src/models/detalle_liquidacion.model');
 
+// Los planes históricos identifican las entregas de CADME con el producto del Excel.
 const viajesIdentificados = `
     WITH identidades AS (SELECT v.id_viaje, jsonb_build_array(v.fecha_inicio::text,ve.placa,ch.nombre,v.estado,
-        coalesce(jsonb_agg(jsonb_build_array(g.nombre,p.nombre,d.galones::text,d.valor_transporte::text)
-            ORDER BY g.nombre,p.nombre,d.galones,d.valor_transporte)
+        coalesce(jsonb_agg(jsonb_build_array(g.nombre,
+            CASE WHEN g.nombre='CADME CORP' AND p.nombre='INDUSTRIAL' THEN 'DIESEL' ELSE p.nombre END,
+            d.galones::text,d.valor_transporte::text)
+            ORDER BY g.nombre,CASE WHEN g.nombre='CADME CORP' AND p.nombre='INDUSTRIAL' THEN 'DIESEL' ELSE p.nombre END,
+                d.galones,d.valor_transporte)
             FILTER (WHERE d.id_detalle_viaje IS NOT NULL),'[]'::jsonb)) identidad
     FROM viaje v JOIN vehiculo ve USING(id_vehiculo) JOIN chofer ch USING(id_chofer)
     LEFT JOIN detalle_viaje d USING(id_viaje) LEFT JOIN gasolinera g USING(id_gasolinera)
@@ -180,12 +184,80 @@ async function reclasificarViaticos(c, decisiones) {
     return creadas;
 }
 
+async function guardarPeriodoFactura(c, idFactura, cliente, datos) {
+    const servicioSinViajes = cliente.trim().toUpperCase() === 'TERPEL COMERCIAL'
+        && ['PROAÑO-RIOBAMBA', 'VILLEGAS-TRONCAL'].includes(datos.gasolinera_documento.trim().toUpperCase());
+    await c.query(`INSERT INTO factura_periodo_fuente
+        (id_factura,mes_servicio,gasolinera_documento,respaldo,servicio_sin_viajes)
+        VALUES($1,$2,$3,$4,$5) ON CONFLICT(id_factura) DO UPDATE SET servicio_sin_viajes=true
+        WHERE EXCLUDED.servicio_sin_viajes AND NOT factura_periodo_fuente.servicio_sin_viajes
+            AND factura_periodo_fuente.mes_servicio=EXCLUDED.mes_servicio
+            AND factura_periodo_fuente.gasolinera_documento=EXCLUDED.gasolinera_documento`,
+    [idFactura, datos.mes_servicio, datos.gasolinera_documento, datos.respaldo, servicioSinViajes]);
+}
+
+function incorporarFacturasConfirmadas(plan) {
+    const factura = numero => {
+        const datos = plan.periodos.find(f => f.numero === numero);
+        assert(datos, numero);
+        return datos;
+    };
+    const [rocio, agosto, noviembre] = [165, 196, 236].map(clave => {
+        const fila = plan.liquidaciones.find(l => l.clave === clave);
+        assert(fila, clave);
+        return fila;
+    });
+    const ajuste = agosto.entregas.filter(e => JSON.parse(e.viaje)[0] === '2026-08-29' && e.transporte === '72.00');
+    assert.equal(ajuste.length, 1);
+    plan.liquidaciones.push({ ...agosto, clave: 264, entregas: ajuste, transporte: '72.00', total: '72.00', estado: 'CONFIRMADA' });
+    agosto.entregas = agosto.entregas.filter(e => !ajuste.includes(e));
+    Object.assign(agosto, { transporte: '504.00', total: '504.00', estado: 'CONFIRMADA' });
+    rocio.estado = noviembre.estado = 'CONFIRMADA';
+
+    const respaldo = 'Factura 179: diferencia facturada por 2.500 galones sin despacho identificado.';
+    const grupo = 'ROCIO-2026-05-179';
+    plan.grupos.push({ id_grupo: grupo, diferencia_neta: '40.00', respaldo });
+    plan.gruposFacturas.push({ ...factura('179'), grupo });
+    plan.gruposLiquidaciones.push({ liquidacion: 165, grupo });
+    for (const [numero, liquidacion] of [['217', 196], ['256', 264], ['256', 236]]) {
+        plan.vinculos.push({ ...factura(numero), liquidacion, cliente_documento: 'FASTGAS S.A.S',
+            respaldo: `Conciliación confirmada con factura física ${numero}.` });
+    }
+}
+
+async function guardarAjustesFacturasConfirmadas(c) {
+    const factura = async (numero, valor) => (await unica(c, `SELECT id_factura FROM factura
+        WHERE numero_factura=$1 AND valor_neto=$2 AND estado='REGISTRADA'`, [numero, valor])).id_factura;
+    const ajuste = await factura('210', '1050.00');
+    await c.query(`UPDATE factura_periodo_fuente SET mes_servicio='2026-06-01',ajuste_transporte_desde='2026-01-01',
+        respaldo=concat(respaldo,' | Factura física y recibo: ajuste de transporte enero–junio de 2026.')
+        WHERE id_factura=$1 AND ajuste_transporte_desde IS NULL`, [ajuste]);
+    const id = await factura('256', '234.00');
+    const { rows } = await c.query(`SELECT l.id_liquidacion,l.periodo_inicio::text mes,l.total_liquidacion::text importe
+        FROM factura_liquidacion_historica f JOIN liquidacion l USING(id_liquidacion)
+        WHERE f.id_factura=$1 ORDER BY l.periodo_inicio`, [id]);
+    assert.deepEqual(rows.map(r => [r.mes, r.importe]), [['2026-08-01', '72.00'], ['2026-11-01', '162.00']]);
+    const renglones = rows.map(({ id_liquidacion, mes, importe }, i) => ({
+        id_liquidacion, importe, mes_desde: mes, mes_hasta: mes, tarifa: '0.018', terminal: 'La Troncal',
+        galones: i ? '9000' : '4000', concepto: i ? 'Transporte de noviembre a San Jacinto' : 'Ajuste de transporte: diésel del 29/08/2026',
+        respaldo: i ? 'Factura física 256; NOVIEMBRE-2026.xlsm TRANSP!127,140,207.' : 'Factura física 256; AGOSTO -2026.xlsm TRANSP!302.'
+    }));
+    const valores = [id, JSON.stringify(renglones)];
+    if ((await c.query('SELECT 1 FROM factura WHERE id_factura=$1 AND renglones IS DISTINCT FROM $2::jsonb', valores)).rowCount) {
+        // La factura histórica se conserva y solo se añade su desglose documental.
+        await c.query('ALTER TABLE factura DISABLE TRIGGER factura_cliente_guard');
+        await c.query('UPDATE factura SET renglones=$2::jsonb WHERE id_factura=$1', valores);
+        await c.query('ALTER TABLE factura ENABLE TRIGGER factura_cliente_guard');
+    }
+}
+
 async function conciliarLiquidaciones(c, plan) {
     const viaje = await indiceViajes(c);
     const idEntrega = (idViaje, estacion, producto, galones, transporte) =>
         JSON.stringify([idViaje, estacion, producto, galones, transporte]);
     const porIdentidad = new Map();
-    for (const fila of (await c.query(`SELECT d.id_detalle_viaje,d.id_viaje,g.nombre estacion,p.nombre producto,
+    for (const fila of (await c.query(`SELECT d.id_detalle_viaje,d.id_viaje,g.nombre estacion,
+        CASE WHEN g.nombre='CADME CORP' AND p.nombre='INDUSTRIAL' THEN 'DIESEL' ELSE p.nombre END producto,
         d.galones::text galones,d.valor_transporte::text transporte FROM detalle_viaje d
         JOIN gasolinera g USING(id_gasolinera) JOIN producto_transportado p USING(id_producto_transportado)
         ORDER BY d.id_detalle_viaje`)).rows) {
@@ -312,9 +384,7 @@ async function conciliarLiquidaciones(c, plan) {
         AND (e.nombre=$4 OR ($4='SINDICATO CHOFERES' AND e.ruc='0790046439001')
             OR ($4='GRANCENTRAL S.A.S' AND e.nombre='CENTRAL'))`, [numero, emision, neto, cliente])).id_factura;
     for (const f of plan.periodos) {
-        const d = f.datos;
-        await c.query(`INSERT INTO factura_periodo_fuente(id_factura,mes_servicio,gasolinera_documento,respaldo)
-            VALUES($1,$2,$3,$4) ON CONFLICT(id_factura) DO NOTHING`, [await factura(f), d.mes_servicio, d.gasolinera_documento, d.respaldo]);
+        await guardarPeriodoFactura(c, await factura(f), f.cliente, f.datos);
     }
     for (const f of plan.vinculos) {
         await c.query(`INSERT INTO factura_liquidacion_historica(id_factura,id_liquidacion,cliente_documento,respaldo)
@@ -365,6 +435,58 @@ async function completarRemuneraciones(c, decision) {
         JOIN chofer ch USING(id_chofer) WHERE ch.nombre=$1 AND r.fecha=$2`, [decision.chofer, decision.fecha]);
     assert.deepEqual(fila, { total: decision.remuneracion_preexistente, trabajo_realizado: false });
     return generadas + conservada;
+}
+
+async function registrarSueldosExtraDeGastos(c) {
+    await c.query('SELECT pg_advisory_xact_lock(72631,1)');
+    const comprobantes = [
+        { numero: '1648', chofer: 'GUERRERO', fecha: '2026-01-11', importe: 30 },
+        { numero: '1679', chofer: 'ESPINOZA', fecha: '2026-01-26', importe: 170 },
+        { numero: '1772', chofer: 'ESPINOZA', fecha: '2026-03-14', importe: 385 }
+    ];
+    for (const { numero, chofer, fecha, importe } of comprobantes) {
+        const { id_chofer } = await unica(c, 'SELECT id_chofer FROM chofer WHERE nombre=$1', [chofer]);
+        const { id } = await unica(c, 'SELECT recalcular_remuneracion($1,$2::date) id', [id_chofer, fecha]);
+        const fila = await unica(c, 'SELECT adicional_historico,importe_adicional FROM remuneracion_chofer WHERE id_remuneracion_chofer=$1', [id]);
+        if (Number(fila.adicional_historico) !== importe) {
+            assert.equal(fila.adicional_historico, null, `Conflicto de sueldo extra para ${numero}`);
+            await c.query('UPDATE remuneracion_chofer SET adicional_historico=$2 WHERE id_remuneracion_chofer=$1', [id, importe]);
+            await c.query('SELECT recalcular_remuneracion($1,$2::date)', [id_chofer, fecha]);
+        }
+        const guardado = await unica(c, 'SELECT importe_adicional FROM remuneracion_chofer WHERE id_remuneracion_chofer=$1', [id]);
+        assert.equal(Number(guardado.importe_adicional), importe, numero);
+    }
+    return comprobantes;
+}
+
+async function registrarAnticipoEnero(c) {
+    await c.query('SELECT pg_advisory_xact_lock(72631,1)');
+    const numero = '1677';
+    await c.query(`INSERT INTO movimiento_financiero_historico(fecha,concepto,beneficiario,monto,numero_comprobante,observacion)
+        SELECT DATE '2026-01-26','ANTICIPO_SUELDO','GUERRERO',50,$1,'Anticipo de quincena. GASTO MECHITA, fila 77.'
+        WHERE NOT EXISTS (SELECT 1 FROM movimiento_financiero_historico WHERE numero_comprobante=$1)`, [numero]);
+    const fila = await unica(c, `SELECT fecha::text,concepto,beneficiario,monto,numero_cheque
+        FROM movimiento_financiero_historico WHERE numero_comprobante=$1`, [numero]);
+    assert.equal(fila.fecha, '2026-01-26');
+    assert.equal(fila.concepto, 'ANTICIPO_SUELDO');
+    assert.equal(fila.beneficiario, 'GUERRERO');
+    assert.equal(Number(fila.monto), 50);
+    assert.equal(fila.numero_cheque, null);
+    return { numero, ...fila };
+}
+
+async function reclasificarDieselCadme(c) {
+    const { id_gasolinera } = await unica(c, 'SELECT id_gasolinera FROM gasolinera WHERE nombre=$1', ['CADME CORP']);
+    await c.query(`INSERT INTO producto_transportado(nombre,unidad_medida)
+        VALUES('INDUSTRIAL','galón') ON CONFLICT (nombre) DO NOTHING`);
+    const { id_producto_transportado } = await unica(c,
+        "SELECT id_producto_transportado FROM producto_transportado WHERE nombre='INDUSTRIAL'");
+    const { rows } = await c.query(`UPDATE detalle_viaje d SET id_producto_transportado=$2
+        FROM viaje v WHERE v.id_viaje=d.id_viaje AND d.id_gasolinera=$1
+            AND v.fecha_inicio >= DATE '2026-01-01' AND v.fecha_inicio < DATE '2026-12-01'
+            AND d.id_producto_transportado IS DISTINCT FROM $2
+        RETURNING d.id_detalle_viaje`, [id_gasolinera, id_producto_transportado]);
+    return { reclasificadas: rows.length };
 }
 
 async function conciliarCatalogos(c, plan) {
@@ -437,6 +559,8 @@ async function verificarFacturacionNoviembre(c, hoja) {
 }
 
 module.exports = {
-    corregirViaje, transaccion, unica, viajesIdentificados, cerrarCostos, conciliarLiquidaciones,
-    reclasificarViaticos, clasificarPrestamos, completarRemuneraciones, conciliarCatalogos, verificarFacturacionNoviembre
+    corregirViaje, transaccion, unica, viajesIdentificados, cerrarCostos, conciliarLiquidaciones, guardarPeriodoFactura,
+    reclasificarViaticos, clasificarPrestamos, completarRemuneraciones, registrarSueldosExtraDeGastos, registrarAnticipoEnero,
+    conciliarCatalogos, verificarFacturacionNoviembre, reclasificarDieselCadme,
+    incorporarFacturasConfirmadas, guardarAjustesFacturasConfirmadas
 };

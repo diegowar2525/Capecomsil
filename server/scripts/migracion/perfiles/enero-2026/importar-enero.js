@@ -55,7 +55,7 @@ const id = (tabla, clave) => {
     return n;
 };
 async function documento(tipo, clave, data) {
-    if (tipo === 'CLIENTE') data = { ...data, fecha_vencimiento: await vencimientoCliente(c, data.fecha_emision) };
+    if (tipo === 'CLIENTE' && !data.fecha_vencimiento) data = { ...data, fecha_vencimiento: await vencimientoCliente(c, data.fecha_emision) };
     const v = validateData({ ...data, archivo_origen:d.fuente.archivo, huella_origen:d.fuente.sha256,
         fecha_corte:'2026-01-01'},tipo);
     const r = await (tipo==='CLIENTE'?historicos.createCliente:historicos.createProveedor)(c,v);

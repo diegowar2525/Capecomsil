@@ -86,7 +86,7 @@ async function crear(c, m, mapa, p) {
         const titular = cliente ? 'empresa' : 'proveedor';
         const fuente = p.fuentes.find(f => f.clave === m.fuente.archivo);
         const data = campos(d, { campos: 'numero_factura fecha_emision fecha_vencimiento fecha_corte total importe_pagado_previo retencion', refs: { ['id_' + titular]: titular } }, mapa);
-        if (cliente) data.fecha_vencimiento = await vencimientoCliente(c, data.fecha_emision);
+        if (cliente && !data.fecha_vencimiento) data.fecha_vencimiento = await vencimientoCliente(c, data.fecha_emision);
         const validado = validateData({ ...data, archivo_origen: path.basename(fuente.archivo), huella_origen: fuente.sha256, hoja_origen: m.fuente.hoja, fila_origen: m.fuente.fila }, tipo);
         const row = await (cliente ? documentos.createCliente : documentos.createProveedor)(c, validado);
         const tabla = cliente ? 'factura' : 'factura_proveedor';
