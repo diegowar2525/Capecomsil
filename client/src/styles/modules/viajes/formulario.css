@@ -44,8 +44,8 @@
   overflow-wrap: anywhere;
   padding: 4px 10px;
   border-radius: 8px;
-  background: #fff;
-  color: #55318a;
+  background: var(--bg-surface);
+  color: var(--report-cost-text);
   font-size: 0.8rem;
   font-weight: 600;
 }

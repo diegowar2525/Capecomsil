@@ -1,9 +1,18 @@
 const pool = require("../config/database");
 
 const resumenEntregas = `
-    COUNT(DISTINCT d.id_gasolinera)::int AS cantidad_entregas,
+    COUNT(*)::int AS cantidad_entregas,
     COALESCE(jsonb_object_agg(d.id_producto_transportado, p.nombre)
         FILTER (WHERE p.id_producto_transportado IS NOT NULL), '{}'::jsonb) AS combustibles_transportados`;
+
+const resumenFiltrosEntregas = `
+    COUNT(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM detalle_liquidacion dl JOIN liquidacion l USING (id_liquidacion)
+        WHERE dl.id_detalle_viaje=d.id_detalle_viaje AND l.estado='CONFIRMADA'
+    )) AS lineas_liquidadas,
+    COALESCE(jsonb_object_agg(d.id_gasolinera, g.nombre)
+        FILTER (WHERE g.id_gasolinera IS NOT NULL), '{}'::jsonb) AS gasolineras_destino,
+    CASE WHEN COUNT(DISTINCT d.id_terminal)=1 THEN MIN(d.id_terminal) END AS unico_terminal_carga`;
 
 const consulta = `
         SELECT
@@ -15,7 +24,14 @@ const consulta = `
             COALESCE(t.total_galones, 0)::text AS total_galones,
             COALESCE(t.valor_transporte, 0)::text AS valor_transporte,
             t.cantidad_entregas,
+            CASE WHEN v.estado='ANULADO' OR t.cantidad_entregas=0 THEN 'NO_APLICA'
+                WHEN t.lineas_liquidadas=0 THEN 'PENDIENTE'
+                WHEN t.lineas_liquidadas=t.cantidad_entregas THEN 'LIQUIDADO'
+                ELSE 'PARCIAL' END AS estado_liquidacion,
+            t.gasolineras_destino,
             t.combustibles_transportados,
+            partida.id_terminal AS id_terminal_partida,
+            partida.nombre AS nombre_terminal_partida,
             (
                 SELECT
                     COALESCE(SUM(kilometros), 0)::text
@@ -32,12 +48,22 @@ const consulta = `
                 SELECT
                     SUM(d.galones) AS total_galones,
                     SUM(d.valor_transporte) AS valor_transporte,
-                    ${resumenEntregas}
+                    ${resumenEntregas},
+                    ${resumenFiltrosEntregas}
                 FROM
                     detalle_viaje d LEFT JOIN producto_transportado p USING (id_producto_transportado)
+                    LEFT JOIN gasolinera g USING (id_gasolinera)
                 WHERE
                     d.id_viaje = v.id_viaje
             ) t ON true
+            LEFT JOIN LATERAL (
+                SELECT tr.id_terminal_origen, true AS registrado
+                FROM tramo_viaje tv JOIN trayecto tr USING (id_trayecto)
+                WHERE tv.id_viaje=v.id_viaje
+                ORDER BY tv.orden LIMIT 1
+            ) inicio ON true
+            LEFT JOIN terminal partida ON partida.id_terminal=CASE
+                WHEN inicio.registrado THEN inicio.id_terminal_origen ELSE t.unico_terminal_carga END
     `;
 
 const findAll = async (filtros, client = pool) => {
