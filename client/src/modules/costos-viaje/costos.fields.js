@@ -5,7 +5,7 @@ const fechaCampo = {
     required: true
 };
 
-export function camposResolucionCosto(rows, proveedores, puedePagar) {
+export function camposResolucionCosto(rows, proveedores, puedePagar, puedeConsultarFacturas) {
     const fields = [
         {
             name: 'resolucion',
@@ -15,6 +15,7 @@ export function camposResolucionCosto(rows, proveedores, puedePagar) {
             defaultValue: 'FACTURA',
             options: [
                 { value: 'FACTURA', label: 'Registrar factura' },
+                ...(puedeConsultarFacturas ? [{ value: 'FACTURA_EXISTENTE', label: 'Vincular a factura existente' }] : []),
                 { value: 'SIN_COSTO', label: 'Sin costo' }
             ]
         },
@@ -29,6 +30,7 @@ export function camposResolucionCosto(rows, proveedores, puedePagar) {
             step: 0.01,
             defaultValue: String(r.estimado ?? '')
         })),
+        { name: 'id_factura_proveedor', label: 'Factura de proveedor', type: 'select', searchable: true, required: true },
         {
             name: 'id_proveedor',
             label: 'Proveedor',
@@ -82,6 +84,9 @@ export function camposResolucionCosto(rows, proveedores, puedePagar) {
         fields.filter((f) => {
             if (f.name === 'resolucion') return true;
             if (values.resolucion === 'SIN_COSTO') return f.name === 'motivo';
+            if (values.resolucion === 'FACTURA_EXISTENTE')
+                return f.name === 'id_factura_proveedor' || f.name.startsWith('importe_');
+            if (f.name === 'id_factura_proveedor') return false;
             if (f.name === 'motivo') return false;
             if (
                 ['fecha_pago', 'forma_pago', 'comprobante_pago', 'numero_cheque'].includes(f.name) &&

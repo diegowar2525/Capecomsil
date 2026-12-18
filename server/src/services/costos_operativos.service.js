@@ -2,6 +2,7 @@ const { facturaYPago } = require('./documento_operativo.service');
 
 const pool = require('../config/database');
 const model = require('../models/costos_operativos.model');
+const { facturasParaRendicion } = require('../models/factura_proveedor.model');
 const { lock } = require('../utils/transaction.lock');
 const { validateId, validateDate, validateDecimal, validateOptionalText } = require('../utils/validators/common.validators');
 const { createHttpError } = require('../utils/errors/http.error');
@@ -24,7 +25,7 @@ const listar = async q => {
 const listarConsulta = async q => model.listar(filtros(q));
 const resolver = async (data, usuario) => {
   if (!data || !Array.isArray(data.costos) || !data.costos.length || data.costos.length > 10) throw createHttpError('Seleccione de 1 a 10 costos', 400);
-  if (!['FACTURA', 'SIN_COSTO'].includes(data.resolucion)) throw createHttpError('Resolución inválida', 400);
+  if (!['FACTURA', 'FACTURA_EXISTENTE', 'SIN_COSTO'].includes(data.resolucion)) throw createHttpError('Resolución inválida', 400);
   const claves = data.costos.map(c => c?.clave);
   if (claves.some(k => typeof k !== 'string' || !/^(VIATICO|PEAJE):[1-9][0-9]*$/.test(k)) || new Set(claves).size !== claves.length) throw createHttpError('Costos inválidos o repetidos', 400);
   const motivo = validateOptionalText(data.motivo, 'motivo', 500);
@@ -37,13 +38,23 @@ const resolver = async (data, usuario) => {
       const costo = await model.buscar(item.clave, client);
       if (!costo || costo.situacion !== 'PENDIENTE_RESOLVER') throw createHttpError('El costo ya está resuelto o su origen no está vigente. Actualiza el listado.', 409);
       const importe = data.resolucion === 'SIN_COSTO' ? '0' : validateDecimal(item.importe, 'importe real', 10, 2);
-      if (data.resolucion === 'FACTURA' && Number(importe) <= 0) throw createHttpError('El importe real debe ser positivo; use Sin costo para cero', 400);
+      if (data.resolucion !== 'SIN_COSTO' && Number(importe) <= 0) throw createHttpError('El importe real debe ser positivo; use Sin costo para cero', 400);
       costos.push({ ...costo, importe });
     }
     let factura;
     if (data.resolucion === 'FACTURA') {
       validateDate(data.fecha);
       factura = await facturaYPago(client, data, costos.map(c => ({ descripcion: c.concepto + ' · ' + c.clave + ' · ' + c.fecha, importe: c.importe })));
+    }
+    if (data.resolucion === 'FACTURA_EXISTENTE') {
+      if (data.pagado) throw createHttpError('La vinculación no registra un pago', 400);
+      const id = validateId(data.id_factura_proveedor);
+      await client.query('SELECT 1 FROM factura_proveedor WHERE id_factura_proveedor=$1 FOR UPDATE', [id]);
+      [factura] = await facturasParaRendicion(id, client);
+      if (!factura) throw createHttpError('La factura no está disponible para rendir costos', 409);
+      const centavos = valor => Math.round(Number(valor) * 100);
+      const aplicado = costos.reduce((total, costo) => total + centavos(costo.importe), 0);
+      if (aplicado > centavos(factura.saldo_por_rendir)) throw createHttpError('El importe supera el saldo por rendir de la factura', 409);
     }
     for (const c of costos) {
       await client.query(`INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,
@@ -79,4 +90,4 @@ const reabrir = async (clave, data, usuario) => {
     await client.query('COMMIT'); return { ok: true };
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 };
-module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir };
+module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir, facturasParaRendicion };

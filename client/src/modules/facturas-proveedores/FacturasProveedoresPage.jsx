@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { dinero } from '../../domain/dinero.js';
 import { useRouteHash } from '../../app/useLocation.js';
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
 import { useAuth } from '../auth/hooks/useAuth.js';
@@ -28,7 +29,12 @@ const actions = declaredActions.map((action) => ({
     permission: permissions[action.id] ?? action.permission
 }));
 const definition = {
-    detailFields: row => [{name:'importe_final_sin_desglose',label:'Total final registrado sin desglose de impuestos'}, ...fields, ...(row.historico ? camposDocumentoHistorico : [])],
+    detailFields: row => [{name:'importe_final_sin_desglose',label:'Total final registrado sin desglose de impuestos'}, ...fields,
+        ...(Number(row.aplicado_costos) > 0 ? [
+            { name: 'aplicado_costos', label: 'Aplicado a viáticos y peajes', renderDetail: r => dinero(r.aplicado_costos) },
+            { name: 'saldo_por_rendir', label: 'Saldo por rendir', renderDetail: r => dinero(r.saldo_por_rendir) }
+        ] : []),
+        ...(row.historico ? camposDocumentoHistorico : [])],
     filters,
     fields: fields.filter(field => !['incluir_recepcion_inicial', 'recepcion_inicial'].includes(field.name)),
     columns,

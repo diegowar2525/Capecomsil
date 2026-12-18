@@ -3,6 +3,7 @@ import { mostrarFecha } from '../../domain/fechas.js';
 import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
 import { Fuel, Route, Wallet, Utensils, Calculator } from 'lucide-react';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
+import { FormularioResolucionCostos } from './components/FormularioResolucionCostos.jsx';
 import { CatalogoPanel } from '../../components/CatalogoConectado/CatalogoPanel.jsx';
 import { presentarCosto, prepararResolucion } from './domain/costos-operativos.js';
 import { consultarCosto } from './services/costos-operativos.api.js';
@@ -34,7 +35,7 @@ const detailColumns = [
 export function catalogoCosto(dialog, proveedores, permisos) {
     const rows = dialog.rows ?? [],
         puedePagar = permisos.includes('pagos_proveedor.crear');
-    const { fields, visibles } = camposResolucionCosto(rows, proveedores, puedePagar);
+    const { fields, visibles } = camposResolucionCosto(rows, proveedores, puedePagar, permisos.includes('compras.consultar'));
     const action =
         dialog.type === 'resolver'
             ? { id: 'resolver', label: 'Resolver costos', fields }
@@ -126,12 +127,9 @@ export function catalogoCosto(dialog, proveedores, permisos) {
                     </div>
                 )}
                 <CatalogoPanel enabled>
-                    <CatalogoForm
-                        fields={action.id === 'resolver' ? visibles(form.values) : action.fields}
-                        values={form.values}
-                        change={form.change}
-                        saving={saving}
-                    />
+                    {action.id === 'resolver' ? <FormularioResolucionCostos fields={visibles(form.values)}
+                        form={form} saving={saving} rows={rows} /> : <CatalogoForm fields={action.fields}
+                        values={form.values} change={form.change} saving={saving} />}
                 </CatalogoPanel>
             </>
         ),

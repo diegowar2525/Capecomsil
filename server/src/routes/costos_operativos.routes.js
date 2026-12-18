@@ -5,10 +5,15 @@ const service=require('../services/costos_operativos.service');
 router.get('/',exigirPermiso('gastos.consultar'),async(req,res,next)=>{
  try{res.json(await service.listar(req.query));}catch(e){next(e);}
 });
+router.get('/facturas-rendicion',exigirPermiso('gastos.consultar'),exigirPermiso('compras.consultar'),async(req,res,next)=>{
+ try{res.json(await service.facturasParaRendicion());}catch(e){next(e);}
+});
 router.post('/resolver',exigirPermiso('gastos.crear'),exigirPermiso('compras.crear'),async(req,res,next)=>{
  try{
  if(req.body?.pagado && !req.auth.permisos.includes('pagos_proveedor.crear'))
    return res.status(403).json({message:'No tiene permiso para registrar pagos'});
+ if(req.body?.resolucion==='FACTURA_EXISTENTE' && !req.auth.permisos.includes('compras.consultar'))
+   return res.status(403).json({message:'No tiene permiso para consultar facturas'});
  res.status(201).json(await service.resolver(req.body,req.auth.usuario.id_usuario));
  }catch(e){next(e);}
 });

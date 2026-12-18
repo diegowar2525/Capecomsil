@@ -8,6 +8,26 @@ const resumenPagos = `LEFT JOIN LATERAL (
     WHERE id_factura_proveedor=f.id_factura_proveedor AND estado='REGISTRADO'
 ) pagos ON true`;
 
+const resumenRendicion = `LEFT JOIN LATERAL (
+    SELECT COALESCE(SUM(importe_real),0) aplicado
+    FROM costo_resolucion r WHERE r.id_factura_proveedor=f.id_factura_proveedor AND r.estado='VIGENTE'
+) rendicion ON true`;
+
+const facturasParaRendicion = async (id = null, client = pool) => (await client.query(`
+    SELECT f.id_factura_proveedor,f.numero_factura,f.fecha_emision::text,p.nombre AS proveedor,
+        f.total::text, rendicion.aplicado::text AS aplicado,
+        (f.total-rendicion.aplicado)::text AS saldo_por_rendir
+    FROM factura_proveedor f JOIN proveedor p USING (id_proveedor)
+    ${resumenRendicion}
+    WHERE ($1::int IS NULL OR f.id_factura_proveedor=$1) AND f.estado='REGISTRADA'
+        AND f.importe_ajuste_cierre=0 AND f.total>rendicion.aplicado
+        AND NOT EXISTS (SELECT 1 FROM detalle_factura_proveedor d
+            WHERE d.id_factura_proveedor=f.id_factura_proveedor AND d.tipo_concepto='PRODUCTO')
+        AND NOT EXISTS (SELECT 1 FROM mantenimiento m WHERE m.id_factura_proveedor=f.id_factura_proveedor AND m.estado='REGISTRADO')
+        AND NOT EXISTS (SELECT 1 FROM abastecimiento_factura a WHERE a.id_factura_proveedor=f.id_factura_proveedor)
+        AND NOT EXISTS (SELECT 1 FROM prestamo_mechita m WHERE m.id_factura_proveedor=f.id_factura_proveedor)
+    ORDER BY f.fecha_emision DESC,f.id_factura_proveedor DESC`, [id])).rows;
+
 const camposPago = `(f.importe_pagado_previo+pagos.total_pagado)::text AS total_pagado,
     (f.total-f.importe_pagado_previo-pagos.total_pagado-f.importe_ajuste_cierre)::text AS saldo_pendiente,
     CASE WHEN f.importe_ajuste_cierre > 0 THEN 'LIQUIDADA_POR_AJUSTE'
@@ -47,7 +67,8 @@ const findById = async (id, client = pool) => {
     const result = await client.query(
         `
         SELECT f.*, m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo,
-            pr.nombre AS nombre_proveedor, ${camposPago}, COALESCE((
+            pr.nombre AS nombre_proveedor, ${camposPago}, rendicion.aplicado::text AS aplicado_costos,
+            (f.total-rendicion.aplicado)::text AS saldo_por_rendir, COALESCE((
             SELECT jsonb_agg(to_jsonb(d) || jsonb_build_object(
                 'cantidad', d.cantidad::text, 'precio_unitario', d.precio_unitario::text,
                 'descuento', d.descuento::text, 'subtotal', d.subtotal::text,
@@ -59,7 +80,7 @@ const findById = async (id, client = pool) => {
         ), '[]'::jsonb) AS detalles
         FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor
         LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
-        ${resumenPagos} WHERE f.id_factura_proveedor = $1
+        ${resumenPagos} ${resumenRendicion} WHERE f.id_factura_proveedor = $1
     `,
         [id]
     );
@@ -212,6 +233,7 @@ module.exports = {
     findCuentasPorPagar,
     findByIdForUpdate,
     findAll,
+    facturasParaRendicion,
     findById,
     create,
     updateTotales

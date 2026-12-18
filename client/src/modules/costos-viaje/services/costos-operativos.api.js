@@ -6,6 +6,7 @@ export const consultarCostos = (consulta, signal) =>
     });
 export const consultarCosto = (id, signal) =>
     requestJson('/api/costos-operativos/' + encodeURIComponent(id), { signal });
+export const consultarFacturasRendicion = signal => requestJson('/api/costos-operativos/facturas-rendicion', { signal });
 export const ejecutarCosto = (action, id, data) =>
     requestJson(
         action === 'reabrir'
