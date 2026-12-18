@@ -22,6 +22,7 @@ const groups = {
     ],
     viajes: ['viajes'],
     inventario: ['inventario'],
+    recepciones: ['recepciones-compra'],
     informes: [
         'produccion',
         'informes',

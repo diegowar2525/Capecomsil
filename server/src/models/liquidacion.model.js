@@ -1,7 +1,9 @@
 const pool = require("../config/database");
 
 const consulta = `
-    SELECT l.*, l.periodo_inicio::text AS periodo_inicio, l.periodo_fin::text AS periodo_fin,
+    SELECT l.*, EXISTS (
+        SELECT 1 FROM factura_liquidacion_consulta fl WHERE fl.id_liquidacion=l.id_liquidacion AND fl.vigente
+    ) AS facturada, l.periodo_inicio::text AS periodo_inicio, l.periodo_fin::text AS periodo_fin,
         l.fecha_limite_confirmacion::text AS fecha_limite_confirmacion, g.nombre AS nombre_gasolinera, g.id_empresa, e.nombre AS nombre_empresa, e.ruc AS ruc_empresa, g.direccion AS direccion_gasolinera
     FROM liquidacion l JOIN gasolinera g USING(id_gasolinera) LEFT JOIN empresa e ON e.id_empresa=g.id_empresa
 `;

@@ -27,6 +27,11 @@ const createGasto = async (data) => {
         await client.query("BEGIN");
         await lock(client);
         await validarReferencias(client, datosValidados);
+        if (datosValidados.id_categoria_gasto !== null) {
+            const { rowCount } = await client.query('SELECT 1 FROM categoria_gasto WHERE id_categoria_gasto=$1 AND estado FOR SHARE',
+                [datosValidados.id_categoria_gasto]);
+            if (!rowCount) throw createHttpError('La categoría de gasto no existe o está inactiva', 409);
+        }
         const nuevo = await gastoModel.create(client, datosValidados);
         const gasto = await gastoModel.findById(nuevo.id_gasto, client);
         await client.query("COMMIT");

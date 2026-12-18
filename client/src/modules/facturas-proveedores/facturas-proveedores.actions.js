@@ -1,5 +1,6 @@
 import { accionesRecepciones } from './recepciones.actions.js';
 import { admiteAjuste } from './domain/ajuste-cierre.js';
+import { fields as camposPago } from '../pagos-proveedores/pagos-proveedores.fields.js';
 
 export const actions = [
     {
@@ -95,14 +96,26 @@ export const actions = [
     {
         id: 'ajuste-cierre',
         label: 'Cerrar por ajuste',
+        icon: 'ajuste',
         permission: 'pagos_proveedor.crear',
-        placement: 'row',
+        placement: 'detail',
         ocultarSiDeshabilitada: true,
         states: ['REGISTRADA'],
         available: row => admiteAjuste(row?.total, row?.saldo_pendiente),
         message: 'Confirma el cierre del saldo pendiente e indica el motivo. El ajuste queda separado de los pagos.',
         submitLabel: 'Confirmar ajuste',
         fields: [{ name: 'motivo', label: 'Motivo del ajuste', type: 'textarea', required: true, maxLength: 150 }]
+    },
+    {
+        id: 'pay',
+        label: 'Registrar pago',
+        icon: 'plus',
+        placement: 'row',
+        permission: 'pagos_proveedor.crear',
+        states: ['REGISTRADA'],
+        available: row => Number(row?.saldo_pendiente) > 0,
+        fields: camposPago.filter(field => field.name !== 'id_factura_proveedor'),
+        submitLabel: 'Registrar pago'
     },
     ...accionesRecepciones
 ];

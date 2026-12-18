@@ -134,14 +134,14 @@ export function DataTable({
                                         : row[rowKey]) ?? idx
                                 }
                             >
-                                {visibleColumns.map((col) => (
-                                    <td
-                                        key={col.key}
-                                        className={getColumnClass(col.key)}
-                                    >
-                                        {renderCell(col, row)}
-                                    </td>
-                                ))}
+                                {visibleColumns.map((col, index) => {
+                                    const content = renderCell(col, row);
+                                    const showLabel = index === 0 && col.type !== 'image' && col.key !== 'actions' &&
+                                        content != null && content !== '' && content !== '—';
+                                    return <td key={col.key} className={getColumnClass(col.key)}>
+                                        {showLabel ? <span className="data-table-row-label">{content}</span> : content}
+                                    </td>;
+                                })}
                             </tr>
                         ))
                     )}

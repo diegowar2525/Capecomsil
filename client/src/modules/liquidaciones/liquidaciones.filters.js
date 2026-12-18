@@ -1,4 +1,7 @@
 export const filters = [
+    { name: 'facturada', label: 'Facturación', type: 'select', options: [
+        { value: 'true', label: 'Facturada' }, { value: 'false', label: 'Sin factura' }
+    ] },
     {
         "name": "id_gasolinera",
         "label": "Gasolinera",

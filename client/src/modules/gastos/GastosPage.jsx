@@ -1,5 +1,6 @@
 import { GastoForm } from './components/GastoForm.jsx';
-import { filters } from './gastos.filters.js';
+import { filters, filtroCategoria } from './gastos.filters.js';
+import { opcionesFiltro } from '../../domain/catalogoFiltros.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { fields } from './gastos.fields.js';
 import { columns } from './gastos.columns.js';
@@ -35,5 +36,8 @@ const definition = {
     permissionResource: 'gastos'
 };
 export function GastosPage() {
-    return <CatalogoConectado definition={definition} controller={useGastos()} />;
+    const controller = useGastos();
+    const options = [...opcionesFiltro(filtroCategoria, controller.data), { value: 'sin-categoria', label: 'Sin categoría' }];
+    const filtros = filters.map(filtro => filtro === filtroCategoria ? { ...filtro, options } : filtro);
+    return <CatalogoConectado definition={{ ...definition, filters: filtros }} controller={controller} />;
 }

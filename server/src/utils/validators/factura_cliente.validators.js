@@ -1,4 +1,4 @@
-const { validateId, validateDate, validateOptionalText } = require("./common.validators");
+const { validateId, validateDate, validateOptionalText, validateDecimal } = require("./common.validators");
 const { createHttpError } = require("../errors/http.error");
 
 const validateCampos = (data, campos) => {
@@ -7,7 +7,7 @@ const validateCampos = (data, campos) => {
     }
 };
 const validateData = (data) => {
-    validateCampos(data, ["id_empresa", "id_liquidaciones", "numero_factura", "fecha_emision", "fecha_vencimiento", "observacion"]);
+    validateCampos(data, ["id_empresa", "id_liquidaciones", "numero_factura", "fecha_emision", "fecha_vencimiento", "observacion", "renglones", "total_declarado"]);
     const numero_factura = validateOptionalText(data.numero_factura, "numero_factura", 50);
     if (!numero_factura) {
         throw createHttpError("El número de factura es obligatorio", 400);
@@ -17,14 +17,41 @@ const validateData = (data) => {
     if (fecha_vencimiento && fecha_vencimiento < fecha_emision) {
         throw createHttpError("El vencimiento no puede preceder a la emisión", 400);
     }
-    if (!Array.isArray(data.id_liquidaciones) || !data.id_liquidaciones.length || data.id_liquidaciones.length > 200) {
+    const renglones = data.renglones === undefined ? null : validarRenglones(data.renglones);
+    const ids = renglones ? renglones.flatMap(r => r.id_liquidacion == null ? [] : [r.id_liquidacion]) : data.id_liquidaciones;
+    if (!Array.isArray(ids) || (!renglones && !ids.length) || ids.length > 200) {
         throw createHttpError("Seleccione entre 1 y 200 liquidaciones", 400);
     }
-    const id_liquidaciones = data.id_liquidaciones.map(validateId);
+    const id_liquidaciones = ids.map(validateId);
     if (new Set(id_liquidaciones).size !== id_liquidaciones.length) throw createHttpError("No repita liquidaciones", 400);
     return { id_empresa: validateId(data.id_empresa), id_liquidaciones, numero_factura, fecha_emision, fecha_vencimiento,
-        observacion: validateOptionalText(data.observacion, "observacion") };
+        observacion: validateOptionalText(data.observacion, "observacion"), renglones,
+        total_declarado: renglones ? validateDecimal(data.total_declarado, "total de la factura", 12, 2) : null };
 };
+function validarRenglones(renglones) {
+    if (!Array.isArray(renglones) || !renglones.length || renglones.length > 200) {
+        throw createHttpError("Ingrese entre 1 y 200 renglones", 400);
+    }
+    return renglones.map(r => {
+        validateCampos(r, ["id_liquidacion", "mes_desde", "mes_hasta", "concepto", "importe", "respaldo", "terminal", "galones", "tarifa"]);
+        const mes_desde = validateDate(r.mes_desde);
+        const mes_hasta = r.mes_hasta ? validateDate(r.mes_hasta) : mes_desde;
+        if (!mes_desde.endsWith("-01") || !mes_hasta.endsWith("-01") || mes_desde > mes_hasta) {
+            throw createHttpError("Período de servicio inválido", 400);
+        }
+        const id_liquidacion = r.id_liquidacion == null || r.id_liquidacion === "" ? null : validateId(r.id_liquidacion);
+        const concepto = validateOptionalText(r.concepto, "concepto", 180);
+        const respaldo = validateOptionalText(r.respaldo, "respaldo", 500);
+        const importe = validateDecimal(r.importe, "importe del renglón", 12, 2);
+        if (!concepto || Number(importe) <= 0 || (!id_liquidacion && !respaldo)) {
+            throw createHttpError("Indique el concepto, un importe positivo y el respaldo si falta la liquidación", 400);
+        }
+        return { id_liquidacion, mes_desde, mes_hasta, concepto, importe, respaldo,
+            terminal: validateOptionalText(r.terminal, "terminal", 120),
+            galones: r.galones == null || r.galones === "" ? null : validateDecimal(r.galones, "galones", 12, 2),
+            tarifa: r.tarifa == null || r.tarifa === "" ? null : validateDecimal(r.tarifa, "tarifa", 8, 4) };
+    });
+}
 const validateAnulacion = (data) => {
     validateCampos(data, ["motivo"]);
     const motivo = validateOptionalText(data.motivo, "motivo", 150);
@@ -51,7 +78,7 @@ const validateFiltros = (query = {}, cobros = false) => {
         throw createHttpError("Estado inválido", 400);
     }
     result.estado_cobro = query.estado_cobro ?? null;
-    if (result.estado_cobro !== null && !["PENDIENTE", "PARCIAL", "COBRADA", "ANULADA"].includes(result.estado_cobro)) {
+    if (result.estado_cobro !== null && !["PENDIENTE", "PARCIAL", "COBRADA", "ANULADA", "LIQUIDADA_POR_AJUSTE"].includes(result.estado_cobro)) {
         throw createHttpError("Estado de cobro inválido", 400);
     }
     result.limit = query.limit === undefined ? 50 : validateId(query.limit);

@@ -83,7 +83,7 @@ const findPendientesByFactura = async (id, client = pool) => {
     const result = await client.query(
         `
         SELECT
-            d.id_detalle_factura_proveedor, d.id_factura_proveedor, f.numero_factura,
+            d.id_detalle_factura_proveedor, d.id_factura_proveedor, f.numero_factura, pr.nombre AS nombre_proveedor,
             d.id_producto,
             d.descripcion,
             p.nombre AS nombre_producto,
@@ -93,6 +93,7 @@ const findPendientesByFactura = async (id, client = pool) => {
             (d.cantidad - COALESCE(s.recibido, 0))::text AS pendiente_recibir
         FROM
             detalle_factura_proveedor d JOIN factura_proveedor f USING(id_factura_proveedor)
+            JOIN proveedor pr ON pr.id_proveedor = f.id_proveedor
             JOIN producto p USING (id_producto)
             LEFT JOIN (
                 SELECT

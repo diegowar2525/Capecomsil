@@ -1,5 +1,8 @@
-import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
+import { CatalogosInlineForm } from '../../../components/CatalogoConectado/CatalogosInlineForm.jsx';
+import { crearCatalogoApi } from '../../../services/catalogo.api.js';
 import { fields } from '../gastos.fields.js';
-export function GastoForm({ form, catalogos, saving }) {
- return <CatalogoForm fields={fields} values={form.values} change={form.change} saving={saving} catalogos={catalogos} />;
+const descriptors = [{ name: 'id_categoria_gasto', label: 'Categoría', api: crearCatalogoApi('/api/categorias-gasto') }];
+
+export function GastoForm(props) {
+    return <CatalogosInlineForm {...props} fields={fields} descriptors={descriptors} />;
 }

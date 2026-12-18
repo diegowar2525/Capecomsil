@@ -31,6 +31,10 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
         await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/042_documentos_historicos.sql'),'utf8'));
         await admin.query(fs.readFileSync(path.join(__dirname,'../../database/migrations/043_bancos.sql'),'utf8'));
         await admin.query(schema.slice(schema.indexOf('-- Nombres automáticos de trayectos (044).')));
+        for (const migration of ['067_conciliacion_factura_historica.sql', '069_conciliacion_historica_agrupada.sql',
+            '071_representante_legal_empresa.sql', '072_ajuste_cierre_factura_cliente.sql']) {
+            await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', migration), 'utf8'));
+        }
         const empresa = (await admin.query("SELECT id_empresa FROM empresa WHERE ruc='0991234567001'")).rows[0].id_empresa;
         assert.equal((await admin.query('SELECT count(*) FROM empresa')).rows[0].count,'2');
         assert.equal((await admin.query('SELECT id_liquidacion FROM factura_liquidacion WHERE id_factura=1')).rows[0].id_liquidacion,4);
@@ -44,8 +48,14 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
             const response = await auth(base+url,{method,headers:{'Content-Type':'application/json'},body:data ? JSON.stringify(data) : undefined});
             return {status:response.status,body:await response.json()};
         };
-        const nueva = await request('/empresas','POST',{nombre:'Nueva empresa',ruc:'0991234567003'});
+        const nueva = await request('/empresas','POST',{nombre:'Nueva empresa',ruc:'0991234567003',representante_legal:' Ana Pérez '});
         assert.equal(nueva.status,201);
+        assert.equal(nueva.body.representante_legal, 'Ana Pérez');
+        const urlEmpresa = '/empresas/' + nueva.body.id_empresa;
+        assert.equal((await request(urlEmpresa)).body.representante_legal, 'Ana Pérez');
+        const datosEmpresa = { nombre: 'Nueva empresa', ruc: '0991234567003' };
+        assert.equal((await request(urlEmpresa, 'PUT', datosEmpresa)).body.representante_legal, 'Ana Pérez');
+        assert.equal((await request(urlEmpresa, 'PUT', { ...datosEmpresa, representante_legal: ' ' })).body.representante_legal, null);
         assert.equal((await request('/empresas','POST',{nombre:'Duplicada',ruc:'0991234567003'})).status,409);
         const gas = await request('/gasolineras','POST',{nombre:'Nueva estación',ruc:'0991234567099',id_empresa:nueva.body.id_empresa});
         assert.equal(gas.status,201);
@@ -54,6 +64,7 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
         const sinRuc = await request('/empresas','POST',{nombre:'Sin RUC',ruc:''});
         assert.equal(sinRuc.status,201);
         assert.equal(sinRuc.body.ruc,null);
+        assert.equal(sinRuc.body.representante_legal, null);
         assert.equal((await request('/empresas','POST',{nombre:'RUC inválido',ruc:'123'})).status,400);
         assert.equal((await request('/gasolineras/'+gas.body.id_gasolinera)).body.nombre_empresa,'Nueva empresa');
         assert.equal((await request('/empresas/'+nueva.body.id_empresa,'DELETE')).status,409);
@@ -83,6 +94,26 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
         assert.equal(Number(resumen.total_pendiente),307);
         assert.equal(resumen.clientes.length,1);
         assert.equal(resumen.clientes[0].id_empresa,empresa);
+        const idAjuste = results.find(result => result.status === 201).body.id_factura;
+        const urlFactura = '/facturas-cliente/' + idAjuste;
+        const urlAjuste = urlFactura + '/ajuste-cierre';
+        const cobrar = monto => request('/cobros-cliente', 'POST',
+            { id_factura: idAjuste, fecha_pago: '2026-02-02', monto, forma_pago: 'EFECTIVO' });
+        const primerCobro = await cobrar('282.15');
+        assert.equal(primerCobro.status, 201);
+        assert.equal((await request(urlAjuste, 'POST', { motivo: 'Diferencia' })).status, 409);
+        assert.equal((await cobrar('0.01')).status, 201);
+        assert.equal((await request(urlAjuste, 'POST', { motivo: ' ' })).status, 400);
+        assert.equal((await request(urlAjuste, 'POST', { motivo: 'Diferencia confirmada' })).status, 200);
+        const cerrada = (await request(urlFactura)).body;
+        assert.equal(cerrada.estado_cobro, 'LIQUIDADA_POR_AJUSTE');
+        assert.equal(cerrada.saldo, '0.00');
+        assert.equal(cerrada.total_cobrado, '282.16');
+        assert.equal(cerrada.importe_ajuste_cierre, '14.84');
+        assert.equal(cerrada.motivo_ajuste_cierre, 'Diferencia confirmada');
+        assert.equal(cerrada.cobros.length, 2);
+        assert.equal((await cobrar('0.01')).status, 409);
+        assert.equal((await request('/cobros-cliente/' + primerCobro.body.id_pago + '/anular', 'POST', { motivo: 'Corrección' })).status, 409);
         await assert.rejects(admin.query('UPDATE gasolinera SET id_empresa=$1 WHERE id_gasolinera=1',[nueva.body.id_empresa]), {constraint:'gasolinera_empresa_facturada'});
     } finally {
         pool.query = originalQuery;

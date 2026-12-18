@@ -31,7 +31,9 @@ WITH origenes AS (
  ELSE o.real_base END importe_real,
  COALESCE(g.importe,0) desembolsado_directo,
  COALESCE((SELECT json_agg(vj.id_viaje ORDER BY vj.id_viaje) FROM viaje vj
-    WHERE (vj.estado='REGISTRADO' OR vj.conservar_costos) AND vj.id_chofer=o.id_chofer AND vj.fecha_inicio=o.fecha),'[]') viajes
+    WHERE ((vj.estado='REGISTRADO' OR vj.conservar_costos) AND vj.id_chofer=o.id_chofer AND vj.fecha_inicio=o.fecha)
+       OR EXISTS (SELECT 1 FROM costo_resolucion_legado l WHERE l.id_resolucion=r.id_resolucion
+            AND l.id_viaje_referencia=vj.id_viaje AND l.estado='REGISTRADO')),'[]') viajes
  FROM origenes o LEFT JOIN vehiculo v USING(id_vehiculo) LEFT JOIN chofer ch USING(id_chofer)
  LEFT JOIN costo_resolucion r ON r.estado='VIGENTE' AND
     ((o.concepto='PEAJE' AND r.id_viaje=o.id_viaje) OR (o.concepto='VIATICO' AND r.id_viatico_chofer=o.id_viatico_chofer))

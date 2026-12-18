@@ -6,7 +6,8 @@ export const api = {
     ...crearCatalogoApi(path),
     listar: signal => listarPaginas(path, {}, signal),
     opciones: async signal => {
-        const options = await cargarOpciones({id_vehiculo:['/api/vehiculos','id_vehiculo','placa'],id_proveedor:['/api/proveedores','id_proveedor','nombre']},signal);
+        const options = await cargarOpciones({id_vehiculo:['/api/vehiculos','id_vehiculo','placa'],id_proveedor:['/api/proveedores','id_proveedor','nombre'],
+            id_categoria_gasto:['/api/categorias-gasto','id_categoria_gasto','nombre']},signal);
         return options;
     },
     ejecutar: (action,id,data) => {

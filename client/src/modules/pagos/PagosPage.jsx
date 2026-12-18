@@ -1,6 +1,5 @@
 import { filtrosMes } from '../../domain/atajosResumen.js';
-import { CatalogosInlineForm } from '../../components/CatalogoConectado/CatalogosInlineForm.jsx';
-import { crearCatalogoApi } from '../../services/catalogo.api.js';
+import { CobroForm } from './components/CobroForm.jsx';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { page } from './pagos.config.js';
 import { fields } from './pagos.fields.js';
@@ -10,7 +9,6 @@ import { actions } from './pagos.actions.js';
 import { api } from './services/pagos.api.js';
 import { prepare } from './domain/pagos.js';
 import { usePagos } from './hooks/usePagos.js';
-const descriptors = [{ name: 'id_banco', label: 'Banco', api: crearCatalogoApi('/api/bancos') }];
 const detailFields = [
     ...fields.map(field => field.name === 'id_banco' ? { name: 'banco', label: 'Banco' } : field),
     { name: 'motivo_anulacion', label: 'Motivo de anulación', type: 'textarea' },
@@ -18,7 +16,7 @@ const detailFields = [
 ];
 const definition = {
     detailFields,
-    renderForm: props => <CatalogosInlineForm {...props} fields={fields} descriptors={descriptors} />,
+    renderForm: props => <CobroForm {...props} />,
     page,
     fields,
     columns,

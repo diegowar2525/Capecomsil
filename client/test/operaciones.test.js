@@ -57,15 +57,26 @@ test('Listados paginados: consulta todas las páginas y conserva los filtros', a
  try { const rows=await listarPaginas('/api/inventario/movimientos',{fecha_desde:'2026-10-01',id_producto:null}); assert.equal(rows.length,201);assert.equal(calls.length,2);assert.match(calls[1],/offset=200/);assert.ok(!calls[0].includes('id_producto')); } finally {globalThis.fetch=original;}
 });
 
-test('Operaciones: rutas de envío, borrado con versión, recepción y consulta de cobertura', async () => {
+test('Operaciones: rutas de envío, borrado con versión, pagos, recepciones y cobertura', async () => {
  const original=globalThis.fetch;const calls=[];
- globalThis.fetch=async (path,options)=>{calls.push({path,...options});return Response.json({});};
+  globalThis.fetch=async (path,options)=>{
+   calls.push({path,...options});
+   return Response.json(path === '/api/recepciones-compra/pendientes' ? [
+    { id_factura_proveedor: 2, numero_factura: 'A', nombre_proveedor: 'Proveedor Uno', id_detalle_factura_proveedor: 8, descripcion: 'Pieza', pendiente_recibir: '2' },
+    { id_factura_proveedor: 3, numero_factura: 'A', nombre_proveedor: 'Proveedor Dos', id_detalle_factura_proveedor: 9, descripcion: 'Filtro', pendiente_recibir: '1' }
+   ] : {});
+  };
  try {
   const {api:l}=await import('../src/modules/liquidaciones/services/liquidaciones.api.js');
   await l.eliminar(1,{version:4});assert.equal(calls.at(-1).body,'{"version":4}');assert.equal(calls.at(-1).method,'DELETE');
   await l.ejecutar('send',1,{version:4});assert.equal(calls.at(-1).path,'/api/liquidaciones/1/enviar');
   const {api:f}=await import('../src/modules/facturas-proveedores/services/facturas-proveedores.api.js');
-  await f.ejecutar('receive',2,{detalles:[]});assert.equal(calls.at(-1).path,'/api/recepciones-compra');assert.equal(JSON.parse(calls.at(-1).body).id_factura_proveedor,2);
+  await f.ejecutar('pay',2,{monto:'10.00'});assert.equal(calls.at(-1).path,'/api/pagos-proveedor');assert.equal(JSON.parse(calls.at(-1).body).id_factura_proveedor,2);
+  const { api: recepciones } = await import('../src/modules/recepciones-compra/services/recepciones-compra.api.js');
+  const opciones = await recepciones.opciones(undefined, 'create');
+  assert.deepEqual(opciones.id_factura_proveedor.map(factura => factura.label), ['A · Proveedor Uno', 'A · Proveedor Dos']);
+  assert.deepEqual(opciones.detallesPorFactura['2'].map(detalle => detalle.value), ['8']);
+  await recepciones.crear({id_factura_proveedor:2,detalles:[]});assert.equal(calls.at(-1).path,'/api/recepciones-compra');assert.equal(JSON.parse(calls.at(-1).body).id_factura_proveedor,2);
   const {api:r}=await import('../src/modules/remuneraciones-chofer/services/remuneraciones-chofer.api.js');
   assert.equal(r.crear, undefined);
   await r.cobertura({id_chofer:1});assert.equal(calls.at(-1).path,'/api/remuneraciones-chofer/cobertura?id_chofer=1');

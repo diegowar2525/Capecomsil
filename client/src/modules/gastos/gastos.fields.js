@@ -1,4 +1,5 @@
 export const fields = [
+    { name: 'id_categoria_gasto', label: 'Categoría', type: 'select', source: 'id_categoria_gasto' },
     {
         "name": "fecha",
         "label": "Fecha del desembolso",

@@ -16,13 +16,28 @@ const camposPago = `(f.importe_pagado_previo+pagos.total_pagado)::text AS total_
     (f.estado <> 'ANULADA' AND f.total>(f.importe_pagado_previo+pagos.total_pagado+f.importe_ajuste_cierre)
      AND COALESCE(f.fecha_vencimiento < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date,false)) AS vencida`;
 
+const resumenRecepcion = `LEFT JOIN LATERAL (
+    SELECT CASE
+        WHEN f.estado='ANULADA' OR count(*)=0 THEN 'NO_APLICA'
+        WHEN bool_and(COALESCE(r.recibido,0)>=d.cantidad) THEN 'COMPLETA'
+        WHEN bool_or(r.recibido>0) THEN 'PARCIAL'
+        ELSE 'PENDIENTE' END AS estado_recepcion
+    FROM detalle_factura_proveedor d
+    LEFT JOIN LATERAL (
+        SELECT sum(dr.cantidad_recibida) AS recibido
+        FROM detalle_recepcion_compra dr JOIN recepcion_compra rc USING(id_recepcion_compra)
+        WHERE dr.id_detalle_factura_proveedor=d.id_detalle_factura_proveedor AND rc.estado='REGISTRADA'
+    ) r ON true
+    WHERE d.id_factura_proveedor=f.id_factura_proveedor AND d.tipo_concepto='PRODUCTO'
+) recepcion ON true`;
+
 const findAll = async (client = pool) => {
     const result = await client.query(
         `SELECT f.*, m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo,
-            pr.nombre AS nombre_proveedor, ${camposPago}
+            pr.nombre AS nombre_proveedor, ${camposPago}, recepcion.estado_recepcion
         FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor
         LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
-        ${resumenPagos} ORDER BY f.id_factura_proveedor DESC`
+        ${resumenPagos} ${resumenRecepcion} ORDER BY f.id_factura_proveedor DESC`
     );
 
     return result.rows;

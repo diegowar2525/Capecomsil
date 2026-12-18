@@ -5,6 +5,7 @@ export const columns = [
     { key: 'ruc', label: 'RUC',
         table: true
     },
+    { key: 'representante_legal', label: 'Representante legal', table: true },
     { key: 'estado', label: 'Estado',
         table: true
     },

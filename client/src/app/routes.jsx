@@ -8,6 +8,7 @@ import { ConsultaCostosOperativosPage } from '../modules/informes/ConsultaCostos
 import { CuentasPorCobrarPage, ResumenPage, ResumenPeriodoPage } from '../modules/resumen/ResumenPage.jsx';
 import { DashboardPage } from '../modules/dashboard/DashboardPage.jsx';
 import { InventarioPage } from '../modules/inventario/InventarioPage.jsx';
+import { RecepcionesCompraPage } from '../modules/recepciones-compra/RecepcionesCompraPage.jsx';
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
 import { PlanesMantenimientoPage } from '../modules/planes-mantenimiento/PlanesMantenimientoPage.jsx';
 import { FeriadosPage } from '../modules/feriados/FeriadosPage.jsx';
@@ -23,9 +24,8 @@ import { CostosViajePage } from '../modules/costos-viaje/CostosViajePage.jsx';
 import { LiquidacionesPage } from '../modules/liquidaciones/LiquidacionesPage.jsx';
 import { FacturacionPage } from '../modules/facturacion/FacturacionPage.jsx';
 import { PagosPage } from '../modules/pagos/PagosPage.jsx';
-import { FacturasProveedoresPage } from '../modules/facturas-proveedores/FacturasProveedoresPage.jsx';
+import { FacturasProveedoresPage, RedireccionRegistroCheques } from '../modules/facturas-proveedores/FacturasProveedoresPage.jsx';
 import { PagosProveedoresPage } from '../modules/pagos-proveedores/PagosProveedoresPage.jsx';
-import { RegistroChequesPage } from '../modules/pagos-proveedores/RegistroChequesPage.jsx';
 import { GastosPage } from '../modules/gastos/GastosPage.jsx';
 import { MantenimientoPage } from '../modules/mantenimiento/MantenimientoPage.jsx';
 import { VehiculosPage } from '../modules/vehiculos/VehiculosPage.jsx';
@@ -46,7 +46,7 @@ export const routes = [
     { path: '/perfil', label: 'Mi perfil', Component: PerfilPage },
     { path: '/resumen', label: 'Resumen', Component: ResumenPage },
     { path: '/dashboard', label: 'Panel de inicio', Component: DashboardPage },
-    { path: '/resumen-periodo', label: 'Resumen', Component: ResumenPeriodoPage },
+    { path: '/resumen-periodo', label: 'Resumen', section: 'Consultas e informes', Component: ResumenPeriodoPage },
     { path: '/cuentas-por-cobrar', label: 'Cuentas por cobrar', section: 'Consultas e informes', Component: CuentasPorCobrarPage },
     { path: '/viajes', label: "Viajes", section: "Operaciones", Component: Viajes },
     { path: '/control-combustible', label: 'Vehículos / Tanqueros', Component: VehiculosPage },
@@ -55,10 +55,10 @@ export const routes = [
     { path: '/mantenimiento', label: "Mantenimientos y reparaciones", section: "Operaciones", Component: MantenimientoPage },
     { path: '/facturacion', label: "Facturación Clientes", section: "Finanzas y Facturación", Component: FacturacionPage },
     { path: '/pagos', label: "Cobros a clientes", section: "Finanzas y Facturación", Component: PagosPage },
-    { path: '/facturas-proveedores', label: "Facturas Proveedores", section: "Finanzas y Facturación", Component: FacturasProveedoresPage },
+    { path: '/facturas-proveedores', label: "Facturas Proveedores", section: "Finanzas y Facturación", conservarAlCambiarConsulta: true, Component: FacturasProveedoresPage },
     { path: '/prestamos-mechita', label: 'Préstamos a Mechita', section: 'Finanzas y Facturación', Component: PrestamosMechitaPage },
-    { path: '/pagos-proveedores', label: "Pagos Proveedores", section: "Finanzas y Facturación", Component: PagosProveedoresPage },
-    { path: '/registro-cheques', label: 'Registro de cheques', independiente: true, conservarAlCambiarConsulta: true, Component: RegistroChequesPage },
+    { path: '/pagos-proveedores', label: "Pagos a proveedores", section: "Finanzas y Facturación", Component: PagosProveedoresPage },
+    { path: '/registro-cheques', label: 'Registro de cheques', Component: RedireccionRegistroCheques },
     { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
     { path: '/vehiculos', label: "Vehículos / Tanqueros", section: "Catálogos", Component: VehiculosPage },
     { path: '/choferes', label: "Choferes", section: "Catálogos", Component: ChoferesPage },
@@ -70,6 +70,7 @@ export const routes = [
     { path: '/provincias', label: 'Provincias', section: 'Catálogos', Component: ProvinciasPage },
     { path: '/ciudades', label: 'Ciudades', section: 'Catálogos', Component: CiudadesPage },
     { path: '/inventario', label: 'Inventario', section: 'Inventario', Component: InventarioPage },
+    { path: '/recepciones-compra', label: 'Recepciones de compra', section: 'Inventario', Component: RecepcionesCompraPage },
     { path: '/productos-inventario', label: 'Productos de inventario', section: 'Inventario', Component: ProductosInventarioPage },
     { path: '/categorias-producto', label: 'Categorías de productos', section: 'Inventario', Component: CategoriasProductoPage },
     { path: '/configuraciones-viatico', label: 'Historial de peajes y viáticos', Component: ConfiguracionesPeajePage },

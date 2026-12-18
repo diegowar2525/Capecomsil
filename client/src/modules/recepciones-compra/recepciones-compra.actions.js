@@ -29,7 +29,7 @@ export const actions = [
                 "source": "id_factura_proveedor"
             }
         ],
-        "readOnly": true,
+        "query": true,
         "columns": [],
         "tables": [
             {

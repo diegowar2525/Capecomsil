@@ -8,6 +8,6 @@ export function prepare(values, catalogos, registro, action) {
 // El detalle ya muestra descripción, vehículo y proveedor mediante columns.
 // La pregunta "origen" sirve para elegir el formulario, no para repetir el tipo registrado.
 export function detailFields(registro) {
-    const soloFormulario = new Set(['descripcion', 'origen', 'id_vehiculo', 'id_proveedor']);
+    const soloFormulario = new Set(['descripcion', 'origen', 'id_vehiculo', 'id_proveedor', 'id_categoria_gasto']);
     return fields.filter(field => !soloFormulario.has(field.name) && campoVisible(field, registro));
 }

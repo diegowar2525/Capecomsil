@@ -60,6 +60,12 @@
 }
 
 /* Imprimir */
+.record-action-ajuste-cierre {
+    --action-color: var(--report-cost-text);
+    --action-hover-bg: var(--report-document-bg);
+    --action-hover-color: var(--report-cost-text);
+}
+
 .record-action-print {
     --action-color: var(--icon-print);
     --action-hover-bg: var(--icon-print-hover-bg);
@@ -101,13 +107,15 @@
     --action-hover-color: var(--icon-resolve-hover);
     --action-hover-bg: var(--icon-resolve-hover-bg);
 }
-.record-action-adjust, .record-action-receive {
+.record-action-adjust, .record-action-receive, .record-action-collect, .record-action-pay {
     --action-color: var(--status-success-text);
     --action-hover-color: #166534;
     --action-hover-bg: var(--status-success-bg);
 }
 .record-actions-menu-item.record-action-adjust:not(:disabled) svg,
-.record-actions-menu-item.record-action-receive:not(:disabled) svg {
+.record-actions-menu-item.record-action-receive:not(:disabled) svg,
+.record-actions-menu-item.record-action-collect:not(:disabled) svg,
+.record-actions-menu-item.record-action-pay:not(:disabled) svg {
     color: var(--status-success-text);
 }
 .record-action-resuelto {

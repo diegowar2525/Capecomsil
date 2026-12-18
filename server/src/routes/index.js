@@ -46,6 +46,7 @@ router.use("/marcas", require("./marcas.routes"));
 router.use("/tipos-trabajo-mantenimiento", require("./tipos_trabajo_mantenimiento.routes"));
 router.use("/modelos", require("./modelos.routes"));
 router.use("/bancos", require("./bancos.routes"));
+router.use("/categorias-gasto", require("./categorias-gasto.routes"));
 router.use("/provincias", require("./provincias.routes"));
 router.use("/ciudades", require("./ciudades.routes"));
 router.use("/terminales", terminalesRoutes);

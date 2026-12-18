@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { dinero } from '../../../domain/dinero.js';
-import { mostrarPeriodoMensual } from '../../../domain/fechas.js';
+import { mostrarFecha, mostrarPeriodoMensual } from '../../../domain/fechas.js';
 import { progresoFactura } from '../domain/progreso-factura.js';
 import { Badge } from '../../../components/Badge/Badge.jsx';
 import { BarraAbonos, segmentosFactura } from './BarraAbonos.jsx';
@@ -14,14 +14,14 @@ export function mostrarPorcentaje(porcentaje) {
         : formatoPorcentaje.format(porcentaje) + ' %';
 }
 
-export function DetalleCheque({ cheque, retrospectivo = false, abrirAbono, alAjustar }) {
+export function DetalleCheque({ cheque, retrospectivo = false, alAjustar, abrirAbono }) {
     return <div className="cheque-detalle">{cheque.facturas.map(factura =>
         <DetalleFactura key={factura.id_factura} factura={factura} cheque={cheque} retrospectivo={retrospectivo}
-            abrirAbono={abrirAbono} alAjustar={alAjustar} />
+            alAjustar={alAjustar} abrirAbono={abrirAbono} />
     )}</div>;
 }
 
-function DetalleFactura({ factura, cheque, retrospectivo, abrirAbono, alAjustar }) {
+function DetalleFactura({ factura, cheque, retrospectivo, alAjustar, abrirAbono }) {
     const segmentos = segmentosFactura(factura, cheque, retrospectivo);
     const [seleccionado, seleccionar] = useState(null);
     const indice = seleccionado ?? Math.max(0, segmentos.findIndex(segmento => segmento.tipo === 'actual'));
@@ -38,12 +38,18 @@ function DetalleFactura({ factura, cheque, retrospectivo, abrirAbono, alAjustar 
     const textoPrevio = cantidad + (cantidad === 1 ? ' abono registrado' : ' abonos registrados') + ' + importe previo';
     const textoCuota = tramo?.tipo === 'ajuste' ? 'Ajuste' : esPendiente ? 'Pendiente' : esPosterior ? 'Abono posterior'
         : esPrevioAgrupado ? textoPrevio : `Cuota ${cuota}D${estimados}`;
+    const pagosCheque = (factura.historial ?? []).filter(pago => cheque.id_pago != null
+        ? pago.id_pago === cheque.id_pago
+        : pago.cheque === cheque.numero_cheque && pago.fecha === cheque.fecha_pago
+            && (!pago.forma_pago || pago.forma_pago === 'CHEQUE'));
+    const comprobantes = [...new Set(pagosCheque.map(pago => pago.comprobante?.trim()).filter(Boolean))];
+    const observaciones = [...new Set(pagosCheque.map(pago => pago.observacion?.trim()).filter(Boolean))];
     return <section className="cheque-factura">
         <header className="cheque-factura-cabecera">
             <div>
                 <h3>Factura {factura.numero_factura}</h3>
                 {factura.fecha_emision
-                    ? <time dateTime={factura.fecha_emision}>{factura.fecha_emision.replaceAll('-', '/')}</time>
+                    ? <time dateTime={factura.fecha_emision}>Emitida el {mostrarFecha(factura.fecha_emision)}</time>
                     : <span>{mostrarPeriodoMensual(factura.mes_origen)}</span>}
             </div>
             <div className="cheque-factura-indicadores">
@@ -64,6 +70,17 @@ function DetalleFactura({ factura, cheque, retrospectivo, abrirAbono, alAjustar 
                 </h3>}
             </div>
         </header>
+        <div className="cheque-factura-datos">
+            <strong>Conceptos de la factura</strong>
+            {factura.conceptos?.length ? <ul>{factura.conceptos.map(({ descripcion, total }, i) =>
+                <li key={i}><span>{descripcion}</span><strong>{dinero(total)}</strong></li>
+            )}</ul> : <p>Sin conceptos registrados.</p>}
+            {(factura.fecha_vencimiento || comprobantes.length > 0 || observaciones.length > 0) && <dl>
+                {factura.fecha_vencimiento && <div><dt>Vencimiento</dt><dd>{mostrarFecha(factura.fecha_vencimiento)}</dd></div>}
+                {comprobantes.length > 0 && <div><dt>Comprobante</dt><dd>{comprobantes.join(' · ')}</dd></div>}
+                {observaciones.length > 0 && <div><dt>Observaciones del pago</dt><dd>{observaciones.join(' · ')}</dd></div>}
+            </dl>}
+        </div>
         <div className="cheque-factura-progreso">
             <span>{dinero(pagado)} pagados</span>
             <strong>{mostrarPorcentaje(porcentaje)}</strong>

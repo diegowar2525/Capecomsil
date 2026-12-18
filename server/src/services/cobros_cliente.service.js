@@ -26,6 +26,9 @@ const create = async (data, usuario) => {
         if (factura.estado === "ANULADA") {
             throw createHttpError("No se admiten cobros de una factura anulada", 409);
         }
+        if (Number(factura.importe_ajuste_cierre) > 0) {
+            throw createHttpError("La factura está liquidada por ajuste", 409);
+        }
         if (factura.historico && datosValidados.fecha_pago < factura.fecha_corte) throw createHttpError("El cobro anterior al corte pertenece al saldo previo", 400);
         if (datosValidados.fecha_pago < factura.fecha_emision) {
             throw createHttpError("El cobro no puede preceder a la emisión", 400);
@@ -55,7 +58,10 @@ const anular = async (id, data, usuario) => {
         if (!cobro) {
             throw createHttpError("Cobro no encontrado", 404);
         }
-        await facturaModel.findByIdForUpdate(client, cobro.id_factura);
+        const factura = await facturaModel.findByIdForUpdate(client, cobro.id_factura);
+        if (Number(factura?.importe_ajuste_cierre) > 0) {
+            throw createHttpError("La factura está liquidada por ajuste", 409);
+        }
         if (cobro.estado === "ANULADO") {
             throw createHttpError("El cobro ya está anulado", 409);
         }

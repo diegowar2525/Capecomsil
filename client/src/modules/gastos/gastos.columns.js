@@ -1,5 +1,6 @@
 import { dinero } from '../../domain/dinero.js';
 export const columns = [
+    { key: 'nombre_categoria_gasto', label: 'Categoría', table: true },
     {
         "key": "fecha",
         "label": "Fecha",

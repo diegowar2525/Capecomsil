@@ -41,7 +41,7 @@ export function camposResolucionCosto(rows, proveedores, puedePagar) {
         },
         { name: 'numero_factura', label: 'N.º factura', required: true },
         fechaCampo,
-        { name: 'fecha_vencimiento', label: 'Vencimiento', type: 'date' },
+        { name: 'fecha_vencimiento', label: 'Vencimiento', type: 'date', unMesDespuesDe: 'fecha' },
         {
             name: 'pagado',
             label: 'Pagado',

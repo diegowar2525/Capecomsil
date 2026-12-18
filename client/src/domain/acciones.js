@@ -23,7 +23,7 @@ export function organizarAcciones(actions, resource = 'catalogos', single = fals
     }));
 }
 
-export function accionesDeFila(actions, row, permisos = []) {
+export function accionesDeFila(actions, row, permisos = [], { dentroDelDetalle = false } = {}) {
     const acciones = actions
         .filter(action => !action.global && !action.parent)
         .map(action => ({
@@ -45,7 +45,7 @@ export function accionesDeFila(actions, row, permisos = []) {
         acciones.find(action => action.id === 'detail'),
         acciones.find(action => action.id === 'edit'),
         acciones.find(action => action.id === 'print'),
-        ...acciones.filter(action => action.placement === 'row'),
+        ...acciones.filter(action => action.placement === 'row' || (dentroDelDetalle && action.placement === 'detail')),
         accionDestructiva
     ].filter(Boolean);
 }

@@ -28,11 +28,17 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
             GROUP BY 1, 2, 3
         ), facturas_mes AS (
             SELECT DISTINCT id_factura_proveedor FROM abonos
+        ), conceptos AS (
+            SELECT d.id_factura_proveedor,
+                   json_agg(json_build_object('descripcion', d.descripcion, 'total', d.total_linea::text)
+                       ORDER BY d.id_detalle_factura_proveedor) conceptos
+            FROM detalle_factura_proveedor d JOIN facturas_mes USING (id_factura_proveedor)
+            GROUP BY d.id_factura_proveedor
         ), pagos_acumulados AS (
             SELECT p.id_factura_proveedor, SUM(p.monto) importe,
                    json_agg(json_build_object('id_pago', p.id_pago_proveedor, 'fecha', p.fecha_pago, 'importe', p.monto::text,
                        'forma_pago', p.forma_pago, 'cheque', btrim(p.numero_cheque),
-                       'comprobante', p.numero_comprobante)
+                       'comprobante', p.numero_comprobante, 'observacion', p.observacion)
                        ORDER BY p.fecha_pago, p.id_pago_proveedor) historial
             FROM pago_proveedor p JOIN facturas_mes USING (id_factura_proveedor)
             WHERE p.estado = 'REGISTRADO'
@@ -41,7 +47,7 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
             SELECT a.numero_cheque, a.fecha_pago, f.id_proveedor, pr.nombre proveedor,
                    f.id_factura_proveedor, f.numero_factura,
                    to_char(COALESCE(m.mes_sueldos, f.fecha_emision), 'YYYY-MM') mes_origen,
-                   f.fecha_emision, f.total, a.importe, f.importe_pagado_previo, p.historial,
+                   f.fecha_emision, f.total, a.importe, f.importe_pagado_previo, p.historial, c.conceptos,
                    GREATEST(f.total - f.importe_pagado_previo - COALESCE(p.importe, 0) - f.importe_ajuste_cierre, 0) saldo,
                    f.importe_ajuste_cierre, f.fecha_ajuste_cierre, f.motivo_ajuste_cierre,
                    f.fecha_vencimiento,
@@ -50,6 +56,7 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
             JOIN factura_proveedor f USING (id_factura_proveedor)
             JOIN proveedor pr USING (id_proveedor)
             LEFT JOIN pagos_acumulados p USING (id_factura_proveedor)
+            LEFT JOIN conceptos c USING (id_factura_proveedor)
             LEFT JOIN prestamo_mechita m USING (id_factura_proveedor)
             WHERE f.estado = 'REGISTRADA'
         )
@@ -57,7 +64,7 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
                json_agg(json_build_object(
                    'id_factura', id_factura_proveedor, 'numero_factura', numero_factura,
                    'mes_origen', mes_origen, 'fecha_emision', fecha_emision, 'total', total::text, 'abono', importe::text,
-                   'saldo', saldo::text, 'fecha_vencimiento', fecha_vencimiento,
+                   'saldo', saldo::text, 'fecha_vencimiento', fecha_vencimiento, 'conceptos', COALESCE(conceptos, '[]'::json),
                    'importe_ajuste_cierre', importe_ajuste_cierre::text, 'fecha_ajuste_cierre', fecha_ajuste_cierre,
                    'motivo_ajuste_cierre', motivo_ajuste_cierre,
                    'pagado_previo', importe_pagado_previo::text, 'historial', historial,

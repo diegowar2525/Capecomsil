@@ -7,6 +7,9 @@ const validateData = (data) => {
     if (!nombre) throw createHttpError("La razón social es obligatoria", 400);
     if (ruc && !/^\d{13}$/.test(ruc)) throw createHttpError("El RUC debe contener 13 dígitos", 400);
     if (data.estado !== undefined && typeof data.estado !== "boolean") throw createHttpError("El estado debe ser booleano", 400);
-    return { nombre, ruc, estado: data.estado ?? true };
+    const representante_legal = data.representante_legal === undefined
+        ? undefined
+        : validateOptionalText(data.representante_legal, "representante_legal", 150);
+    return { nombre, ruc, estado: data.estado ?? true, representante_legal };
 };
 module.exports = { validateData };

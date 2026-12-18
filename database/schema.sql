@@ -511,6 +511,19 @@ BEGIN
     IF TG_OP='DELETE' THEN
         RAISE EXCEPTION 'Las facturas se anulan, no se eliminan' USING ERRCODE='23514', CONSTRAINT='factura_cliente_historial';
     END IF;
+    IF TG_OP='INSERT' AND NEW.importe_ajuste_cierre <> 0 THEN
+        RAISE EXCEPTION 'El ajuste se registra después de emitir la factura' USING ERRCODE='23514', CONSTRAINT='factura_ajuste_cierre_check';
+    END IF;
+    IF TG_OP='UPDATE' AND OLD.estado='REGISTRADA' AND OLD.importe_ajuste_cierre=0
+        AND NEW.importe_ajuste_cierre > 0
+        AND (to_jsonb(NEW)-ARRAY['importe_ajuste_cierre','fecha_ajuste_cierre','motivo_ajuste_cierre','usuario_ajuste_cierre']) IS NOT DISTINCT FROM
+            (to_jsonb(OLD)-ARRAY['importe_ajuste_cierre','fecha_ajuste_cierre','motivo_ajuste_cierre','usuario_ajuste_cierre']) THEN
+        IF NEW.importe_ajuste_cierre <> OLD.valor_neto - OLD.importe_pagado_previo -
+            COALESCE((SELECT SUM(monto) FROM pago WHERE id_factura=OLD.id_factura AND estado='REGISTRADO'),0) THEN
+            RAISE EXCEPTION 'El ajuste debe coincidir con el saldo pendiente' USING ERRCODE='23514', CONSTRAINT='factura_ajuste_cierre_check';
+        END IF;
+        RETURN NEW;
+    END IF;
     IF TG_OP='INSERT' AND NEW.historico THEN
         IF NEW.estado NOT IN ('REGISTRADA','ANULADA') OR
            (NEW.estado='ANULADA' AND (NULLIF(btrim(NEW.motivo_anulacion),'') IS NULL OR NEW.importe_pagado_previo<>0)) THEN
@@ -1317,13 +1330,34 @@ END; $$;
 CREATE FUNCTION validar_totales_factura_empresa() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
-DECLARE f factura%ROWTYPE; t record;
+DECLARE f factura%ROWTYPE; t record; r record;
 BEGIN
     SELECT * INTO f FROM factura WHERE id_factura=NEW.id_factura;
     SELECT count(*) cantidad,sum(l.valor_transporte+l.recargo) subtotal,sum(l.retencion) retencion,sum(l.total_liquidacion) neto
     INTO t FROM factura_liquidacion fl JOIN liquidacion l USING(id_liquidacion) WHERE fl.id_factura=f.id_factura;
     IF f.historico THEN
         IF t.cantidad<>0 THEN RAISE EXCEPTION 'Un documento histórico no admite liquidaciones' USING ERRCODE='23514'; END IF;
+        RETURN NULL;
+    END IF;
+    IF f.renglones IS NOT NULL THEN
+        SELECT SUM((x->>'importe')::numeric) neto,
+            COALESCE(SUM((x->>'importe')::numeric) FILTER (WHERE x->>'id_liquidacion' IS NULL),0) pendiente,
+            COUNT(*) FILTER (WHERE x->>'id_liquidacion' IS NOT NULL) vinculadas
+        INTO r FROM jsonb_array_elements(f.renglones) x;
+        IF r.neto IS DISTINCT FROM f.valor_neto OR r.vinculadas<>t.cantidad
+            OR (f.retencion,f.subtotal,f.valor_neto) IS DISTINCT FROM
+                (COALESCE(t.retencion,0),COALESCE(t.subtotal,0)+r.pendiente,COALESCE(t.neto,0)+r.pendiente)
+            OR EXISTS (
+                SELECT 1 FROM jsonb_array_elements(f.renglones) x
+                WHERE x->>'id_liquidacion' IS NOT NULL AND NOT EXISTS (
+                    SELECT 1 FROM factura_liquidacion fl JOIN liquidacion l USING(id_liquidacion)
+                    WHERE fl.id_factura=f.id_factura AND l.id_liquidacion=(x->>'id_liquidacion')::int
+                        AND l.total_liquidacion=(x->>'importe')::numeric
+                )
+            ) THEN
+            RAISE EXCEPTION 'Importes inconsistentes con los renglones de la factura'
+                USING ERRCODE='23514',CONSTRAINT='factura_cliente_liquidacion';
+        END IF;
         RETURN NULL;
     END IF;
     IF t.cantidad=0 OR (f.subtotal,f.retencion,f.valor_neto) IS DISTINCT FROM (t.subtotal,t.retencion,t.neto) THEN
@@ -1392,6 +1426,7 @@ CREATE TABLE empresa (
     id_empresa integer NOT NULL,
     nombre character varying(150) NOT NULL,
     ruc character varying(20),
+    representante_legal character varying(150),
     estado boolean DEFAULT true NOT NULL,
     CONSTRAINT empresa_nombre_check CHECK ((btrim((nombre)::text) <> ''::text)),
     CONSTRAINT empresa_pkey PRIMARY KEY (id_empresa),
@@ -2051,6 +2086,7 @@ CREATE TABLE liquidacion_estado_historial (
 );
 
 CREATE TABLE factura (
+    renglones jsonb CHECK (renglones IS NULL OR (jsonb_typeof(renglones)='array' AND jsonb_array_length(renglones)>0)),
     id_factura integer NOT NULL,
     numero_factura character varying(50) NOT NULL,
     fecha_emision date DEFAULT CURRENT_DATE NOT NULL,
@@ -2073,6 +2109,17 @@ CREATE TABLE factura (
     hoja_origen text,
     fila_origen integer,
     huella_origen character varying(64),
+    importe_ajuste_cierre numeric(14,2) NOT NULL DEFAULT 0,
+    fecha_ajuste_cierre timestamptz,
+    motivo_ajuste_cierre varchar(150),
+    usuario_ajuste_cierre integer,
+    CONSTRAINT factura_ajuste_cierre_check CHECK (
+        (importe_ajuste_cierre = 0 AND fecha_ajuste_cierre IS NULL
+            AND motivo_ajuste_cierre IS NULL AND usuario_ajuste_cierre IS NULL)
+        OR (importe_ajuste_cierre > 0 AND importe_ajuste_cierre * 20 < valor_neto
+            AND fecha_ajuste_cierre IS NOT NULL AND NULLIF(btrim(motivo_ajuste_cierre), '') IS NOT NULL
+            AND usuario_ajuste_cierre IS NOT NULL)
+    ),
     CONSTRAINT chk_factura_valores CHECK (((subtotal >= (0)::numeric) AND (retencion >= (0)::numeric) AND (valor_neto >= (0)::numeric))),
     CONSTRAINT factura_estado_cliente CHECK (((estado)::text = ANY ((ARRAY['REGISTRADA'::character varying, 'ANULADA'::character varying])::text[]))),
     CONSTRAINT factura_neto CHECK ((valor_neto = (subtotal - retencion))),
@@ -2200,8 +2247,20 @@ CREATE TABLE pago_proveedor (
     CONSTRAINT pago_proveedor_pkey PRIMARY KEY (id_pago_proveedor)
 );
 
+CREATE TABLE categoria_gasto (
+    id_categoria_gasto integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre varchar(100) NOT NULL CHECK (btrim(nombre) <> ''),
+    estado boolean NOT NULL DEFAULT true
+);
+
+CREATE UNIQUE INDEX uq_categoria_gasto_nombre
+    ON categoria_gasto (lower(regexp_replace(btrim(nombre), '\s+', ' ', 'g')));
+
+INSERT INTO categoria_gasto(nombre) VALUES ('Pagos'), ('Compras');
+
 CREATE TABLE gasto (
     id_gasto integer NOT NULL,
+    id_categoria_gasto integer REFERENCES categoria_gasto(id_categoria_gasto),
     id_vehiculo integer,
     id_proveedor integer,
     estado character varying(20) DEFAULT 'REGISTRADO'::character varying NOT NULL,
@@ -3159,6 +3218,9 @@ UNION ALL
     a.motivo AS descripcion
    FROM combustible_ajuste a;
 
+ALTER TABLE costo_resolucion_legado ADD COLUMN id_viaje_referencia integer REFERENCES viaje(id_viaje);
+CREATE INDEX ix_gasto_id_categoria_gasto ON gasto(id_categoria_gasto);
+
 CREATE VIEW costo_real_operativo AS
  SELECT
         CASE
@@ -3760,6 +3822,22 @@ CREATE TRIGGER factura_anulada_liquidaciones AFTER UPDATE OF estado ON factura F
 
 CREATE TRIGGER factura_cliente_guard BEFORE INSERT OR DELETE OR UPDATE ON factura FOR EACH ROW EXECUTE FUNCTION proteger_factura_cliente();
 
+CREATE FUNCTION asignar_vencimiento_factura() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    NEW.fecha_vencimiento := COALESCE(NEW.fecha_vencimiento, (NEW.fecha_emision + INTERVAL '1 month')::date);
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER a00_vencimiento_factura
+    BEFORE INSERT OR UPDATE OF fecha_emision, fecha_vencimiento ON factura
+    FOR EACH ROW EXECUTE FUNCTION asignar_vencimiento_factura();
+
+CREATE TRIGGER a00_vencimiento_factura
+    BEFORE INSERT OR UPDATE OF fecha_emision, fecha_vencimiento ON factura_proveedor
+    FOR EACH ROW EXECUTE FUNCTION asignar_vencimiento_factura();
+
 CREATE CONSTRAINT TRIGGER factura_totales_empresa AFTER INSERT ON factura DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION validar_totales_factura_empresa();
 
 CREATE TRIGGER factura_liquidacion_guard BEFORE INSERT OR DELETE OR UPDATE ON factura_liquidacion FOR EACH ROW EXECUTE FUNCTION proteger_factura_liquidacion();
@@ -3972,6 +4050,9 @@ ALTER TABLE ONLY factura
 
 ALTER TABLE ONLY factura
     ADD CONSTRAINT factura_id_usuario_creacion_fkey FOREIGN KEY (id_usuario_creacion) REFERENCES usuario(id_usuario);
+
+ALTER TABLE ONLY factura
+    ADD CONSTRAINT factura_usuario_ajuste_cierre_fkey FOREIGN KEY (usuario_ajuste_cierre) REFERENCES usuario(id_usuario);
 
 ALTER TABLE ONLY factura_liquidacion
     ADD CONSTRAINT factura_liquidacion_id_factura_fkey FOREIGN KEY (id_factura) REFERENCES factura(id_factura);
@@ -4356,7 +4437,10 @@ CREATE TABLE IF NOT EXISTS factura_periodo_fuente (
     id_factura integer PRIMARY KEY REFERENCES factura(id_factura),
     mes_servicio date NOT NULL CHECK (EXTRACT(DAY FROM mes_servicio) = 1),
     gasolinera_documento text NOT NULL CHECK (btrim(gasolinera_documento) <> ''),
-    respaldo text NOT NULL CHECK (btrim(respaldo) <> '')
+    respaldo text NOT NULL CHECK (btrim(respaldo) <> ''),
+    servicio_sin_viajes boolean NOT NULL DEFAULT false,
+    ajuste_transporte_desde date
+        CHECK (EXTRACT(DAY FROM ajuste_transporte_desde) = 1 AND ajuste_transporte_desde <= mes_servicio)
 );
 
 

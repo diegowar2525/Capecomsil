@@ -1,4 +1,6 @@
 export const columns = [
+    { key: 'numero_factura', label: 'Factura', table: true },
+    { key: 'nombre_proveedor', label: 'Proveedor', table: true },
     {
         "key": "id_recepcion_compra",
         "label": "Código",
@@ -19,4 +21,10 @@ export const columns = [
         "label": "Estado",
         table: true
     }
+];
+
+export const columnasProductosRecibidos = [
+    { key: 'descripcion', label: 'Producto' },
+    { key: 'cantidad_recibida', label: 'Cantidad recibida' },
+    { key: 'observacion', label: 'Observación' }
 ];

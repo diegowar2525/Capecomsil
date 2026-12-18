@@ -7,15 +7,17 @@ export function segmentosFactura(factura, cheque, retrospectivo = false) {
     const abonos = (factura.historial ?? []).map(pago => {
         const esChequeActual = cheque.id_pago == null
             ? pago.fecha === cheque.fecha_pago && pago.cheque === cheque.numero_cheque
+                && (!pago.forma_pago || pago.forma_pago === 'CHEQUE')
             : pago.id_pago === cheque.id_pago;
         const mes = pago.fecha?.slice(0, 7);
         const destino = !retrospectivo && !esChequeActual && pago.cheque && mes >= '2025-01' && (!pago.forma_pago || pago.forma_pago === 'CHEQUE')
-            ? enlaceMes('/registro-cheques', mes, { cheque: pago.cheque, fecha: pago.fecha, proveedor: cheque.id_proveedor })
+            ? enlaceMes('/facturas-proveedores', mes, { pestana: 'calendario', cheque: pago.cheque, fecha: pago.fecha, proveedor: cheque.id_proveedor })
             : undefined;
         return {
             etiqueta: esChequeActual ? 'Este cheque' : pago.cheque ? 'Cheque ' + pago.cheque : pago.forma_pago || 'Abono',
             fecha: pago.fecha,
             idPago: pago.id_pago,
+            cheque: pago.cheque,
             importe: pago.importe,
             mes,
             comprobante: pago.comprobante,
@@ -25,7 +27,8 @@ export function segmentosFactura(factura, cheque, retrospectivo = false) {
     });
     const posteriores = (factura.abonosPosteriores ?? []).map(pago => ({
         etiqueta: pago.cheque ? 'Abono posterior · Cheque ' + pago.cheque : 'Abono posterior',
-        fecha: pago.fecha, idPago: pago.id_pago, importe: pago.importe, mes: pago.fecha?.slice(0, 7), tipo: 'posterior'
+        fecha: pago.fecha, idPago: pago.id_pago, importe: pago.importe, mes: pago.fecha?.slice(0, 7),
+        comprobante: pago.comprobante, tipo: 'posterior'
     }));
     const pendiente = {
         etiqueta: 'Saldo pendiente',
@@ -39,6 +42,10 @@ export function segmentosFactura(factura, cheque, retrospectivo = false) {
 export function BarraAbonos({ factura, segmentos, indice, seleccionar, abrirAbono }) {
     const activo = segmentos[indice];
     if (!activo) return null;
+    const descripcionPago = ['actual', 'abono', 'posterior'].includes(activo.tipo) && [
+        activo.tipo === 'actual' && activo.cheque ? 'Cheque ' + activo.cheque : activo.etiqueta,
+        mostrarPeriodoMensual(activo.mes), activo.comprobante, dinero(activo.importe)
+    ].filter(Boolean).join(' · ');
 
     return <div className="cheque-abonos">
         <div className="cheque-abonos-scroll">
@@ -46,18 +53,17 @@ export function BarraAbonos({ factura, segmentos, indice, seleccionar, abrirAbon
                 {segmentos.map((segmento, i) => {
                     const descripcion = [segmento.etiqueta, segmento.fecha?.replaceAll('-', '/'), dinero(segmento.importe)]
                         .filter(Boolean).join(' · ');
-                    const Tag = segmento.destino ? 'a' : 'button';
                     return <div key={i} className="cheque-abonos-tramo" style={{ flexGrow: Number(segmento.importe) }}>
                         {segmento.tipo === 'actual' && <span className="cheque-abonos-actual" aria-hidden="true">Actual</span>}
-                        <Tag data-tipo={segmento.tipo} aria-label={descripcion} title={descripcion}
-                        {...(segmento.destino ? { href: segmento.destino } : {
-                            type: 'button', 'aria-pressed': segmento === activo, onClick: () => {
-                                if (segmento.tipo === 'actual' || !abrirAbono?.(segmento.idPago)) seleccionar(i);
-                            }
-                        })}
-                        onFocus={() => seleccionar(i)}>
-                        <span aria-hidden="true">{dinero(segmento.importe)}</span>
-                        </Tag>
+                        {segmento.destino ? <a href={segmento.destino} data-tipo={segmento.tipo} aria-label={descripcion}>
+                            <span aria-hidden="true">{dinero(segmento.importe)}</span>
+                        </a> : <button type="button" data-tipo={segmento.tipo} aria-label={descripcion}
+                            aria-pressed={segmento === activo} onClick={() => {
+                                seleccionar(i);
+                                if (segmento.tipo !== 'actual' && segmento.idPago != null) abrirAbono?.(segmento.idPago);
+                            }}>
+                            <span aria-hidden="true">{dinero(segmento.importe)}</span>
+                        </button>}
                     </div>;
                 })}
             </div>
@@ -67,8 +73,7 @@ export function BarraAbonos({ factura, segmentos, indice, seleccionar, abrirAbon
                 {activo.tipo === 'previo' && 'Importe previo agrupado · ' + dinero(activo.importe)}
                 {activo.tipo === 'pendiente' && 'Pendiente · ' + dinero(activo.importe)}
                 {activo.tipo === 'ajuste' && 'Ajuste de cierre · ' + dinero(activo.importe)}
-                {(activo.tipo === 'abono' || activo.tipo === 'posterior') && !activo.destino && [activo.etiqueta, mostrarPeriodoMensual(activo.mes),
-                    activo.comprobante, dinero(activo.importe)].filter(Boolean).join(' · ')}
+                {descripcionPago}
             </span>
             <strong>Total factura · {dinero(factura.total)}</strong>
         </div>

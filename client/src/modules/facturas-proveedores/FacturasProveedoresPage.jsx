@@ -1,3 +1,8 @@
+import { useEffect } from 'react';
+import { useRouteHash } from '../../app/useLocation.js';
+import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
+import { useAuth } from '../auth/hooks/useAuth.js';
+import { RegistroCheques } from '../pagos-proveedores/RegistroChequesPage.jsx';
 import { RecepcionesFactura } from './RecepcionesFactura.jsx';
 import { camposDocumentoHistorico } from '../../components/CatalogoConectado/documento-historico.fields.js';
 import { filters } from './facturas-proveedores.filters.js';
@@ -15,8 +20,7 @@ const permissions = {
     fulfill: 'mantenimientos.registrar_cumplimientos',
     payments: 'pagos_proveedor.consultar',
     receipts: 'recepciones.consultar',
-    pending: 'recepciones.consultar',
-    receive: 'recepciones.crear'
+    pending: 'recepciones.consultar'
 };
 const actions = declaredActions.map((action) => ({
     ...action,
@@ -26,17 +30,49 @@ const actions = declaredActions.map((action) => ({
 const definition = {
     detailFields: row => [{name:'importe_final_sin_desglose',label:'Total final registrado sin desglose de impuestos'}, ...fields, ...(row.historico ? camposDocumentoHistorico : [])],
     filters,
-    fields,
+    fields: fields.filter(field => !['incluir_recepcion_inicial', 'recepcion_inicial'].includes(field.name)),
     columns,
     page,
     actions,
     api,
+    successMessages: { pay: 'Pago registrado.' },
     prepare,
     rowKey: page.rowKey,
     permissionResource: 'compras'
 };
-export function FacturasProveedoresPage() {
-    const id = new URLSearchParams(window.location.hash.split('?')[1]).get('detalle');
+function ListadoFacturas({ id, pestanas }) {
     const openOnLoad = /^[1-9][0-9]*$/.test(id ?? '') ? {action:'detail',id:Number(id)} : undefined;
-    return <CatalogoConectado definition={{...definition,openOnLoad}} controller={useFacturasProveedores()} />;
+    const controller = useFacturasProveedores();
+    return <CatalogoConectado definition={{ ...definition, openOnLoad, page: { ...page, tabs: pestanas } }}
+        controller={controller} />;
+}
+
+export function FacturasProveedoresPage() {
+    const hash = useRouteHash();
+    const { permisos } = useAuth();
+    const query = new URLSearchParams(hash.split('?')[1]);
+    const puedeVerCalendario = permisos.includes('pagos_proveedor.consultar');
+    const calendario = puedeVerCalendario && query.get('pestana') === 'calendario';
+    const pestanas = puedeVerCalendario && (
+        <nav className="selector-pestanas" aria-label="Vistas de facturas de proveedores">
+            <a href="#/facturas-proveedores" aria-current={!calendario ? 'page' : undefined}>Facturas</a>
+            <a href="#/facturas-proveedores?pestana=calendario" aria-current={calendario ? 'page' : undefined}>Calendario</a>
+        </nav>
+    );
+    if (calendario) return <>
+        <PageHeader title={page.title} subtitle={page.subtitle} tabs={pestanas} />
+        <RegistroCheques />
+    </>;
+    return <ListadoFacturas key={hash} id={query.get('detalle')} pestanas={pestanas} />;
+}
+
+export function RedireccionRegistroCheques() {
+    const hash = useRouteHash();
+    useEffect(() => {
+        const query = new URLSearchParams(hash.split('?')[1]);
+        query.set('pestana', 'calendario');
+        if (!query.has('vista') && !query.has('cheque')) query.set('vista', 'seguimiento');
+        window.location.replace('#/facturas-proveedores?' + query);
+    }, [hash]);
+    return null;
 }

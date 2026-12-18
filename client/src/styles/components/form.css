@@ -43,7 +43,7 @@
 }
 .catalogo-form-panel, .viaje-card {
   min-width: 0;
-  border: 1px solid #ddddea;
+  border: 1px solid var(--report-document-border);
   border-radius: var(--radius-lg);
   background: var(--bg-form-card);
 }
@@ -54,16 +54,27 @@
   flex-wrap: wrap;
   padding: 14px 18px;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  border-bottom: 1px solid #e3daf5;
-  background: #ddd0fa;
-  color: #55318a;
+  border-bottom: 1px solid var(--report-document-border);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--brand-orange) 24%, var(--bg-surface)), var(--report-document-bg));
+  color: var(--text-primary);
+  box-shadow: inset 3px 0 var(--brand-red);
 }
 .catalogo-form-panel-header h3, .viaje-card-header h3 {
   margin: 0;
   font-size: 1rem;
   font-weight: 650;
 }
-.catalogo-form-panel-header svg, .viaje-card-header > svg { flex-shrink: 0; }
+.catalogo-form-panel-header svg, .viaje-card-header > svg {
+  flex-shrink: 0;
+  color: var(--brand-red);
+}
+.modal-catalogo :is(.form-control, .form-select):focus {
+  border-color: var(--report-cost-text);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-orange) 30%, transparent);
+}
+.modal-catalogo :is(.form-control, .form-select)[aria-invalid="true"] {
+  border-color: var(--status-danger-text);
+}
 .catalogo-form-panel-body, .viaje-card-body { min-width: 0; padding: 18px; }
 .catalogo-form-panel-body .form-section {
   background: var(--bg-form-section);

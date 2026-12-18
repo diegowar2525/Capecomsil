@@ -41,12 +41,29 @@ const create = async (data, usuario) => {
     try {
         await client.query("BEGIN");
         await lock(client);
+        const confirmadas = new Map();
         for (const idLiquidacion of [...datosValidados.id_liquidaciones].sort((a,b) => a-b)) {
             const liquidacion = await liquidacionModel.findByIdForUpdate(client, idLiquidacion);
             if (!liquidacion) throw createHttpError("Liquidación no encontrada", 404);
             if (liquidacion.estado !== "CONFIRMADA") throw createHttpError("Solo se facturan liquidaciones confirmadas", 409);
             if (liquidacion.id_empresa !== datosValidados.id_empresa) throw createHttpError("Todas las liquidaciones deben pertenecer a la empresa seleccionada", 409);
             if (await liquidacionModel.tieneFactura(client, idLiquidacion)) throw createHttpError("Una liquidación ya tiene una factura vigente", 409);
+            confirmadas.set(idLiquidacion, liquidacion);
+        }
+        if (datosValidados.renglones) {
+            const centavos = valor => Math.round(Number(valor) * 100);
+            let total = 0;
+            for (const renglon of datosValidados.renglones) {
+                total += centavos(renglon.importe);
+                if (!renglon.id_liquidacion) continue;
+                const l = confirmadas.get(renglon.id_liquidacion);
+                if (centavos(l.total_liquidacion) !== centavos(renglon.importe) ||
+                    l.periodo_inicio.slice(0, 7) !== renglon.mes_desde.slice(0, 7) ||
+                    l.periodo_fin.slice(0, 7) !== renglon.mes_hasta.slice(0, 7)) {
+                    throw createHttpError("El período y el importe deben coincidir con la liquidación seleccionada", 409);
+                }
+            }
+            if (total !== centavos(datosValidados.total_declarado)) throw createHttpError("Los renglones deben sumar el total de la factura", 400);
         }
         const created = await facturaModel.create(client, datosValidados, usuario);
         const result = await facturaModel.findById(created.id_factura, client);

@@ -19,12 +19,7 @@ export const fields = [
         "type": "date",
         "required": true
     },
-    {
-        "name": "fecha_vencimiento",
-        "label": "Vencimiento",
-        "type": "date",
-        "required": false
-    },
+    { name: 'fecha_vencimiento', label: 'Vencimiento', type: 'date', unMesDespuesDe: 'fecha_emision' },
     {
         "name": "detalles",
         "label": "Conceptos",

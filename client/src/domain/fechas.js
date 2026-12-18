@@ -6,6 +6,19 @@ const calendario = new Intl.DateTimeFormat('es-EC', {
 const civil = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/;
 const fechaISO = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/;
 
+export function fechaUnMesDespues(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? '')) return '';
+    const fecha = new Date(`${value}T00:00:00Z`);
+    if (!Number.isFinite(fecha.getTime())) return '';
+    const dia = fecha.getUTCDate();
+    fecha.setUTCDate(1);
+    fecha.setUTCMonth(fecha.getUTCMonth() + 1);
+    const ultimoDia = new Date(fecha);
+    ultimoDia.setUTCMonth(ultimoDia.getUTCMonth() + 1, 0);
+    fecha.setUTCDate(Math.min(dia, ultimoDia.getUTCDate()));
+    return fecha.toISOString().slice(0, 10);
+}
+
 export function mesActual(fecha = new Date()) {
     const { year, month } = Object.fromEntries(calendario.formatToParts(fecha).map(({ type, value }) => [type, value]));
     return `${year}-${month}`;

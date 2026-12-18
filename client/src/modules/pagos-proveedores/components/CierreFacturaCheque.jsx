@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Scale } from 'lucide-react';
 import { useAuth } from '../../auth/hooks/useAuth.js';
 import { dinero } from '../../../domain/dinero.js';
 import { requestJson } from '../../../services/http.js';
@@ -17,8 +18,9 @@ export function CierreFacturaCheque({ factura, alAjustar }) {
         <span>{factura.motivo_ajuste_cierre}</span>
     </p>;
     if (!alAjustar || !permisos.includes('pagos_proveedor.crear') || !admiteAjuste(factura.total, saldo)) return null;
-    if (!abierto) return <div><button type="button" className="btn btn-outline" onClick={() => abrir(true)}>
-        Cerrar por ajuste
+    if (!abierto) return <div><button type="button" className="record-action-btn record-action-ajuste-cierre"
+        title="Cerrar por ajuste" aria-label="Cerrar por ajuste" onClick={() => abrir(true)}>
+        <Scale size={18} aria-hidden="true" />
     </button></div>;
 
     async function confirmar(event) {

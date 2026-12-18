@@ -3,11 +3,13 @@ const consulta = `SELECT f.historico,f.importe_pagado_previo,f.fecha_corte,f.arc
     f.fecha_creacion,f.id_usuario_creacion,f.fecha_anulacion,f.motivo_anulacion,f.id_usuario_anulacion,
     to_char(f.fecha_emision,'YYYY-MM-DD') AS fecha_emision,
     to_char(f.fecha_vencimiento,'YYYY-MM-DD') AS fecha_vencimiento,
+    f.importe_ajuste_cierre, f.fecha_ajuste_cierre, f.motivo_ajuste_cierre,
     (f.importe_pagado_previo+COALESCE(p.cobrado,0))::numeric(14,2) AS total_cobrado,
-    CASE WHEN f.estado='ANULADA' THEN 0 ELSE f.valor_neto-(f.importe_pagado_previo+COALESCE(p.cobrado,0)) END::numeric(14,2) AS saldo,
-    CASE WHEN f.estado='ANULADA' THEN 'ANULADA' WHEN (f.importe_pagado_previo+COALESCE(p.cobrado,0))>=f.valor_neto THEN 'COBRADA'
+    CASE WHEN f.estado='ANULADA' THEN 0 ELSE f.valor_neto-f.importe_ajuste_cierre-(f.importe_pagado_previo+COALESCE(p.cobrado,0)) END::numeric(14,2) AS saldo,
+    CASE WHEN f.estado='ANULADA' THEN 'ANULADA' WHEN f.importe_ajuste_cierre > 0 THEN 'LIQUIDADA_POR_AJUSTE'
+        WHEN (f.importe_pagado_previo+COALESCE(p.cobrado,0))>=f.valor_neto THEN 'COBRADA'
         WHEN (f.importe_pagado_previo+COALESCE(p.cobrado,0))>0 THEN 'PARCIAL' ELSE 'PENDIENTE' END AS estado_cobro,
-    COALESCE(f.estado<>'ANULADA' AND f.valor_neto>(f.importe_pagado_previo+COALESCE(p.cobrado,0)) AND f.fecha_vencimiento<CURRENT_DATE, false) AS vencida
+    COALESCE(f.estado<>'ANULADA' AND f.valor_neto>f.importe_ajuste_cierre+f.importe_pagado_previo+COALESCE(p.cobrado,0) AND f.fecha_vencimiento<CURRENT_DATE, false) AS vencida
     FROM factura f JOIN empresa e USING(id_empresa)
     LEFT JOIN LATERAL (SELECT array_agg(fl.id_liquidacion ORDER BY fl.id_liquidacion) id_liquidaciones,
         string_agg(fl.id_liquidacion::text, ', ' ORDER BY fl.id_liquidacion) liquidaciones_resumen,
@@ -25,7 +27,8 @@ const findAll = async (filtros, client = pool) => {
     return result.rows;
 };
 const findById = async (id, client = pool) => {
-    const result = await client.query(`${consulta} WHERE f.id_factura=$1`, [id]);
+    const result = await client.query(`SELECT datos.*, to_jsonb(original)->'renglones' AS renglones
+        FROM (${consulta} WHERE f.id_factura=$1) datos JOIN factura original USING(id_factura)`, [id]);
     return result.rows[0] ?? null;
 };
 const findByIdForUpdate = async (client, id) => {
@@ -33,11 +36,17 @@ const findByIdForUpdate = async (client, id) => {
     return result.rows[0] ?? null;
 };
 const create = async (client, data, usuario) => {
-    const result = await client.query(`INSERT INTO factura
+    const argumentos = [data.id_empresa,data.numero_factura,data.fecha_emision,data.fecha_vencimiento,data.observacion,usuario,data.id_liquidaciones];
+    const result = data.renglones ? await client.query(`INSERT INTO factura
+        (id_empresa,numero_factura,fecha_emision,fecha_vencimiento,subtotal,retencion,valor_neto,observacion,id_usuario_creacion,renglones)
+        SELECT $1,$2,$3,$4,$9::numeric+COALESCE(sum(retencion),0),COALESCE(sum(retencion),0),$9,$5,$6,$8::jsonb
+        FROM liquidacion WHERE id_liquidacion=ANY($7::int[]) RETURNING id_factura`,
+        [...argumentos, JSON.stringify(data.renglones), data.total_declarado])
+        : await client.query(`INSERT INTO factura
         (id_empresa,numero_factura,fecha_emision,fecha_vencimiento,subtotal,retencion,valor_neto,observacion,id_usuario_creacion)
         SELECT $1,$2,$3,$4,sum(valor_transporte+recargo),sum(retencion),sum(total_liquidacion),$5,$6
         FROM liquidacion WHERE id_liquidacion=ANY($7::int[]) RETURNING id_factura`,
-        [data.id_empresa,data.numero_factura,data.fecha_emision,data.fecha_vencimiento,data.observacion,usuario,data.id_liquidaciones]);
+        argumentos);
     const factura = result.rows[0];
     await client.query(`INSERT INTO factura_liquidacion(id_factura,id_liquidacion)
         SELECT $1,unnest($2::int[])`, [factura.id_factura,data.id_liquidaciones]);

@@ -1,21 +1,15 @@
 .registro-cheques-cabecera {
     display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-bottom: 1rem;
+    justify-content: flex-end;
+    margin-bottom: .75rem;
 }
 
-.registro-cheques-cabecera .page-header { margin: 0; flex: 1; }
+.registro-cheques-cabecera .selector-pestanas { margin-bottom: 0; }
 .registro-cheques-hoja {
     background: var(--bg-surface);
     border: 1px solid var(--report-border);
     border-radius: var(--radius-md);
     overflow: hidden;
-}
-.view-content:has(> .registro-cheques[data-seguimiento="true"]) {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
 }
 .registro-cheques[data-seguimiento="true"],
 .registro-cheques-hoja[data-seguimiento="true"] {
@@ -139,24 +133,6 @@
     overflow: hidden;
 }
 
-.registro-cheques-vistas {
-    display: flex;
-    align-items: center;
-    gap: .2rem;
-    padding: .2rem;
-    border-radius: var(--radius-md);
-    background: var(--report-neutral-bg);
-}
-.registro-cheques-vistas a {
-    padding: .4rem .65rem;
-    border-radius: var(--radius-sm);
-    color: var(--report-text-secondary);
-    text-decoration: none;
-}
-.registro-cheques-vistas a[aria-current="page"] {
-    background: var(--bg-surface);
-    color: var(--accent-hover);
-}
 .cheques-calendario {
     width: 100%;
     min-width: 39rem;
@@ -193,6 +169,7 @@
 .cheques-seguimiento-scroll {
     flex: 1;
     min-height: 0;
+    max-height: 65dvh;
     overflow: scroll;
     scrollbar-color: var(--report-neutral-border) var(--report-neutral-bg);
     container-type: inline-size;

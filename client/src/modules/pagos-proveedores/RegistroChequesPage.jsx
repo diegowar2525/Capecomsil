@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { BackButton } from '../../components/BackButton/BackButton.jsx';
-import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
 import { enlaceMes, periodoDesdeHash } from '../../domain/atajosResumen.js';
 import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { dinero } from '../../domain/dinero.js';
@@ -11,12 +9,12 @@ import { CalendarioCheques } from './components/CalendarioCheques.jsx';
 import { SeguimientoCheques } from './components/SeguimientoCheques.jsx';
 import { useRouteHash } from '../../app/useLocation.js';
 
-const ruta = '/registro-cheques';
+const ruta = '/facturas-proveedores';
 const api = '/api/pagos-proveedor/registro-cheques';
 const claveMes = 'capecomsil.registro-cheques.mes';
 const mostrarGrupo = meses => meses.map(mes => mostrarPeriodoMensual(mes)).join(' · ');
 
-export function RegistroChequesPage() {
+export function RegistroCheques() {
     const hash = useRouteHash();
     const solicitado = periodoDesdeHash(hash)?.mes;
     const [periodos, setPeriodos] = useState(null);
@@ -25,10 +23,10 @@ export function RegistroChequesPage() {
     const mes = [solicitado, recordado].find(valor => meses.includes(valor)) ?? meses[0];
     const periodo = mostrarPeriodoMensual(mes);
     const filtros = new URLSearchParams(hash.split('?')[1]);
-    const vistaActiva = filtros.get('vista') ?? (filtros.has('cheque') ? 'calendario' : 'seguimiento');
+    const vistaActiva = filtros.get('vista') ?? 'calendario';
     const lista = vistaActiva === 'lista';
     const seguimiento = !lista && vistaActiva !== 'calendario';
-    const vista = seguimiento ? {} : { vista: vistaActiva };
+    const enlaceVista = (destino, vista) => enlaceMes(ruta, destino, { pestana: 'calendario', vista });
     const posicion = meses.indexOf(mes);
     const anterior = meses[posicion - 1];
     const siguiente = posicion < 0 ? undefined : meses[posicion + 1];
@@ -36,7 +34,7 @@ export function RegistroChequesPage() {
     const mesesVisibles = meses.slice(inicioSeguimiento, inicioSeguimiento + 3);
     const rangoSeguimiento = mostrarGrupo(mesesVisibles);
     const gruposMeses = seguimiento ? meses.filter((_, i) => i % 3 === 0) : meses;
-    const cambiarMes = destino => { window.location.hash = enlaceMes(ruta, destino, vista); };
+    const cambiarMes = destino => { window.location.hash = enlaceVista(destino, vistaActiva); };
     const [consulta, setConsulta] = useState(null);
     const { cheques = null, error = '' } = consulta && consulta.mes === mes ? consulta : {};
     const barra = useRef(null);
@@ -81,23 +79,20 @@ export function RegistroChequesPage() {
     }
 
     return <section className="registro-cheques" data-seguimiento={seguimiento}>
-        <div className="registro-cheques-cabecera">
-            <BackButton label="Volver a Pagos a proveedores" onClick={() => { window.location.hash = '#/pagos-proveedores'; }} />
-            <PageHeader title="Calendario de cheques" subtitle={seguimiento ? rangoSeguimiento : periodo} extraActions={mes && (
-                <nav className="registro-cheques-vistas" aria-label="Vista de cheques">
-                    <a href={enlaceMes(ruta, mes)} aria-current={seguimiento ? 'page' : undefined}>Seguimiento</a>
-                    <a href={enlaceMes(ruta, mes, { vista: 'calendario' })} aria-current={vistaActiva === 'calendario' ? 'page' : undefined}>Calendario</a>
-                    <a href={enlaceMes(ruta, mes, { vista: 'lista' })} aria-current={lista ? 'page' : undefined}>Lista</a>
-                </nav>
-            )} />
-        </div>
+        {mes && <div className="registro-cheques-cabecera">
+            <nav className="selector-pestanas" aria-label="Vistas de cheques">
+                <a href={enlaceVista(mes, 'seguimiento')} aria-current={seguimiento ? 'page' : undefined}>Seguimiento</a>
+                <a href={enlaceVista(mes, 'calendario')} aria-current={vistaActiva === 'calendario' ? 'page' : undefined}>Calendario</a>
+                <a href={enlaceVista(mes, 'lista')} aria-current={lista ? 'page' : undefined}>Lista</a>
+            </nav>
+        </div>}
         <div className="registro-cheques-hoja" data-seguimiento={seguimiento}>
             {mes && <div className="registro-cheques-navegacion" data-seguimiento={seguimiento}>
                 {!seguimiento && <button type="button" aria-label="Mes anterior" disabled={!anterior} onClick={() => cambiarMes(anterior)}>
                     <ChevronLeft size={18} aria-hidden="true" />
                 </button>}
                 <nav ref={barra} className="registro-cheques-meses" aria-label={seguimiento ? 'Grupos de meses' : 'Meses del calendario'}>
-                    {gruposMeses.map((destino, i) => <a key={destino} href={enlaceMes(ruta, destino, vista)}
+                    {gruposMeses.map((destino, i) => <a key={destino} href={enlaceVista(destino, vistaActiva)}
                         aria-current={(seguimiento ? mesesVisibles[0] : mes) === destino ? 'page' : undefined}>
                         {seguimiento ? mostrarGrupo(meses.slice(i * 3, i * 3 + 3)) : mostrarPeriodoMensual(destino)}
                     </a>)}

@@ -9,6 +9,7 @@ export function AccionCatalogoFormulario({
     action, definition, editable, embedded, form, formId, fields, displayFields,
     registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado
 }) {
+    const ActionForm = action.Form;
     return (
         <form
             id={formId}
@@ -20,6 +21,9 @@ export function AccionCatalogoFormulario({
                 {!definition.renderForm && fotoSelector}
                 {action.id === 'delete' ? (
                     <ConfirmacionEliminar registro={registro} id={id} Icon={DeleteIcon} label={action.confirmLabel} message={action.confirmLabel ? action.message : undefined} />
+                ) : !editable && ActionForm ? (
+                    <ActionForm form={form} catalogos={catalogos} saving={busy}
+                        fields={displayFields} onBusy={setChildBusy} />
                 ) : !editable && definition.renderActionForm ? (
                     definition.renderActionForm({
                         form,

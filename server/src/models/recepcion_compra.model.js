@@ -20,7 +20,7 @@ const findByFactura = async (id = null, client = pool, recepcionId = null) => {
     const result = await client.query(
         `
         SELECT
-            r.*, f.numero_factura,
+            r.*, f.numero_factura, pr.nombre AS nombre_proveedor,
             COALESCE(
                 (
                     SELECT
@@ -38,6 +38,7 @@ const findByFactura = async (id = null, client = pool, recepcionId = null) => {
             ) AS detalles
         FROM
             recepcion_compra r JOIN factura_proveedor f USING(id_factura_proveedor)
+            JOIN proveedor pr ON pr.id_proveedor = f.id_proveedor
         WHERE
             ($1::integer IS NULL OR r.id_factura_proveedor = $1)
             AND ($2::integer IS NULL OR r.id_recepcion_compra = $2)

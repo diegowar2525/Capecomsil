@@ -52,6 +52,33 @@
 .cheque-factura-progreso { margin-top: .25rem; }
 .cheque-factura-progreso strong { color: var(--accent-hover); }
 
+.cheque-factura-datos {
+    display: grid;
+    gap: .5rem;
+    padding: .75rem;
+    border: 1px solid var(--report-border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    overflow-wrap: anywhere;
+}
+.cheque-factura-datos :is(ul, dl, dd, p) { margin: 0; }
+.cheque-factura-datos ul { padding: 0; list-style: none; }
+.cheque-factura-datos li {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    padding-block: .25rem;
+}
+.cheque-factura-datos li strong { white-space: nowrap; }
+.cheque-factura-datos dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .75rem;
+    padding-top: .6rem;
+    border-top: 1px solid var(--report-border);
+}
+.cheque-factura-datos :is(dt, p) { color: var(--report-text-secondary); }
+
 .cheque-abonos-scroll { overflow-x: auto; padding: 2px; }
 .cheque-abonos-barra {
     display: flex;

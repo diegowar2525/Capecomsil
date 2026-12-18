@@ -16,7 +16,7 @@ export function SeguimientoCheques({ mes, meses, inicio, api, cambiarMes }) {
     const desde = meses[0];
     const hasta = meses.at(-1);
     const clave = desde + '/' + hasta;
-    const columnaDestino = mesDelAbono === mes ? meses.indexOf(mesDelAbono) : inicio;
+    const columnaDestino = mesDelAbono === mes ? meses.indexOf(mes) : inicio;
     useEffect(() => {
         const abort = new AbortController();
         requestJson(api + '?' + new URLSearchParams({ desde, hasta }), { signal: abort.signal })
@@ -40,16 +40,14 @@ export function SeguimientoCheques({ mes, meses, inicio, api, cambiarMes }) {
     if (datos?.clave !== clave) return <p role="status">Cargando seguimiento…</p>;
     if (datos.error) return <p role="alert">{datos.error}</p>;
     function abrirAbono(idPago) {
-        if (idPago == null || !seleccionado) return false;
         const facturaId = seleccionado.pago.detalle.facturas[0].id_factura;
         const fila = datos.filas.find(({ factura }) => factura.id_factura === facturaId);
         const pago = fila && Array.from(fila.pagos.values()).flat().find(abono => abono.id_pago === idPago);
-        if (!pago) return false;
+        if (!pago) return;
         const destino = pago.fecha.slice(0, 7);
         seleccionar({ clave, pago });
         fijarMesDelAbono(destino);
         cambiarMes(destino);
-        return true;
     }
     function aplicarAjuste(id, ajuste) {
         const actualizarPago = pago => ({
@@ -102,7 +100,7 @@ export function SeguimientoCheques({ mes, meses, inicio, api, cambiarMes }) {
             {seleccionado && <>
                 <p>Estado al abono del {seleccionado.pago.fecha.replaceAll('-', '/')}</p>
                 <DetalleCheque key={seleccionado.pago.id_pago} cheque={seleccionado.pago.detalle} retrospectivo
-                    abrirAbono={abrirAbono} alAjustar={aplicarAjuste} />
+                    alAjustar={aplicarAjuste} abrirAbono={abrirAbono} />
             </>}
         </Modal>
     </>;

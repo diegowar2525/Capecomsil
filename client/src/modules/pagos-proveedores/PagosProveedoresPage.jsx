@@ -38,7 +38,5 @@ export function PagosProveedoresPage() {
         initial: registro => registro.id_pago_proveedor ? registro : { ...registro, id_factura_proveedor: factura }
     } : {};
     const controller = usePagosProveedores();
-    return <CatalogoConectado definition={{ ...definition, ...preseleccion, page: {
-        ...page, extraActions: <a className="btn btn-outline" href="#/registro-cheques">Calendario</a>
-    } }} controller={controller} />;
+    return <CatalogoConectado definition={{ ...definition, ...preseleccion }} controller={controller} />;
 }

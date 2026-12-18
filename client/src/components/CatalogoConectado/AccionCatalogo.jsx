@@ -125,7 +125,8 @@ export function AccionCatalogo({
             />
         ) : null;
     const detailActions = action.id === 'detail' && onAction
-        ? (definition.detailActions?.(registro, permisos) ?? accionesDeFila(definition.actions ?? [], registro, permisos))
+        ? (definition.detailActions?.(registro, permisos) ??
+            accionesDeFila(definition.actions ?? [], registro, permisos, { dentroDelDetalle: true }))
             .filter(item => item.id !== 'detail')
         : [];
     const headerActions = detailActions.length > 0 ? (
@@ -226,7 +227,7 @@ export function AccionCatalogo({
             backLabel={backLabel}
             backDisabled={busy}
             footer={footer}
-            className={action.id === 'delete' ? 'modal-eliminar' : definition.modalClassName}
+            className={['modal-catalogo', action.id === 'delete' ? 'modal-eliminar' : definition.modalClassName].filter(Boolean).join(' ')}
         >
             {content}
         </Modal>

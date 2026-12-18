@@ -27,7 +27,7 @@ export function CatalogoModal(props) {
         return embedded || action.withoutModal ? (
             content
         ) : (
-            <Modal isOpen title={action.label} onClose={onClose} onBack={props.onBack} backLabel={props.backLabel}>
+            <Modal isOpen className="modal-catalogo" title={action.label} onClose={onClose} onBack={props.onBack} backLabel={props.backLabel}>
                 {content}
             </Modal>
         );

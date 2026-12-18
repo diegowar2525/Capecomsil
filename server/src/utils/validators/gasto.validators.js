@@ -25,6 +25,7 @@ const validateData = (data) => {
     const monto = validateDecimal(data.monto,'monto',12,2);
     if (Number(monto)<=0) throw createHttpError('El monto debe ser mayor que cero',400);
     return {
+        id_categoria_gasto: optionalId(data.id_categoria_gasto),
         id_vehiculo: optionalId(data.id_vehiculo),
         id_proveedor: optionalId(data.id_proveedor),
         fecha: validateDate(data.fecha),
