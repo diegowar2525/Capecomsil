@@ -1,39 +1,121 @@
-.resumen-consolidado .informe-grupos th {
+:is(.resumen-consolidado, .resumen-facturacion) [data-tono="actividad"] {
+    --grupo-fondo: var(--report-neutral-bg);
+    --grupo-borde: var(--report-neutral-border);
+}
+:is(.resumen-consolidado, .resumen-facturacion) [data-tono="operacion"] {
+    --grupo-fondo: var(--report-cost-bg);
+    --grupo-borde: var(--report-cost-border);
+}
+.resumen-consolidado [data-tono="movimientos"] {
+    --grupo-fondo: var(--report-money-bg);
+    --grupo-borde: var(--report-money-border);
+}
+:is(.resumen-consolidado, .resumen-facturacion) [data-tono="saldos"] {
+    --grupo-fondo: var(--report-travel-bg);
+    --grupo-borde: var(--report-travel-border);
+}
+.resumen-consolidado [data-tono="proveedores"] {
+    --grupo-fondo: var(--report-document-bg);
+    --grupo-borde: var(--report-document-border);
+}
+
+.resumen-tabla-tono[data-tono="rosa"] {
+    --grupo-fondo: light-dark(#fff1f3, #37262c);
+    --grupo-borde: light-dark(#e9a2b2, #794052);
+}
+
+.resumen-tabla-tono[data-tono="lavanda"] {
+    --grupo-fondo: light-dark(#f5effc, #30273c);
+    --grupo-borde: light-dark(#c6ade8, #685085);
+}
+
+.resumen-tabla-tono[data-tono="turquesa"] {
+    --grupo-fondo: light-dark(#e9f8f8, #213639);
+    --grupo-borde: light-dark(#8fcbd0, #3b7076);
+}
+
+:is(.resumen-consolidado, .resumen-facturacion) .informe-tabla colgroup,
+.resumen-tabla-tono .informe-tabla {
+    background: var(--grupo-fondo);
+}
+
+:is(.resumen-consolidado, .resumen-facturacion) .informe-grupos th,
+.resumen-tabla-tono .informe-tabla thead th {
+    background: color-mix(in srgb, var(--grupo-fondo) 70%, var(--grupo-borde));
+}
+
+:is(.resumen-consolidado, .resumen-facturacion) .informe-grupos th {
     text-align: center;
-    background: var(--accent-light);
     border-inline-end: 1px solid var(--report-border);
 }
 
+:is(.resumen-consolidado, .resumen-facturacion) .informe-tabla thead tr:last-child th {
+    background: transparent;
+    white-space: normal;
+}
+
+.resumen-facturacion .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(3), :nth-child(7)),
+:is(.resumen-consolidado, .resumen-facturacion) .informe-grupos th + th,
+.resumen-consolidado .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(3), :nth-child(6), :nth-child(9), :nth-child(12)) {
+    border-inline-start: var(--separacion-grupos, .3rem) solid var(--bg-surface);
+}
+
 .resumen-enlace-mes {
-    padding: 0;
+    display: block;
+    width: 100%;
+    padding: .9rem 1rem;
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
-    text-decoration: underline;
-    text-underline-offset: .2em;
+    font-weight: 600;
     cursor: pointer;
     white-space: nowrap;
 }
 
-.resumen-enlace-mes:hover {
-    color: var(--accent-primary);
+.resumen-enlace-mes::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.resumen-enlace-mes span {
+    display: inline-block;
+}
+
+.resumen-enlace-mes span::first-letter {
+    text-transform: uppercase;
 }
 
 @media screen {
     .resumen-consolidado .informe-tabla :is(th, td) {
-        padding-inline: .75rem;
+        padding-inline: 1rem;
+        text-align: center;
+    }
+
+    .resumen-consolidado .informe-tabla td:has(.resumen-enlace-mes) {
+        padding: 0;
+    }
+
+    .resumen-consolidado .informe-tabla td:has(.resumen-enlace-mes:is(:hover, :focus-visible)) {
+        filter: brightness(.95);
+    }
+
+    .resumen-enlace-mes:focus-visible::after {
+        outline: 2px solid var(--accent-primary);
+        outline-offset: -2px;
     }
 
     .resumen-consolidado .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :first-child {
         position: sticky;
         inset-inline-start: 0;
-        background: var(--bg-surface);
+        background: var(--report-neutral-bg);
         border-inline-end: 1px solid var(--report-border);
+        z-index: 1;
     }
 
     .resumen-consolidado .informe-tabla thead tr:last-child > :first-child {
-        background: var(--report-table-bg);
+        background: var(--report-neutral-bg);
     }
 
     .resumen-consolidado .informe-tabla tfoot tr > :first-child {
@@ -42,6 +124,12 @@
 }
 
 @media print {
+    :is(.resumen-facturacion, .resumen-tabla-tono) .informe-tabla {
+        --separacion-grupos: .8mm;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
     .informe-impresion:has(.resumen-consolidado) .informe-membrete {
         padding-bottom: 2mm;
     }
@@ -82,16 +170,19 @@
     }
 
     .informe-impresion .resumen-consolidado .informe-tabla {
+        --separacion-grupos: .8mm;
         table-layout: auto;
         font-size: 8pt;
         line-height: 1.25;
     }
 
     .informe-impresion .resumen-consolidado .informe-tabla :is(th, td) {
-        padding: 1.2mm;
+        padding: 1.2mm .8mm;
+        text-align: center;
     }
 
     .informe-impresion .resumen-consolidado .informe-tabla .importe {
+        text-align: center;
         white-space: nowrap;
     }
 }

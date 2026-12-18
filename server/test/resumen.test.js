@@ -23,7 +23,8 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         // Tablas temporales en una transacción: jamás se modifican datos del usuario.
         await client.query('BEGIN');
         await client.query(`
-            CREATE TEMP TABLE costo_resolucion(id_gasto int);
+            CREATE TEMP TABLE costo_resolucion(id_gasto int,id_resolucion int,estado text,id_factura_proveedor int);
+            CREATE TEMP TABLE costo_resolucion_legado(id_resolucion int,monto numeric,estado text,origen text,fecha date);
             CREATE TEMP TABLE abastecimiento_factura(id_abastecimiento_combustible int);
             CREATE TEMP TABLE abastecimiento_combustible(id_abastecimiento_combustible int,id_gasto int);
             CREATE TEMP TABLE viaje(id_viaje int,fecha_inicio timestamp,estado text);
@@ -36,10 +37,11 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             CREATE TEMP TABLE gasolinera(id_gasolinera int,nombre text);
             CREATE TEMP TABLE gasto_clasificado(fecha date,estado text,origen text,tipo_gasto text,monto numeric(14,2),id_pago_proveedor int);
             CREATE TEMP TABLE mantenimiento(fecha_inicio timestamp,estado text,monto numeric(14,2));
-            CREATE TEMP TABLE remuneracion_chofer(id_chofer int,fecha date,total numeric(14,2));
+            CREATE TEMP TABLE remuneracion_chofer(id_chofer int,fecha date,total numeric(14,2),importe_adicional numeric(14,2) DEFAULT 0);
             CREATE TEMP TABLE chofer(id_chofer int,fecha_inicio_trabajo date,fecha_fin_trabajo date);
             CREATE TEMP TABLE factura_proveedor(id_factura_proveedor int,estado text);
             CREATE TEMP TABLE pago_proveedor(id_factura_proveedor int,fecha_pago date,monto numeric(14,2),estado text);
+            CREATE TEMP TABLE movimiento_financiero_historico(fecha date,concepto text,monto numeric(14,2),numero_cheque text);
             INSERT INTO viaje VALUES(1,'2026-10-01','REGISTRADO'),(2,'2026-10-31 23:59:59','REGISTRADO'),(3,'2026-10-15','ANULADO'),(4,'2026-11-01','REGISTRADO');
             INSERT INTO detalle_viaje VALUES(1,1000),(1,500),(2,200),(3,999),(4,300);
             INSERT INTO gasolinera VALUES(1,'Gasolinera de prueba'),(2,'Sin deuda');
@@ -79,7 +81,8 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         await client.query(`
             ALTER TABLE factura ADD COLUMN historico boolean DEFAULT false, ADD COLUMN importe_pagado_previo numeric DEFAULT 0,
                 ADD COLUMN archivo_origen text, ADD COLUMN hoja_origen text, ADD COLUMN fila_origen int,
-                ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp;
+                ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp,
+                ADD COLUMN importe_ajuste_cierre numeric DEFAULT 0, ADD COLUMN fecha_ajuste_cierre timestamptz;
             UPDATE factura SET estado='REGISTRADA' WHERE estado='PENDIENTE';
             ALTER TABLE pago ADD COLUMN id_pago serial, ADD COLUMN numero_comprobante text, ADD COLUMN fecha_anulacion timestamp;
             CREATE TEMP TABLE saldo_favor_cliente_historico(id_pago int,monto numeric);

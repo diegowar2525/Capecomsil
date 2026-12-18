@@ -1,6 +1,26 @@
 import { mostrarFecha, mostrarPeriodoMensual } from '../../../domain/fechas.js';
 import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 export const fecha = value => mostrarFecha(value, 'Sin vencimiento');
+
+export function sumarImportes(rows, keys) {
+    return Object.fromEntries(keys.map(key => [key,
+        rows.reduce((suma, row) => suma + Math.round(Number(row[key] ?? 0) * 100), 0) / 100
+    ]));
+}
+
+export function totalesFacturacionMensual(data) {
+    const filas = data.facturacion ?? [];
+    return {
+        viajes: data.cantidad_viajes,
+        ...sumarImportes(filas, ['galones']),
+        ...sumarImportes(filas.filter(fila => fila.principal !== false),
+            ['subtotal_factura', 'retencion', 'total_cobrable', 'total_cobrado', 'pendiente', 'incierto'])
+    };
+}
+
+export function resultadoOperaciones(ingresos, costos) {
+    return (Math.round(Number(ingresos) * 100) - Math.round(Number(costos) * 100)) / 100;
+}
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
 export const columnasClientes = [
     { key: 'empresa', label: 'Empresa' }, { key: 'cantidad_facturas', label: 'Facturas', numeric: true },
@@ -22,6 +42,7 @@ export function filasOtrosPagos(data) {
     const pagos = (data.pagos_por_mes_anterior ?? []).map(({ mes, importe }) => ({
         concepto: mesMovimiento(mes), importe
     }));
+    if (Number(data.anticipos_sueldo) > 0) pagos.push({ concepto: 'Anticipos de sueldo', importe: data.anticipos_sueldo });
     return [...pagos, { concepto: 'Otros egresos registrados', importe: data.gastos_pagados }];
 }
 

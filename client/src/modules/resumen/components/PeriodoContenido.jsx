@@ -3,6 +3,7 @@ import { importeVisual, ingresoVisual, salidaVisual } from '../../../domain/impo
 import { nombreMes } from '../../../domain/fechas.js';
 import { MensualContenido } from './MensualContenido.jsx';
 import { usePaginacionImpresion } from '../hooks/usePaginacionImpresion.js';
+import { resultadoOperaciones, totalesFacturacionMensual } from '../domain/resumen.js';
 
 export function PeriodoContenido({ data, print = false, mesDetalle }) {
     const informe = useRef(null);
@@ -19,9 +20,9 @@ export function PeriodoContenido({ data, print = false, mesDetalle }) {
             open={mes.mes === mesDetalle || undefined}>
             <summary>
                 <strong>{nombreMes(mes.mes)}</strong>
-                <span>Ingresos <b>{ingresoVisual(mes.ingresos_viajes)}</b></span>
+                <span>Ingresos <b>{ingresoVisual(totalesFacturacionMensual(mes).total_cobrable)}</b></span>
                 <span>Costos y gastos <b>{salidaVisual(mes.total_costos)}</b></span>
-                <span>Resultado <b>{importeVisual(mes.resultado)}</b></span>
+                <span>Resultado <b>{importeVisual(resultadoOperaciones(totalesFacturacionMensual(mes).total_cobrable, mes.total_costos))}</b></span>
             </summary>
             <div className="resumen-mes-contenido"><MensualContenido data={mes} /></div>
         </details>)}

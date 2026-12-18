@@ -116,11 +116,7 @@
         padding: .75rem;
     }
 
-    .resumen-page .resumen-tabs {
-        margin-bottom: .75rem;
-    }
-
-    .resumen-page .resumen-tabs button {
+    .resumen-page .selector-pestanas button {
         padding: .6rem .9rem;
     }
 
@@ -194,6 +190,10 @@
 
 .importe-visual--rojo {
     color: var(--status-danger-text);
+}
+
+.importe-visual--morado {
+    color: light-dark(#6d28a5, #d8b4fe);
 }
 
 .importe-visual--neutro {

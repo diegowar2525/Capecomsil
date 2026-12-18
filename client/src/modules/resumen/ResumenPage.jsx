@@ -72,11 +72,11 @@ export function ResumenPage({ fixedView }) {
     const [estado, setEstado] = useState(() => Object.hasOwn(estadosCobro, query.get('estado')) ? query.get('estado') : 'todas');
     return <section className="resumen-page">
         <PageHeader title={view === 'cuentas' ? 'Cuentas por cobrar' : 'Resumen'}
-            subtitle={view === 'cuentas' ? 'Facturas, cobros y saldos de clientes' : 'Ingresos por viajes, costos y resultados del período'} />
-        {!fixedView && <div className="resumen-tabs" aria-label="Vistas del resumen">
-            {[['mensual', 'Resumen por período'], ['consolidado', 'Consolidado']].map(([id, label]) =>
-                <button type="button" key={id} aria-pressed={pestana === id} onClick={() => { setMesDetalle(undefined); setPestana(id); }}>{label}</button>)}
-        </div>}
+            subtitle={view === 'cuentas' ? 'Facturas, cobros y saldos de clientes' : 'Ingresos, costos y resultados del período'}
+            tabs={!fixedView && <div className="selector-pestanas" role="group" aria-label="Vistas del resumen">
+                {[['mensual', 'Resumen por período'], ['consolidado', 'Consolidado']].map(([id, label]) =>
+                    <button type="button" key={id} aria-pressed={pestana === id} onClick={() => { setMesDetalle(undefined); setPestana(id); }}>{label}</button>)}
+            </div>} />
         <VistaResumen key={view + desde + hasta} view={view} consolidado={pestana === 'consolidado'} mesDetalle={mesDetalle}
             onVerMes={mes => { setMesDetalle(mes); setPestana('mensual'); }}
             desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta}
