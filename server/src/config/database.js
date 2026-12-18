@@ -1,7 +1,13 @@
 const { Pool } = require("pg");
 const config = require("./env");
 
-const pool = new Pool({
+if (process.env.RENDER === "true" && !process.env.DATABASE_URL) {
+    throw new Error("Configure DATABASE_URL con la URL interna de PostgreSQL en Render");
+}
+
+const pool = new Pool(process.env.DATABASE_URL ? {
+    connectionString: process.env.DATABASE_URL
+} : {
     host: config.database.host,
     port: config.database.port,
     database: config.database.name,

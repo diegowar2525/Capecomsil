@@ -1,7 +1,10 @@
 require("dotenv").config();
 
 const production = process.env.NODE_ENV === "production";
-const origins = (process.env.AUTH_ORIGINS || (production ? "" : "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"))
+const defaultOrigins = production
+    ? process.env.RENDER_EXTERNAL_URL || ""
+    : "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000";
+const origins = (process.env.AUTH_ORIGINS || defaultOrigins)
     .split(",").map((value) => value.trim()).filter(Boolean);
 if (!origins.length || origins.some((value) => {
     try {

@@ -1,5 +1,6 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("node:path");
 const authConfig = require("./config/auth");
 
 const routes = require("./routes");
@@ -17,6 +18,17 @@ app.use(cors({
 app.use(express.json());
 
 app.use("/api", routes);
+app.use("/api", (req, res) => res.status(404).json({ message: "Ruta no encontrada" }));
+
+if (process.env.SERVIR_CLIENTE === "true") {
+    app.use(express.static(path.resolve(__dirname, "../../client/dist"), {
+        setHeaders(res, filePath) {
+            if (path.basename(filePath) === "index.html") {
+                res.setHeader("Cache-Control", "no-cache");
+            }
+        }
+    }));
+}
 
 app.use(errorHandler);
 

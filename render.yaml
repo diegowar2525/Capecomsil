@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: capecomsil
+    runtime: node
+    buildCommand: npm ci --prefix client --include=dev && npm run build --prefix client && npm ci --prefix server --omit=dev
+    startCommand: npm --prefix server start
+    healthCheckPath: /api/health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_VERSION
+        value: '24.22.1'
+      - key: NODE_ENV
+        value: production
+      - key: SKIP_INSTALL_DEPS
+        value: 'true'
+      - key: SERVIR_CLIENTE
+        value: 'true'
+      - key: DATABASE_URL
+        sync: false
+      - key: REMUNERACIONES_AUTOMATICAS
+        value: 'false'
+      - key: FOTOS_LIMPIEZA_AUTOMATICA
+        value: 'false'
