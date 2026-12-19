@@ -1,6 +1,11 @@
 import { formError } from './formError.js';
+import { fechaUnMesDespues } from './fechas.js';
 
 export const campoVisible = (field, values) => !field.when || values[field.when.field] === field.when.value;
+export const valorCampo = (field, values) => field.unMesDespuesDe && values[field.name] === undefined
+    ? fechaUnMesDespues(values[field.unMesDespuesDe])
+    : values[field.name];
+
 export function valoresIniciales(fields, registro = {}) {
     return Object.fromEntries(fields.map(field => {
         const value = registro[field.name];
@@ -8,6 +13,7 @@ export function valoresIniciales(fields, registro = {}) {
         if (field.type === 'group') return [field.name, valoresIniciales(field.fields, value ?? {})];
         if (field.multiple) return [field.name, (value ?? []).map(String)];
         if (value && field.type === 'date') return [field.name, String(value).slice(0, 10)];
+        if (field.unMesDespuesDe) return [field.name, value];
         if (value && field.type === 'datetime-local') {
             const date = new Date(value);
             const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -20,7 +26,7 @@ export function valoresIniciales(fields, registro = {}) {
 // Los campos ocultos se omiten; los decimales se conservan como texto.
 export function prepararCampos(fields, values) {
     return Object.fromEntries(fields.filter(field => campoVisible(field, values)).map(field => {
-        const raw = values[field.name];
+        const raw = valorCampo(field, values);
         const required = field.required || (field.requiredWhen && values[field.requiredWhen.field] === field.requiredWhen.value);
         if (field.type === 'checkbox') return [field.name, raw === true];
         if (field.type === 'group') return [field.name, prepararCampos(field.fields, raw ?? {})];

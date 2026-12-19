@@ -23,11 +23,11 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
     const clientes = [...opciones].sort((a, b) => a[1].localeCompare(b[1], 'es'));
     const title = monthly ? (consolidado ? 'Consolidado' : 'Resumen por período') : 'Cuentas por cobrar';
     const periodo = mostrarPeriodoMensual(desde, hasta);
-    const subtitle = monthly ? periodo : `Facturas emitidas: ${periodo} · ${cliente.nombre || 'Todos los clientes'} · ${estadosCobro[estado]}`;
+    const subtitle = monthly ? periodo : `Período del servicio: ${periodo} · ${cliente.nombre || 'Todos los clientes'} · ${estadosCobro[estado]}`;
     const contenido = print => monthly
         ? (consolidado ? <ConsolidadoContenido data={data} onVerMes={print ? undefined : onVerMes} />
             : <PeriodoContenido data={data} print={print} mesDetalle={mesDetalle} />)
-        : <CuentasContenido data={data} print={print} periodo={print ? undefined : periodo} />;
+        : <CuentasContenido data={data} periodo={print ? undefined : periodo} />;
     return <div>
         <div className="resumen-toolbar resumen-filtros">
             <FiltrosRangoMes desde={desde} hasta={hasta} onDesde={onDesde} onHasta={onHasta} />
@@ -72,7 +72,7 @@ export function ResumenPage({ fixedView }) {
     const [estado, setEstado] = useState(() => Object.hasOwn(estadosCobro, query.get('estado')) ? query.get('estado') : 'todas');
     return <section className="resumen-page">
         <PageHeader title={view === 'cuentas' ? 'Cuentas por cobrar' : 'Resumen'}
-            subtitle={view === 'cuentas' ? 'Facturas, cobros y saldos de clientes' : 'Ingresos, costos y resultados del período'}
+            subtitle={view === 'cuentas' ? 'Facturas, cobros y saldos por período del servicio' : 'Ingresos, costos y resultados del período'}
             tabs={!fixedView && <div className="selector-pestanas" role="group" aria-label="Vistas del resumen">
                 {[['mensual', 'Resumen por período'], ['consolidado', 'Consolidado']].map(([id, label]) =>
                     <button type="button" key={id} aria-pressed={pestana === id} onClick={() => { setMesDetalle(undefined); setPestana(id); }}>{label}</button>)}

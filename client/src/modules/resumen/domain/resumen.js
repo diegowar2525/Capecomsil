@@ -1,6 +1,4 @@
-import { mostrarFecha, mostrarPeriodoMensual } from '../../../domain/fechas.js';
-import { ingresoVisual, salidaVisual, pendienteVisual } from '../../../domain/importeVisual.js';
-export const fecha = value => mostrarFecha(value, 'Sin vencimiento');
+import { salidaVisual } from '../../../domain/importeVisual.js';
 
 export function sumarImportes(rows, keys) {
     return Object.fromEntries(keys.map(key => [key,
@@ -18,30 +16,27 @@ export function totalesFacturacionMensual(data) {
     };
 }
 
+export function filasFacturacionMensual(data) {
+    const serviciosDelMes = (data.facturacion ?? []).filter(fila => fila.principal && fila.mes_servicio === data.mes);
+    const idsServicios = new Set(serviciosDelMes.map(fila => fila.id_factura));
+    const seguimiento = (data.seguimiento_facturacion ?? [])
+        .filter(fila => Number(fila.cobrado_mes) > 0 || idsServicios.has(fila.id_factura));
+    const facturasIncluidas = new Set(seguimiento.map(fila => fila.id_factura));
+    const servicios = serviciosDelMes
+        .filter(fila => !facturasIncluidas.has(fila.id_factura))
+        .map(fila => ({
+            ...fila, mes_servicio_desde: fila.mes_servicio, valor_factura: fila.subtotal_factura,
+            emitida_despues_del_cierre: fila.fecha_emision?.slice(0, 7) > data.mes
+        }));
+    return [...seguimiento, ...servicios];
+}
+
 export function resultadoOperaciones(ingresos, costos) {
     return (Math.round(Number(ingresos) * 100) - Math.round(Number(costos) * 100)) / 100;
 }
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
-export const columnasClientes = [
-    { key: 'empresa', label: 'Empresa' }, { key: 'cantidad_facturas', label: 'Facturas', numeric: true },
-    { key: 'neto_facturas', label: 'Neto cobrable', numeric: true, format: ingresoVisual },
-    { key: 'cobrado', label: 'Abonado a estas facturas', numeric: true, format: ingresoVisual },
-    { key: 'saldo', label: 'Saldo pendiente', numeric: true, format: pendienteVisual },
-    { key: 'vencido', label: 'Vencido', numeric: true, format: pendienteVisual }
-];
-export const columnasFacturas = [
-    { key: 'numero_factura', label: 'Factura' }, { key: 'fecha_emision', label: 'Emisión', format: fecha },
-    { key: 'fecha_vencimiento', label: 'Vencimiento', format: fecha },
-    { key: 'valor_neto', label: 'Neto cobrable', numeric: true, format: ingresoVisual },
-    { key: 'cobrado', label: 'Abonado', numeric: true, format: ingresoVisual },
-    { key: 'saldo', label: 'Pendiente', numeric: true, format: pendienteVisual }
-];
-const mesMovimiento = (desde, hasta = desde) => mostrarPeriodoMensual(desde, hasta).toLocaleLowerCase('es-EC');
-
 export function filasOtrosPagos(data) {
-    const pagos = (data.pagos_por_mes_anterior ?? []).map(({ mes, importe }) => ({
-        concepto: mesMovimiento(mes), importe
-    }));
+    const pagos = [];
     if (Number(data.anticipos_sueldo) > 0) pagos.push({ concepto: 'Anticipos de sueldo', importe: data.anticipos_sueldo });
     return [...pagos, { concepto: 'Otros egresos registrados', importe: data.gastos_pagados }];
 }

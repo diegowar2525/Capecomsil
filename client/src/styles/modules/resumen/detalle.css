@@ -94,6 +94,26 @@
     grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
 }
 
+.resumen-tablas-facturacion > :is(.resumen-pagos-proveedores, .resumen-movimientos) {
+    grid-column: 1 / -1;
+}
+
+.resumen-tablas-seguimiento > .resumen-panel {
+    grid-column: 1 / -1;
+}
+
+.resumen-facturacion-seguimiento .informe-tabla :is(td, th) {
+    overflow-wrap: anywhere;
+}
+
+.resumen-lista-cobros > div {
+    min-height: 1lh;
+}
+
+.resumen-pagos-proveedores .informe-tabla :is(td, th) {
+    overflow-wrap: anywhere;
+}
+
 @media screen and (max-width: 1100px) {
     .resumen-tablas-mes.resumen-tablas-facturacion {
         grid-template-columns: minmax(0, 1fr);

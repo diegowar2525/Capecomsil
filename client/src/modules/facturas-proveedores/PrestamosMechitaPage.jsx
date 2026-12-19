@@ -19,7 +19,7 @@ const fields = [
         required: true, when: { field: 'tipo_prestamo_mechita', value: 'SUELDOS' } },
     { name: 'numero_factura', label: 'Número de factura o referencia', type: 'text', required: true, maxLength: 50 },
     { name: 'fecha_emision', label: 'Fecha del compromiso', type: 'date', required: true },
-    { name: 'fecha_vencimiento', label: 'Vencimiento', type: 'date' },
+    { name: 'fecha_vencimiento', label: 'Vencimiento', type: 'date', unMesDespuesDe: 'fecha_emision' },
     { name: 'importe', label: 'Importe', type: 'number', numeric: { money: true }, min: 0.01, step: 0.01, required: true },
     { name: 'motivo', label: 'Motivo y respaldo', type: 'textarea', required: true, maxLength: 200 }
 ];

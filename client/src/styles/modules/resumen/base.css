@@ -111,33 +111,8 @@
     font-size: .9rem;
 }
 
-.resumen-cliente {
-    margin-top: .7rem;
-}
-
-.resumen-cliente summary {
-    cursor: pointer;
-    padding: 1rem;
-    font-weight: 600;
-}
-
-.resumen-cliente summary span {
-    float: right;
-    font-size: .88rem;
-    color: var(--report-note);
-    margin-left: 1rem;
-}
-
 @media (max-width: 1100px) {
     .resumen-desgloses {
         grid-template-columns: 1fr;
-    }
-}
-
-@media (max-width: 540px) {
-    .resumen-cliente summary span {
-        display: block;
-        float: none;
-        margin: .4rem 0 0;
     }
 }

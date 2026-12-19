@@ -14,7 +14,7 @@ const columnasPeriodo = [
     { key: 'total_cobrable', label: 'Generado por los servicios del mes', numeric: true, format: ingresoVisual },
     { key: 'total_cobrado', label: 'Cobrado hasta el vencimiento', numeric: true, format: (value, row) => importeCierre(value, row.incierto, ingresoVisual) },
     { key: 'pendiente', label: 'Por cobrar', numeric: true, format: (value, row) => importeCierre(value, row.incierto) },
-    { key: 'proveedores_pendiente_cierre', label: 'Por pagar', numeric: true, format: (value, row) => importeCierre(value, row.proveedores_inciertos) }
+    { key: 'proveedores_pendiente_cierre', label: 'Por pagar al fin del mes siguiente', numeric: true, format: (value, row) => importeCierre(value, row.proveedores_inciertos) }
 ];
 
 const gruposConsolidado = [

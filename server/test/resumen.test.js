@@ -23,7 +23,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         // Tablas temporales en una transacción: jamás se modifican datos del usuario.
         await client.query('BEGIN');
         await client.query(`
-            CREATE TEMP TABLE costo_resolucion(id_gasto int,id_resolucion int,estado text,id_factura_proveedor int);
+            CREATE TEMP TABLE costo_resolucion(id_gasto int,id_resolucion int,estado text,id_factura_proveedor int,importe_real numeric);
             CREATE TEMP TABLE costo_resolucion_legado(id_resolucion int,monto numeric,estado text,origen text,fecha date);
             CREATE TEMP TABLE abastecimiento_factura(id_abastecimiento_combustible int);
             CREATE TEMP TABLE abastecimiento_combustible(id_abastecimiento_combustible int,id_gasto int);
@@ -39,7 +39,8 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             CREATE TEMP TABLE mantenimiento(fecha_inicio timestamp,estado text,monto numeric(14,2));
             CREATE TEMP TABLE remuneracion_chofer(id_chofer int,fecha date,total numeric(14,2),importe_adicional numeric(14,2) DEFAULT 0);
             CREATE TEMP TABLE chofer(id_chofer int,fecha_inicio_trabajo date,fecha_fin_trabajo date);
-            CREATE TEMP TABLE factura_proveedor(id_factura_proveedor int,estado text);
+            CREATE TEMP TABLE factura_proveedor(id_factura_proveedor int,estado text,numero_factura text,fecha_vencimiento date);
+            CREATE TEMP TABLE detalle_factura_proveedor(id_factura_proveedor int,descripcion text);
             CREATE TEMP TABLE pago_proveedor(id_factura_proveedor int,fecha_pago date,monto numeric(14,2),estado text);
             CREATE TEMP TABLE movimiento_financiero_historico(fecha date,concepto text,monto numeric(14,2),numero_cheque text);
             INSERT INTO viaje VALUES(1,'2026-10-01','REGISTRADO'),(2,'2026-10-31 23:59:59','REGISTRADO'),(3,'2026-10-15','ANULADO'),(4,'2026-11-01','REGISTRADO');
@@ -65,7 +66,9 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             INSERT INTO mantenimiento VALUES('2026-10-02','REGISTRADO',50),('2026-10-03','REGISTRADO',100),('2026-10-04','ANULADO',99);
             INSERT INTO remuneracion_chofer VALUES(1,'2026-10-01',30),(1,'2026-10-02',30),(1,'2026-11-01',30);
             INSERT INTO chofer VALUES(1,'2026-10-01','2026-10-03'),(2,NULL,NULL);
-            INSERT INTO factura_proveedor VALUES(1,'REGISTRADA'),(2,'REGISTRADA');
+            INSERT INTO factura_proveedor VALUES
+                (1,'REGISTRADA','F-001',NULL),(2,'REGISTRADA','F-002','2026-11-15');
+            INSERT INTO detalle_factura_proveedor VALUES (2,'Repuestos');
             INSERT INTO pago_proveedor VALUES(1,'2026-10-02',30,'REGISTRADO'),(2,'2026-10-03',20,'REGISTRADO'),(1,'2026-10-03',99,'ANULADO');
         `);
         await client.query(`
@@ -84,17 +87,23 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
                 ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp,
                 ADD COLUMN importe_ajuste_cierre numeric DEFAULT 0, ADD COLUMN fecha_ajuste_cierre timestamptz;
             UPDATE factura SET estado='REGISTRADA' WHERE estado='PENDIENTE';
-            ALTER TABLE pago ADD COLUMN id_pago serial, ADD COLUMN numero_comprobante text, ADD COLUMN fecha_anulacion timestamp;
+            ALTER TABLE pago ADD COLUMN id_pago serial, ADD COLUMN numero_comprobante text, ADD COLUMN fecha_anulacion timestamp,
+                ADD COLUMN forma_pago text;
+            UPDATE pago SET forma_pago='CHEQUE', numero_comprobante='CH-100' WHERE id_factura=1 AND monto=100;
             CREATE TEMP TABLE saldo_favor_cliente_historico(id_pago int,monto numeric);
             ALTER TABLE factura_proveedor ADD COLUMN fecha_emision date DEFAULT '2026-10-01', ADD COLUMN total numeric DEFAULT 100,
                 ADD COLUMN importe_pagado_previo numeric DEFAULT 0, ADD COLUMN fecha_corte date, ADD COLUMN fecha_anulacion timestamp,
                 ADD COLUMN importe_ajuste_cierre numeric DEFAULT 0, ADD COLUMN fecha_ajuste_cierre timestamptz;
             CREATE TEMP TABLE prestamo_mechita(id_factura_proveedor int PRIMARY KEY,tipo_prestamo_mechita text,mes_sueldos date);
             INSERT INTO prestamo_mechita VALUES (1,'SUELDOS','2026-10-01'),(2,'OTROS',NULL);
-            ALTER TABLE pago_proveedor ADD COLUMN fecha_anulacion timestamp;
+            ALTER TABLE pago_proveedor ADD COLUMN fecha_anulacion timestamp, ADD COLUMN numero_cheque text,
+                ADD COLUMN id_pago_proveedor serial;
+            UPDATE pago_proveedor SET numero_cheque='891' WHERE id_factura_proveedor=2;
             CREATE TEMP TABLE chofer_periodos_trabajo AS SELECT id_chofer,fecha_inicio_trabajo fecha_inicio,fecha_fin_trabajo fecha_fin
                 FROM chofer WHERE fecha_inicio_trabajo IS NOT NULL;
-            ALTER TABLE liquidacion ADD COLUMN periodo_inicio date, ADD COLUMN periodo_fin date, ADD COLUMN total_liquidacion numeric;
+            ALTER TABLE liquidacion ADD COLUMN periodo_inicio date, ADD COLUMN periodo_fin date,
+                ADD COLUMN total_liquidacion numeric, ADD COLUMN retencion numeric;
+            CREATE TEMP TABLE detalle_liquidacion(id_liquidacion int,id_detalle_viaje int,galones numeric);
             CREATE TEMP TABLE factura_periodo_fuente(id_factura int,mes_servicio date);
             INSERT INTO factura_periodo_fuente VALUES (1,'2026-09-01');
             CREATE TEMP TABLE factura_liquidacion(id_factura int,id_liquidacion int);
@@ -107,6 +116,21 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
          FROM gasto_clasificado WHERE estado='REGISTRADO' AND origen<>'MANTENIMIENTO';
          CREATE TEMP VIEW desembolso_directo AS SELECT fecha,monto FROM gasto_clasificado WHERE estado='REGISTRADO' AND id_pago_proveedor IS NULL;`);
         const model = require('../src/models/resumen.model');
+        const octubreSeguimiento = (await model.seguimientoFacturacion(validateMes({ mes: '2026-10' }), client))
+            .find(factura => factura.numero_factura === 'FAC-1');
+        assert.equal(octubreSeguimiento.mes_servicio_desde, '2026-09-01');
+        assert.deepEqual(octubreSeguimiento.cobros_mes, [{ fecha: '2026-10-15', cheque: 'CH-100' }]);
+        assert.deepEqual([octubreSeguimiento.saldo_inicial, octubreSeguimiento.facturado_mes, octubreSeguimiento.saldo_cierre].map(Number),
+            [0, 900, 800]);
+        const noviembreSeguimiento = (await model.seguimientoFacturacion(validateMes({ mes: '2026-11' }), client))
+            .find(factura => factura.numero_factura === 'FAC-1');
+        assert.deepEqual([noviembreSeguimiento.saldo_inicial, noviembreSeguimiento.cobrado_mes, noviembreSeguimiento.saldo_cierre].map(Number),
+            [800, 200, 600]);
+        assert.equal(noviembreSeguimiento.cuotas_cobradas.length, 2);
+        const diciembreSeguimiento = (await model.seguimientoFacturacion(validateMes({ mes: '2026-12' }), client))
+            .find(factura => factura.numero_factura === 'FAC-1');
+        assert.deepEqual([diciembreSeguimiento.saldo_inicial, diciembreSeguimiento.cobrado_mes, diciembreSeguimiento.saldo_cierre].map(Number),
+            [600, 0, 600]);
         const data = await model.mensual(validateMes({ mes: '2026-10' }), client);
         assert.equal(data.ingresos_viajes, '1700.00');
         assert.equal(data.cantidad_viajes, 2);
@@ -133,8 +157,17 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(cuentas.cantidad_facturas, 2);
         assert.equal(cuentas.clientes[0].facturas[1].vencida, false);
         const octubre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-10' }));
-        assert.equal(octubre.total_pendiente, '800.00'); // Incluye los abonos de noviembre.
-        await client.query("UPDATE factura_proveedor SET fecha_emision='2026-09-30',importe_pagado_previo=40,fecha_corte='2026-11-15' WHERE id_factura_proveedor=1");
+        assert.equal(octubre.total_pendiente, '200.00');
+        assert.equal(octubre.cantidad_facturas_periodo, 1);
+        const septiembre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-09' }));
+        assert.equal(septiembre.total_pendiente, '600.00'); // Factura emitida en octubre, con abonos hasta noviembre.
+        const facturaSeptiembre = septiembre.clientes[0].facturas[0];
+        assert.equal(facturaSeptiembre.mes_servicio_desde, '2026-09-01');
+        assert.equal(facturaSeptiembre.fecha_emision, '2026-10-01');
+        assert.equal(facturaSeptiembre.fecha_ultimo_cobro, '2026-11-01');
+        assert.deepEqual([facturaSeptiembre.valor_factura, facturaSeptiembre.retencion].map(Number), [1000, 100]);
+        await client.query(`UPDATE factura_proveedor SET fecha_emision='2026-09-30',
+            importe_pagado_previo=40,fecha_corte='2026-12-15' WHERE id_factura_proveedor=1`);
         const cierre = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
         assert.equal(Number(cierre.vencido_al_corte), 800);
         assert.equal(Number(cierre.vencido_incierto), 0);
@@ -150,17 +183,73 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             ['Mechita · Otros préstamos', 100, 20, 80, 0],
             ['Mechita · Sueldos', 100, 30, 30, 40]
         ]);
+        const facturaProveedor = cierre.proveedores_al_cierre.find(row => row.numero_factura === 'F-002');
+        assert.deepEqual([facturaProveedor.fecha_emision, facturaProveedor.fecha_vencimiento, facturaProveedor.concepto,
+            facturaProveedor.ultimo_pago], ['2026-10-01', '2026-11-15', 'Repuestos', '2026-10-03']);
+        const pagosOctubre = await model.pagosProveedoresDelMes(validateMes({ mes: '2026-10' }), client);
+        assert.deepEqual(pagosOctubre.map(pago => [pago.numero_factura, pago.fecha_emision, pago.fecha_pago, pago.numero_cheque]), [
+            ['F-001','2026-09-30','2026-10-02',null],
+            ['F-002','2026-10-01','2026-10-03','891']
+        ]);
+        await client.query(`INSERT INTO pago_proveedor (id_factura_proveedor, fecha_pago, monto, estado) VALUES
+            (1,'2026-11-30',30,'REGISTRADO'), (2,'2026-12-01',20,'REGISTRADO')`);
+        const cierreConAbono = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
+        assert.deepEqual(cierreConAbono.proveedores_al_cierre.map(({ proveedor, pagado, pendiente }) =>
+            [proveedor, pagado, pendiente]), [
+            ['Mechita · Otros préstamos', 20, 80],
+            ['Mechita · Sueldos', 60, 0]
+        ]);
+        assert.equal(cierreConAbono.proveedores_al_cierre.find(row => row.numero_factura === 'F-001').ultimo_pago, '2026-11-30');
         const rango = await model.cuentasPorCobrar(client, validateCuentas({ desde: '2026-10', hasta: '2026-11' }));
-        assert.equal(rango.total_pendiente, '800.00');
+        assert.equal(rango.total_pendiente, '200.00');
         await client.query("UPDATE factura_proveedor SET fecha_emision='2026-09-30' WHERE id_factura_proveedor=2");
         const pagosPorPeriodo = await model.mensual(validateMes({ mes: '2026-10' }), client);
         assert.deepEqual(pagosPorPeriodo.pagos_por_mes_anterior, [{ mes: '2026-09', importe: 20 }]);
         assert.equal(Number(pagosPorPeriodo.pagos_proveedores), 50);
         const noviembre = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-11' }));
         assert.equal(Number(noviembre.total_pendiente), 0); // Factura ya pagada.
+        await client.query(`ALTER TABLE factura ADD COLUMN renglones jsonb;
+            UPDATE liquidacion SET retencion=3.60 WHERE id_liquidacion=4;
+            UPDATE factura SET subtotal=303.60, retencion=3.60, renglones='[
+                {"mes_desde":"2026-08-01","mes_hasta":"2026-08-01","importe":72,"id_liquidacion":4},
+                {"mes_desde":"2026-11-01","mes_hasta":"2026-11-01","importe":228}
+            ]' WHERE id_factura=4;
+            UPDATE pago SET monto=100 WHERE id_factura=4;
+            INSERT INTO pago (id_factura,fecha_pago,monto,estado) VALUES (4,'2026-12-01',50,'ANULADO');`);
+        for (const [periodo, neto, abonado, pendiente] of [
+            [{ mes: '2026-08' }, 72, 24, 48],
+            [{ mes: '2026-11' }, 228, 76, 152],
+            [{ desde: '2026-08', hasta: '2026-11' }, 1400, 400, 1000]
+        ]) {
+            const resultado = await model.cuentasPorCobrar(client, validateCuentas(periodo));
+            assert.deepEqual([resultado.total_neto, resultado.total_abonado, resultado.total_pendiente].map(Number),
+                [neto, abonado, pendiente]);
+            assert.equal(resultado.cantidad_facturas_periodo, periodo.mes ? 1 : 3);
+        }
+        const agosto = await model.cuentasPorCobrar(client, validateCuentas({ mes: '2026-08' }));
+        const facturaAgosto = agosto.clientes[0].facturas[0];
+        assert.deepEqual([facturaAgosto.valor_factura, facturaAgosto.retencion].map(Number), [75.60, 3.60]);
+        assert.equal(facturaAgosto.fecha_ultimo_cobro, '2026-11-01');
         const vacio = await model.mensual(validateMes({ mes: '2025-01' }), client);
         assert.equal(Number(vacio.ingresos_viajes), 0);
         assert.equal(Number(vacio.total_costos), 0);
         assert.equal(Number(vacio.conceptos[0].importe), 0);
+        const cierreAntesDeMechita = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
+        await client.query(`
+            INSERT INTO proveedor VALUES (2,'Mechita');
+            INSERT INTO factura_proveedor (id_factura_proveedor,estado,numero_factura,id_proveedor,total) VALUES
+                (3,'REGISTRADA','183032',2,75), (4,'REGISTRADA','MIXTA',2,100), (5,'REGISTRADA','OPERATIVA',2,40);
+            INSERT INTO costo_resolucion (id_resolucion,estado,id_factura_proveedor,importe_real) VALUES
+                (3,'VIGENTE',4,40), (4,'VIGENTE',5,40);
+            INSERT INTO pago_proveedor (id_factura_proveedor,fecha_pago,monto,estado) VALUES
+                (3,'2026-10-02',75,'REGISTRADO'), (4,'2026-10-02',50,'REGISTRADO'), (5,'2026-10-02',40,'REGISTRADO');
+        `);
+        const cierreMechita = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
+        assert.deepEqual(cierreMechita.proveedores_al_cierre.filter(row => row.proveedor === 'Mechita · Varios')
+            .map(({ numero_factura, total, pagado, pendiente }) => [numero_factura, total, pagado, pendiente]),
+        [['183032', 75, 75, 0], ['MIXTA', 60, 30, 30]]);
+        assert.equal(Number(cierreMechita.proveedores_total_cierre), 135 + Number(cierreAntesDeMechita.proveedores_total_cierre));
+        assert.equal(Number(cierreMechita.proveedores_pagado_cierre), 105 + Number(cierreAntesDeMechita.proveedores_pagado_cierre));
+        assert.equal(Number(cierreMechita.proveedores_pendiente_cierre), 30 + Number(cierreAntesDeMechita.proveedores_pendiente_cierre));
     } finally { await client.query('ROLLBACK'); client.release(); await pool.end(); }
 });

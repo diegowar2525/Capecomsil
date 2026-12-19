@@ -1,4 +1,4 @@
-const { validateId, validateDate, validateOptionalText, validateDecimal } = require("./common.validators");
+const { validateId, validateDate, validateOptionalText, validateDecimal, vencimientoFactura } = require("./common.validators");
 const { createHttpError } = require("../errors/http.error");
 
 const validateCampos = (data, campos) => {
@@ -13,7 +13,7 @@ const validateData = (data) => {
         throw createHttpError("El número de factura es obligatorio", 400);
     }
     const fecha_emision = validateDate(data.fecha_emision);
-    const fecha_vencimiento = data.fecha_vencimiento == null || data.fecha_vencimiento === "" ? null : validateDate(data.fecha_vencimiento);
+    const fecha_vencimiento = vencimientoFactura(fecha_emision, data.fecha_vencimiento);
     if (fecha_vencimiento && fecha_vencimiento < fecha_emision) {
         throw createHttpError("El vencimiento no puede preceder a la emisión", 400);
     }

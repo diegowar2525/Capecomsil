@@ -29,6 +29,20 @@ const validateDate = (value) => {
     return value;
 };
 
+const vencimientoFactura = (emision, vencimiento) => {
+    if (vencimiento !== undefined) {
+        return vencimiento === null || vencimiento === "" ? null : validateDate(vencimiento);
+    }
+    const fecha = new Date(`${emision}T00:00:00Z`);
+    const dia = fecha.getUTCDate();
+    fecha.setUTCDate(1);
+    fecha.setUTCMonth(fecha.getUTCMonth() + 1);
+    const finDeMes = new Date(fecha);
+    finDeMes.setUTCMonth(finDeMes.getUTCMonth() + 1, 0);
+    fecha.setUTCDate(Math.min(dia, finDeMes.getUTCDate()));
+    return fecha.toISOString().split("T")[0];
+};
+
 // Hora local del negocio, sin conversión implícita por zona horaria.
 const validateDateTime = (value) => {
     if (
@@ -93,6 +107,7 @@ const validateImagenUrl = (value) => {
 };
 
 module.exports = {
+    vencimientoFactura,
     validateDateTime,
     validateImagenUrl,
     validateId,

@@ -1,5 +1,5 @@
 const { createHttpError } = require("../errors/http.error");
-const { validateId, validateDecimal, validateDate } = require("./common.validators");
+const { validateId, validateDecimal, validateDate, vencimientoFactura } = require("./common.validators");
 
 const validateData = (data) => {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -17,8 +17,7 @@ const validateData = (data) => {
         );
     }
     const fecha_emision = validateDate(data.fecha_emision);
-    const fecha_vencimiento =
-        data.fecha_vencimiento == null ? null : validateDate(data.fecha_vencimiento);
+    const fecha_vencimiento = vencimientoFactura(fecha_emision, data.fecha_vencimiento);
     if (fecha_vencimiento && fecha_vencimiento < fecha_emision) {
         throw createHttpError("El vencimiento no puede ser anterior a la emisión", 400);
     }

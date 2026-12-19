@@ -407,16 +407,35 @@
 .informe-impresion:has(.resumen-mes-impreso) .informe-pie { display: none; }
 
 @media print {
-    .informe-impresion .resumen-movimientos-paginados { break-inside: auto; }
-    .informe-impresion .resumen-movimientos-paginados .resumen-tablas-facturacion {
-        align-items: start;
+    .informe-impresion .resumen-parte-impresa:has(.resumen-tablas-seguimiento) {
+        break-inside: auto;
     }
-    .informe-impresion .resumen-movimientos-paginados .resumen-movimientos {
+    .informe-impresion .resumen-tablas-seguimiento {
+        display: block;
+    }
+    .informe-impresion .resumen-tablas-seguimiento > .resumen-panel {
         display: block;
         overflow: visible;
     }
-    .informe-impresion .resumen-movimientos-paginados .resumen-movimientos .informe-tabla {
+    .informe-impresion .resumen-tablas-seguimiento .informe-tabla-espacio {
+        display: none;
+    }
+    .informe-impresion .resumen-tablas-seguimiento > .resumen-panel + .resumen-panel {
+        margin-top: 3mm;
+    }
+    .informe-impresion .resumen-movimientos-paginados { break-inside: auto; }
+    .informe-impresion .resumen-movimientos-paginados .resumen-tablas-facturacion {
+        display: block;
+    }
+    .informe-impresion .resumen-movimientos-paginados :is(.resumen-movimientos, .resumen-pagos-proveedores) {
+        display: block;
+        overflow: visible;
+    }
+    .informe-impresion .resumen-movimientos-paginados :is(.resumen-movimientos, .resumen-pagos-proveedores) .informe-tabla {
         height: auto;
+    }
+    .informe-impresion .resumen-movimientos-paginados .resumen-movimientos {
+        margin-top: 3mm;
     }
     .informe-impresion .resumen-movimientos-paginados .informe-tabla-espacio {
         display: none;

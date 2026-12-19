@@ -5,6 +5,8 @@ const cobro = require("../src/utils/validators/cobro_cliente.validators");
 test("Facturación externa: fechas, importes inmutables y filtros estrictos", () => {
     const data = { id_empresa: 1, id_liquidaciones: [1], numero_factura: " 001-001-00001 ", fecha_emision: "2026-10-01" };
     assert.equal(factura.validateData(data).numero_factura, "001-001-00001");
+    assert.equal(factura.validateData({ ...data, fecha_emision: "2028-01-31" }).fecha_vencimiento, "2028-02-29");
+    assert.equal(factura.validateData({ ...data, fecha_vencimiento: null }).fecha_vencimiento, null);
     for (const changes of [{ numero_factura: " " }, { fecha_vencimiento: false }, { fecha_vencimiento: "2026-09-30" }, { fecha_emision: "2026-02-30" }, { subtotal: "1" }, { estado: "ANULADA" }, { id_usuario_creacion: 1 }]) {
         assert.throws(() => factura.validateData({ ...data, ...changes }), { status: 400 });
     }

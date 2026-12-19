@@ -1,4 +1,4 @@
-:is(.resumen-consolidado, .resumen-facturacion) [data-tono="actividad"] {
+:is(.resumen-consolidado, .resumen-facturacion, .resumen-pagos-proveedores) [data-tono="actividad"] {
     --grupo-fondo: var(--report-neutral-bg);
     --grupo-borde: var(--report-neutral-border);
 }
@@ -6,7 +6,7 @@
     --grupo-fondo: var(--report-cost-bg);
     --grupo-borde: var(--report-cost-border);
 }
-.resumen-consolidado [data-tono="movimientos"] {
+:is(.resumen-consolidado, .resumen-pagos-proveedores) [data-tono="movimientos"] {
     --grupo-fondo: var(--report-money-bg);
     --grupo-borde: var(--report-money-border);
 }
@@ -24,7 +24,7 @@
     --grupo-borde: light-dark(#e9a2b2, #794052);
 }
 
-.resumen-tabla-tono[data-tono="lavanda"] {
+.resumen-pagos-proveedores [data-tono="lavanda"] {
     --grupo-fondo: light-dark(#f5effc, #30273c);
     --grupo-borde: light-dark(#c6ade8, #685085);
 }
@@ -34,28 +34,30 @@
     --grupo-borde: light-dark(#8fcbd0, #3b7076);
 }
 
-:is(.resumen-consolidado, .resumen-facturacion) .informe-tabla colgroup,
+:is(.resumen-consolidado, .resumen-facturacion, .resumen-pagos-proveedores) .informe-tabla colgroup,
 .resumen-tabla-tono .informe-tabla {
     background: var(--grupo-fondo);
 }
 
-:is(.resumen-consolidado, .resumen-facturacion) .informe-grupos th,
+:is(.resumen-consolidado, .resumen-facturacion, .resumen-pagos-proveedores) .informe-grupos th,
 .resumen-tabla-tono .informe-tabla thead th {
     background: color-mix(in srgb, var(--grupo-fondo) 70%, var(--grupo-borde));
 }
 
-:is(.resumen-consolidado, .resumen-facturacion) .informe-grupos th {
+:is(.resumen-consolidado, .resumen-facturacion, .resumen-pagos-proveedores) .informe-grupos th {
     text-align: center;
     border-inline-end: 1px solid var(--report-border);
 }
 
-:is(.resumen-consolidado, .resumen-facturacion) .informe-tabla thead tr:last-child th {
+:is(.resumen-consolidado, .resumen-facturacion, .resumen-pagos-proveedores) .informe-tabla thead tr:last-child th {
     background: transparent;
     white-space: normal;
 }
 
-.resumen-facturacion .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(3), :nth-child(7)),
-:is(.resumen-consolidado, .resumen-facturacion) .informe-grupos th + th,
+.resumen-facturacion-seguimiento .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(4), :nth-child(8)),
+.resumen-cuentas .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(3), :nth-child(8)),
+.resumen-pagos-proveedores .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(3), :nth-child(6)),
+:is(.resumen-consolidado, .resumen-facturacion, .resumen-pagos-proveedores) .informe-grupos th + th,
 .resumen-consolidado .informe-tabla :is(thead tr:last-child, tbody tr, tfoot tr) > :is(:nth-child(3), :nth-child(6), :nth-child(9), :nth-child(12)) {
     border-inline-start: var(--separacion-grupos, .3rem) solid var(--bg-surface);
 }
@@ -124,10 +126,23 @@
 }
 
 @media print {
-    :is(.resumen-facturacion, .resumen-tabla-tono) .informe-tabla {
+    :is(.resumen-facturacion, .resumen-tabla-tono, .resumen-pagos-proveedores) .informe-tabla {
         --separacion-grupos: .8mm;
         print-color-adjust: exact;
         -webkit-print-color-adjust: exact;
+    }
+
+    .informe-impresion .resumen-cuentas .informe-tabla {
+        table-layout: auto;
+        font-size: 8pt;
+    }
+
+    .informe-impresion .resumen-cuentas .informe-tabla :is(th, td) {
+        padding: 1.2mm .8mm;
+    }
+
+    .informe-impresion .resumen-facturacion-seguimiento .informe-tabla {
+        font-size: 7.5pt;
     }
 
     .informe-impresion:has(.resumen-consolidado) .informe-membrete {

@@ -6,7 +6,7 @@ const facturaYPago = async (client, data, lineas) => {
   if (typeof data.pagado !== 'boolean') throw createHttpError('Indique si la factura está pagada', 400);
   const factura = await createFacturaEnTransaccion(client, {
     id_proveedor: data.id_proveedor, numero_factura: data.numero_factura, fecha_emision: data.fecha,
-    fecha_vencimiento: data.fecha_vencimiento || null,
+    fecha_vencimiento: data.fecha_vencimiento,
     detalles: lineas.map(l => ({
       tipo_concepto: 'SERVICIO', descripcion: l.descripcion, cantidad: 1,
       precio_unitario: l.importe, descuento: 0, porcentaje_impuesto: 0

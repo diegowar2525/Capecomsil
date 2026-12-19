@@ -17,6 +17,9 @@ const data = {
 
 test("Factura: validación de conceptos, decimales y recepción", () => {
     assert.equal(validateData(data).detalles[1].id_producto, null);
+    assert.equal(validateData({ ...data, fecha_emision: "2026-01-31" }).fecha_vencimiento, "2026-02-28");
+    assert.equal(validateData({ ...data, fecha_vencimiento: null }).fecha_vencimiento, null);
+    assert.equal(validateData({ ...data, fecha_vencimiento: "2026-10-05" }).fecha_vencimiento, "2026-10-05");
     for (const patch of [{ cantidad: 0 }, { precio_unitario: -1 }, { porcentaje_impuesto: undefined }, { porcentaje_impuesto: 101 }, { tipo_concepto: "SERVICIO", id_producto: 1 }]) {
         assert.throws(() => validateData({ ...data, detalles: [{ ...data.detalles[0], ...patch }] }), { status: 400 });
     }

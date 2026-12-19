@@ -3825,7 +3825,9 @@ CREATE TRIGGER factura_cliente_guard BEFORE INSERT OR DELETE OR UPDATE ON factur
 CREATE FUNCTION asignar_vencimiento_factura() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
-    NEW.fecha_vencimiento := COALESCE(NEW.fecha_vencimiento, (NEW.fecha_emision + INTERVAL '1 month')::date);
+    IF NEW.historico THEN
+        NEW.fecha_vencimiento := COALESCE(NEW.fecha_vencimiento, (NEW.fecha_emision + INTERVAL '1 month')::date);
+    END IF;
     RETURN NEW;
 END;
 $$;

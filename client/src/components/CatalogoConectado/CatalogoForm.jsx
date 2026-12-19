@@ -1,6 +1,5 @@
 import { FormField } from '../FormField/FormField.jsx';
-import { campoVisible, valoresIniciales } from '../../domain/catalogo.js';
-import { fechaUnMesDespues } from '../../domain/fechas.js';
+import { campoVisible, valorCampo, valoresIniciales } from '../../domain/catalogo.js';
 
 export function CatalogoForm({ fields, values, change, saving, catalogos = {}, renderField }) {
     const set = (name, value) => change({ target: { name, value } });
@@ -101,7 +100,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                         source,
                         defaultChecked,
                         defaultValue,
-                        unMesDespuesDe,
+                        unMesDespuesDe: _unMesDespuesDe,
                         requiredWhen,
                         labelKey: _labelKey,
                         field: _field,
@@ -140,10 +139,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                                 {...(field.type === 'checkbox'
                                     ? { checked: values[field.name] ?? defaultChecked ?? false }
                                     : {
-                                        value:
-                                            unMesDespuesDe
-                                                ? values[field.name] || fechaUnMesDespues(values[unMesDespuesDe])
-                                                : values[field.name] ?? defaultValue ?? (field.multiple ? [] : '')
+                                        value: valorCampo(field, values) ?? defaultValue ?? (field.multiple ? [] : '')
                                     })}
                             />
                         </div>
