@@ -1,6 +1,7 @@
 .lock-screen {
     --lock-text-muted: #dedcde;
     --lock-error: #ffaaa9;
+    --lock-success: #9be2b7;
     --lock-highlight: var(--sidebar-category-color);
     min-height: 100dvh;
     width: 100%;
@@ -70,6 +71,9 @@
 
 .lock-brand h1 { color: #ff777b; }
 
+.lock-brand-success h1,
+.lock-brand-success .lock-symbol { color: var(--lock-success); }
+
 .lock-form,
 .lock-field,
 .lock-password-intro,
@@ -111,29 +115,56 @@
 .lock-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgb(255 170 169 / 25%); }
 .lock-input:disabled { opacity: .65; cursor: not-allowed; }
 
-.lock-submit-btn {
+.lock-submit-btn,
+.lock-secondary-btn {
     width: 100%;
     min-height: 46px;
-    margin-top: 6px;
     padding: 12px 16px;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
-    background: var(--lock-highlight);
-    color: var(--bg-sidebar);
     font-size: .925rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color .15s ease, transform .1s ease;
+    transition: background-color .15s ease, border-color .15s ease, transform .1s ease;
+}
+
+.lock-submit-btn {
+    margin-top: 6px;
+    background: var(--lock-highlight);
+    color: var(--bg-sidebar);
+}
+
+.lock-secondary-btn {
+    border-color: #77767a;
+    background: transparent;
+    color: var(--text-inverse);
+}
+
+.lock-secondary-btn:hover:not(:disabled) {
+    border-color: var(--lock-highlight);
+    background: rgb(255 255 255 / 7%);
 }
 
 .lock-submit-btn:hover:not(:disabled) { background: #ffd0a5; }
 .lock-submit-btn:active:not(:disabled) { transform: translateY(1px); }
-.lock-submit-btn:disabled { opacity: .65; cursor: not-allowed; }
+.lock-submit-btn:disabled,
+.lock-secondary-btn:disabled { opacity: .65; cursor: not-allowed; }
 .lock-form[aria-busy="true"] .lock-submit-btn:disabled { cursor: wait; }
 
-.lock-submit-btn:focus-visible {
+.lock-submit-btn:focus-visible,
+.lock-secondary-btn:focus-visible {
     outline: 2px solid var(--lock-highlight);
     outline-offset: 3px;
+}
+
+.lock-access-card > .lock-secondary-btn { margin-top: 14px; }
+.lock-access-card .lock-form > .lock-message { margin: 0; }
+
+.lock-success-message {
+    margin: 0 0 16px;
+    color: var(--lock-text-muted);
+    text-align: center;
+    line-height: 1.5;
 }
 
 .lock-message {
@@ -221,6 +252,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .lock-input,
+    .lock-secondary-btn,
     .lock-submit-btn { transition: none; }
 
     .lock-spinner,

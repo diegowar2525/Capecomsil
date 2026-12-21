@@ -88,7 +88,7 @@ export function LoginPage({ onLoginSuccess, message = '', onRecovery }) {
                     <button type="submit" className="lock-submit-btn" disabled={isLoading}>
                         {isLoading ? 'Verificando acceso...' : 'Desbloquear'}
                     </button>
-                    {onRecovery && <button type="button" className="btn btn-outline" onClick={onRecovery} disabled={isLoading}>¿Olvidaste tu contraseña?</button>}
+                    {onRecovery && <button type="button" className="lock-secondary-btn" onClick={onRecovery} disabled={isLoading}>¿Olvidaste tu contraseña?</button>}
                 </form>
 
                 {/* Visualizador de Carga Sencillo */}

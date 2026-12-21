@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LockKeyhole } from 'lucide-react';
+import { CircleCheck, LockKeyhole } from 'lucide-react';
 import { MarcaCapecomsil } from '../../../components/MarcaCapecomsil/MarcaCapecomsil.jsx';
 import { useForm } from '../../../hooks/useForm.js';
 import { solicitarRecuperacion, confirmarRecuperacion, registrarInvitacion } from '../services/login.api.js';
@@ -16,13 +16,23 @@ const comprobarPassword = data => {
     return data.password;
 };
 
-function Tarjeta({ title, children, onBack }) {
-    return <main className="lock-screen"><section className="lock-card">
-        <header className="lock-brand"><MarcaCapecomsil compacta /><p className="lock-brand-name">Capecomsil S.A.</p>
-            <h1>{title}</h1><LockKeyhole className="lock-symbol" size={45} aria-hidden="true" /></header>
+function Tarjeta({ title, children, onBack, completada = false }) {
+    return <main className="lock-screen"><section className="lock-card lock-access-card" aria-labelledby="lock-access-title">
+        <header className={completada ? 'lock-brand lock-brand-success' : 'lock-brand'}>
+            <MarcaCapecomsil compacta />
+            <p className="lock-brand-name">Capecomsil S.A.</p>
+            <h1 id="lock-access-title" tabIndex={completada ? -1 : undefined} ref={completada ? enfocarTitulo : undefined}>{title}</h1>
+            {completada
+                ? <CircleCheck className="lock-symbol" size={45} aria-hidden="true" />
+                : <LockKeyhole className="lock-symbol" size={45} aria-hidden="true" />}
+        </header>
         {children}
-        {onBack && <button className="btn btn-outline" type="button" onClick={onBack}>Volver al inicio de sesión</button>}
+        {onBack && <button className="lock-secondary-btn" type="button" onClick={onBack}>Volver al inicio de sesión</button>}
     </section></main>;
+}
+
+function enfocarTitulo(titulo) {
+    titulo?.focus();
 }
 
 function Formulario({ fields, initialValues, onSubmit, onSuccess, label, mensaje, extra }) {
@@ -49,16 +59,22 @@ export function RecuperacionCorreo({ onBack, onSuccess }) {
             : <Formulario key="confirmar" fields={[{ name: 'codigo', label: 'Código de seis dígitos', inputMode: 'numeric', autoComplete: 'one-time-code', pattern: '[0-9]{6}', maxLength: 6 }, ...camposPassword]}
                 initialValues={{ codigo: '', password: '', confirmacion: '' }} label="Cambiar contraseña" mensaje={solicitud.message}
                 onSubmit={data => confirmarRecuperacion({ nombre_usuario: solicitud.nombre_usuario, codigo: data.codigo, password_nueva: comprobarPassword(data) })}
-                onSuccess={onSuccess} extra={saving => <button type="button" className="btn btn-outline" disabled={saving} onClick={() => setSolicitud(null)}>Solicitar otro código</button>} />}
+                onSuccess={onSuccess} extra={saving => <button type="button" className="lock-secondary-btn" disabled={saving} onClick={() => setSolicitud(null)}>Solicitar otro código</button>} />}
     </Tarjeta>;
 }
-export function RegistroInvitacion({ token, onBack, onSuccess, usuario }) {
+export function RegistroInvitacion({ token, onBack, usuario }) {
+    const [registrado, setRegistrado] = useState(false);
+    if (registrado) return <Tarjeta title="Registro exitoso" completada>
+        <p className="lock-success-message">Tu cuenta está lista. Inicia sesión con tu usuario y contraseña.</p>
+        <button className="lock-submit-btn" type="button" onClick={onBack}>Iniciar sesión</button>
+    </Tarjeta>;
+
     return <Tarjeta title="Crear cuenta" onBack={onBack}>
-        {usuario ? <><p className="lock-message">Cierra tu sesión actual para completar el registro.</p><CerrarSesion /></>
-            : !/^[a-f0-9]{64}$/.test(token ?? '') ? <p className="lock-field-error" role="alert">El enlace de invitación no es válido.</p>
+        {usuario ? <><p className="lock-message">Cierra tu sesión actual para completar el registro.</p><CerrarSesion buttonClassName="lock-submit-btn" /></>
+            : !/^[a-f0-9]{64}$/.test(token ?? '') ? <p className="lock-message lock-field-error" role="alert">El enlace de invitación no es válido.</p>
                 : <Formulario fields={[{ name: 'nombre', label: 'Nombre completo', autoComplete: 'name', maxLength: 150 }, campoUsuario, ...camposPassword]}
                     initialValues={{ nombre: '', nombre_usuario: '', password: '', confirmacion: '' }} label="Crear cuenta"
                     onSubmit={data => registrarInvitacion({ token, nombre: data.nombre, nombre_usuario: data.nombre_usuario, password: comprobarPassword(data) })}
-                    onSuccess={onSuccess} mensaje="Tu cuenta se vinculará al correo y rol asignados en la invitación." />}
+                    onSuccess={() => setRegistrado(true)} mensaje="Tu cuenta se vinculará al correo y rol asignados en la invitación." />}
     </Tarjeta>;
 }

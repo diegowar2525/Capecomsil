@@ -21,7 +21,7 @@ export function SesionGate({ children }) {
             <button className="lock-submit-btn" onClick={recargar}>Reintentar</button>
         </>}
     </div></div>;
-    if (esRegistro) return <RegistroInvitacion token={token} usuario={usuario} onBack={volver} onSuccess={exito} />;
+    if (esRegistro) return <RegistroInvitacion key={token} token={token} usuario={usuario} onBack={volver} />;
     if (!usuario && recuperando) return <RecuperacionCorreo onBack={volver} onSuccess={exito} />;
     if (!usuario) return <LoginPage onRecovery={() => setRecuperando(true)} message={message} onLoginSuccess={() => { setMessage(''); recargar(); }} />;
     if (usuario.requiere_cambio_password) return <CambioPassword onSuccess={() => {
