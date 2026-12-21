@@ -21,3 +21,13 @@ services:
         value: 'false'
       - key: FOTOS_LIMPIEZA_AUTOMATICA
         value: 'false'
+      - key: GMAIL_FROM
+        sync: false
+      - key: GMAIL_CLIENT_ID
+        sync: false
+      - key: GMAIL_CLIENT_SECRET
+        sync: false
+      - key: GMAIL_REFRESH_TOKEN
+        sync: false
+      - key: AUTH_RECOVERY_SECRET
+        generateValue: true
