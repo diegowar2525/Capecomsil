@@ -42,6 +42,16 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
                 flujo_registrado: url.searchParams.get('mes') === '2026-11' ? 3000 : 2700,
                 vencido_al_corte: url.searchParams.get('mes') === '2026-11' ? 600 : 800,
                 cobros: 4500,
+                facturas_cobros_mes: [
+                    { id_factura: 107, numero_factura: '107', empresa: 'CADME CORP.', mes_servicio_desde: '2025-12-01',
+                        mes_servicio_hasta: '2025-12-01', fecha_emision: '2025-12-28', emitida_en_mes: false,
+                        valor_factura: 700, retencion: 7, valor_neto: 693, cobrado_mes: 693, pendiente: 0,
+                        fecha_ultimo_cobro: '2026-01-16', cobros: [{ id_pago: 1, fecha: '2026-01-16', comprobante: '#107', importe: 693 }] },
+                    { id_factura: 135, numero_factura: '135', empresa: 'Otra empresa', mes_servicio_desde: '2026-01-01',
+                        mes_servicio_hasta: '2026-01-01', fecha_emision: '2026-01-27', emitida_en_mes: true,
+                        valor_factura: 4000, retencion: 0, valor_neto: 4000, cobrado_mes: 3807, pendiente: 193,
+                        fecha_ultimo_cobro: '2026-01-30', cobros: [{ id_pago: 2, fecha: '2026-01-30', importe: 3807 }] }
+                ],
                 pagos_proveedores: 1700,
                 pagos_por_mes_anterior: [{ mes: '2025-11', importe: 1000 }],
                 gastos_pagados: 100,
@@ -56,7 +66,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
                 proveedores_pendiente_cierre: url.searchParams.get('mes') === '2026-11' ? 950 : 900,
                 facturacion: Array.from({ length: url.searchParams.get('mes') === '2026-02' ? 45 : 11 }, (_, index) => ({
                     gasolinera: index === 5 ? '1PETRILLO, 2JIPIJAPA, 2PETRILLO, 3JIPIJAPA' : `Gasolinera ${index + 1}`,
-                    numero_factura: 123 + index, viajes: 4, total_cobrable: 5500, total_cobrado: 4200, pendiente: 1300
+                    numero_factura: 123 + index, viajes: 4, ids_viajes: [index, index + 1, index + 2, index + 3],
+                    total_cobrable: 5500, total_cobrado: 4200, pendiente: 1300
                 })),
                 conceptos: ['Viáticos resueltos', 'Combustible adquirido', 'Peajes registrados', 'Gastos adicionales', 'Mantenimientos y reparaciones']
                     .map(concepto => ({ concepto, importe: 600 })),
@@ -191,55 +202,53 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.goto(`${base}/#/resumen-periodo?mes=2026-01`);
         await print.locator('.resumen-mes-impreso').waitFor({ state: 'attached' });
         const detalleResumen = page.locator('.resumen-mes-detalle').first();
-        await detalleResumen.locator('summary').click();
-        const filaCostos = detalleResumen.locator('.resumen-minitabla tr').filter({ hasText: 'Costos y gastos' });
-        await filaCostos.locator('td').last().click({ force: true });
-        assert.equal(await page.locator(':focus h2').textContent(), 'Costos y gastos del mes');
-        const fondosMiniTablas = listas => listas.evaluateAll(tablas =>
-            tablas.map(tabla => getComputedStyle(tabla).backgroundColor));
-        const fondosPantalla = await fondosMiniTablas(detalleResumen.locator('.resumen-minitabla'));
-        assert.equal(new Set(fondosPantalla).size, 3);
-        const cabeceras = tablas => tablas.evaluateAll(elements => elements.map(tabla => {
-            const estilo = getComputedStyle(tabla.querySelector('caption'));
-            return { alineacion: estilo.textAlign, fondo: estilo.backgroundColor };
-        }));
-        const cabecerasPantalla = await cabeceras(detalleResumen.locator('.resumen-minitabla'));
-        assert.ok(cabecerasPantalla.every(({ alineacion, fondo }, i) => alineacion === 'center' && fondo !== fondosPantalla[i]));
+        await detalleResumen.locator(':scope > summary').click();
+        const titulosDetalle = [
+            'Ingresos de servicios de enero de 2026',
+            'Costos y gastos del mes',
+            'Facturas emitidas y cobros del mes',
+            'Pagos a proveedores'
+        ];
+        assert.deepEqual(await detalleResumen.getByRole('heading').allTextContents(), titulosDetalle);
+        assert.equal(await detalleResumen.getByRole('table').count(), titulosDetalle.length);
         await page.emulateMedia({ media: 'print' });
         const mesImpreso = print.locator('.resumen-mes-impreso');
-        assert.deepEqual(await fondosMiniTablas(mesImpreso.locator('.resumen-minitabla:visible')), fondosPantalla);
-        assert.deepEqual(await cabeceras(mesImpreso.locator('.resumen-minitabla:visible')), cabecerasPantalla);
-        const cobrosResumen = mesImpreso.locator('.resumen-minitabla:visible').nth(1);
-        const facturacionImpresa = mesImpreso.locator('.resumen-tablas-facturacion > section').first();
-        for (const [fila, columna] of [[1, 6], [2, 7]]) {
-            assert.equal(await cobrosResumen.locator('.resumen-minitabla-importe').nth(fila).textContent(),
-                (await facturacionImpresa.locator('tfoot td').nth(columna).textContent()).replace(/^\+/, ''));
+        assert.deepEqual(await mesImpreso.locator('.resumen-panel h2').allTextContents(), titulosDetalle);
+        assert.equal(await mesImpreso.locator('table').count(), titulosDetalle.length);
+        for (const mes of [detalleResumen, mesImpreso]) {
+            const ingresos = mes.locator('table').first();
+            assert.deepEqual((await ingresos.locator('th').allTextContents()).slice(0, 3), ['Empresa', 'N.º factura', 'Viajes']);
+            assert.equal(await ingresos.locator('tbody tr').filter({ hasText: /^Gasolinera 1/ }).first().locator('td').nth(1).textContent(), '123');
+            const cobros = mes.locator('.resumen-cobros-clientes');
+            assert.equal(await cobros.locator('thead tr').first().locator('th').first().getAttribute('colspan'), '2');
+            assert.equal(await cobros.locator('thead tr').first().locator('th').last().getAttribute('colspan'), '4');
+            assert.deepEqual((await cobros.locator('thead tr').last().locator('th').allTextContents()).slice(0, 3),
+                ['Empresa', 'Mes del servicio', 'N.º factura']);
+            assert.equal(await cobros.locator('thead tr').last().locator('th').nth(7).textContent(), 'Comprobante');
+            assert.match(await cobros.locator('tbody tr').first().textContent(), /Diciembre 2025.*7,00.*693,00/i);
+            const celdas = cobros.locator('tbody tr').first().locator('td');
+            assert.equal(await celdas.nth(7).textContent(), '#107');
+            assert.equal(await celdas.last().textContent(), '16/01/2026');
+            const totales = await cobros.locator('tfoot').textContent();
+            assert.match(totales, /4\.000,00.*4\.500,00/);
+            assert.doesNotMatch(totales, /4\.700,00|Emitido en el mes/);
+            assert.equal(await cobros.locator('tfoot td').nth(9).textContent(), '+$193,00');
+            assert.match(await mes.locator('.resumen-encabezado-mes').textContent(), /enero de 2026.*Ingresos.*Costos y gastos.*Resultado/i);
         }
         assert.equal(await mesImpreso.locator('tr').filter({ hasText: 'Mechita · Sueldos' }).count(), 0);
-        assert.equal(await mesImpreso.locator('.resumen-movimientos thead th').count(), 1);
-        assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos').textContent(), /Total de cobros|4\.000,00/);
-        assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos tbody').textContent(), /enero 2026/);
-        const pagos = mesImpreso.locator('.resumen-movimientos table').last();
-        assert.doesNotMatch(await pagos.locator('tbody').textContent(), /Pagos a proveedores|1\.700,00/);
-        assert.match(await pagos.locator('tbody').textContent(), /noviembre 2025[\s\S]*1\.000,00/);
-        assert.match(await pagos.locator('tfoot').textContent(), /Total de salidas[\s\S]*1\.100,00/);
-        assert.doesNotMatch(await mesImpreso.locator('.resumen-movimientos').textContent(), /combustible histórico|Diferencia entre cobros y pagos/);
         const columnasImpresas = await mesImpreso.evaluate(mes => {
-            const [facturacion, costos, proveedores, dinero] = Array.from(mes.querySelectorAll('.resumen-tablas-facturacion > section'), element => element.getBoundingClientRect());
+            const [facturacion, costos, cobros, proveedores] = Array.from(
+                mes.querySelectorAll('.resumen-tablas-facturacion > section'), element => element.getBoundingClientRect());
             return {
                 proporcion: facturacion.width / (facturacion.width + costos.width),
                 juntos: facturacion.top === costos.top,
-                proveedoresDebajo: proveedores.left === facturacion.left && proveedores.top >= facturacion.bottom && dinero.left === costos.left && dinero.top === proveedores.top
+                proveedoresDebajo: proveedores.left === facturacion.left
+                    && cobros.top >= facturacion.bottom && proveedores.top >= cobros.bottom,
+                proveedoresAnchoCompleto: proveedores.right === costos.right
             };
         });
-        assert.ok(Math.abs(columnasImpresas.proporcion - 0.7) < 0.02, JSON.stringify(columnasImpresas));
-        assert.ok(columnasImpresas.juntos && columnasImpresas.proveedoresDebajo);
-        const grupos = mesImpreso.locator('.resumen-minitablas:visible');
-        assert.doesNotMatch(await grupos.textContent(), /Total cobrado a clientes/);
-        assert.deepEqual(await grupos.locator('caption').allTextContents(), ['Operaciones', 'Cobros a clientes', 'Proveedores']);
-        assert.equal(await grupos.evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length), 3);
-        assert.deepEqual(await grupos.locator('.resumen-signo').allTextContents(), ['+', '−', '=', '+', '−', '=', '+', '−', '=']);
-        assert.match(await mesImpreso.locator('.resumen-movimientos tbody').first().textContent(), /diciembre 2025/);
+        assert.ok(Math.abs(columnasImpresas.proporcion - 0.65) < 0.02, JSON.stringify(columnasImpresas));
+        assert.ok(columnasImpresas.juntos && columnasImpresas.proveedoresDebajo && columnasImpresas.proveedoresAnchoCompleto);
         const paginas = bytes => (bytes.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
         const pdfMes = await page.pdf({ preferCSSPageSize: true, printBackground: true, path: process.env.RESUMEN_PDF_PATH });
         assert.equal(paginas(pdfMes), 1 + await print.locator('.resumen-mes-dividido').count());
@@ -266,6 +275,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         assert.equal(await print.locator('.informe-titulo h1').textContent(), 'Consolidado');
         assert.match(await print.locator('.informe-titulo p').textContent(), /Enero 2026 — Diciembre 2026/);
         assert.equal(await print.locator('.resumen-consolidado tbody tr').count(), 12);
+        for (const vista of [resumenScreen, print]) {
+            const tabla = vista.locator('.resumen-consolidado .informe-tabla');
+            assert.equal(await tabla.locator('thead tr').last().locator('th').nth(11).textContent(), 'Pendiente al cierre');
+            assert.equal(await tabla.locator('tbody tr').first().locator('td').nth(11).textContent(), '+$193,00');
+            assert.equal(await tabla.locator('tfoot td').nth(11).textContent(), '—');
+        }
         await page.emulateMedia({ media: null });
         const pdfConsolidado = await page.pdf({ preferCSSPageSize: true, printBackground: true });
         const papel = pdfConsolidado.toString('latin1').match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);

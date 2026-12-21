@@ -2,34 +2,37 @@
     margin-bottom: .75rem;
 }
 
-.resumen-mes-detalle summary {
+.resumen-encabezado-mes {
     display: grid;
     grid-template-columns: 1.2fr repeat(3, 1fr);
     gap: 1rem;
     padding: 1.2rem;
-    cursor: pointer;
     color: var(--report-text-secondary);
 }
 
-.resumen-mes-detalle summary strong {
+.resumen-mes-detalle > summary {
+    cursor: pointer;
+}
+
+.resumen-mes-detalle > summary strong {
     color: var(--report-value);
 }
 
-.resumen-mes-detalle summary strong::before {
+.resumen-mes-detalle > summary strong::before {
     content: '▸ ';
     color: var(--accent-primary);
 }
 
-.resumen-mes-detalle[open] summary strong::before {
+.resumen-mes-detalle[open] > summary strong::before {
     content: '▾ ';
 }
 
-.resumen-mes-detalle[open] summary {
+.resumen-mes-detalle[open] > summary {
     background: var(--report-month-bg);
     border-bottom: 1px solid var(--report-border);
 }
 
-.resumen-mes-detalle summary b {
+.resumen-encabezado-mes b {
     display: block;
     color: var(--report-value);
     font-variant-numeric: tabular-nums;
@@ -40,24 +43,12 @@
 }
 
 
-@media (max-width: 650px) {
-    .resumen-mes-detalle summary {
+@media screen and (max-width: 650px) {
+    .resumen-mes-detalle > summary {
         grid-template-columns: 1fr 1fr;
         gap: .75rem;
     }
 }
-
-.resumen-desglose-destino:focus-visible {
-    outline: 3px solid var(--accent-primary);
-    outline-offset: 3px;
-}
-
-.resumen-desglose-destino {
-    scroll-margin-top: 1.5rem;
-}
-
-
-
 
 .resumen-tablas-mes {
     display: grid;
@@ -79,6 +70,19 @@
     white-space: normal;
 }
 
+.resumen-cobros-clientes .informe-tabla thead tr:last-child > :first-child {
+    width: 18%;
+}
+
+.resumen-cobros-clientes .informe-tabla thead tr:last-child > :nth-child(3) {
+    width: 4.5em;
+    white-space: nowrap;
+}
+
+.resumen-cobros-clientes .informe-tabla tbody td:is(:nth-child(3), :nth-child(8)) {
+    overflow-wrap: anywhere;
+}
+
 .resumen-factura-emision {
     white-space: nowrap;
 }
@@ -91,27 +95,45 @@
 }
 
 .resumen-tablas-mes.resumen-tablas-facturacion {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
 }
 
-.resumen-tablas-facturacion > :is(.resumen-pagos-proveedores, .resumen-movimientos) {
+.resumen-tablas-facturacion > :is(.resumen-pagos-proveedores, .resumen-cobros-clientes) {
     grid-column: 1 / -1;
 }
 
-.resumen-tablas-seguimiento > .resumen-panel {
-    grid-column: 1 / -1;
+.resumen-comprobantes {
+    display: grid;
+    gap: .15em;
+    list-style: none;
+    margin: .25em 0 0;
+    padding: 0;
 }
 
-.resumen-facturacion-seguimiento .informe-tabla :is(td, th) {
-    overflow-wrap: anywhere;
-}
-
-.resumen-lista-cobros > div {
-    min-height: 1lh;
+.resumen-cobros-detalle summary {
+    cursor: pointer;
 }
 
 .resumen-pagos-proveedores .informe-tabla :is(td, th) {
     overflow-wrap: anywhere;
+}
+
+.resumen-tablas-facturacion > .resumen-panel .informe-tabla :is(td, th) {
+    text-align: center;
+}
+
+.resumen-tablas-facturacion > :is(.resumen-facturacion, .resumen-pagos-proveedores) .informe-tabla
+    :is(thead tr:last-child, tbody tr, tfoot tr) > :first-child:not([colspan]) {
+    text-align: left;
+}
+
+.resumen-tablas-facturacion > .resumen-panel .informe-tabla thead th {
+    font-weight: 650;
+    color: var(--report-text);
+}
+
+.resumen-tablas-facturacion > .resumen-panel .informe-tabla time {
+    font-variant-numeric: tabular-nums;
 }
 
 @media screen and (max-width: 1100px) {
@@ -119,7 +141,6 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
-
 
 @media screen {
     .resumen-page .resumen-aviso {
@@ -132,7 +153,7 @@
         padding: .65rem;
     }
 
-    .resumen-page .resumen-mes-detalle summary {
+    .resumen-page .resumen-mes-detalle > summary {
         padding: .75rem;
     }
 
@@ -214,6 +235,10 @@
 
 .importe-visual--morado {
     color: light-dark(#6d28a5, #d8b4fe);
+}
+
+.importe-visual--azul {
+    color: light-dark(var(--report-travel-text), #93c5fd);
 }
 
 .importe-visual--neutro {

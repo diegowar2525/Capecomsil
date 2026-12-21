@@ -312,26 +312,6 @@
 .informe-impresion .informe-titulo.informe-titulo-linea p { font-size: 9pt; margin: 0; }
 .informe-impresion .informe-titulo.informe-titulo-linea small { font-size: 7pt; }
 
-.informe-impresion .resumen-minitablas {
-    gap: 2mm;
-    margin-bottom: 2mm;
-    break-inside: avoid;
-}
-.informe-impresion .resumen-minitabla {
-    border: 1px solid var(--resumen-minitabla-borde);
-    border-radius: 2mm;
-    overflow: hidden;
-}
-.informe-impresion .resumen-minitabla table {
-    font-size: 9pt;
-    line-height: 1.25;
-}
-.informe-impresion .resumen-minitabla :is(caption, td, th) {
-    padding: .8mm 1mm;
-}
-.informe-impresion .resumen-minitabla .resumen-signo {
-    width: 5mm;
-}
 .informe-impresion:has(.resumen-mes-impreso) .informe-membrete > img { width: 48mm; }
 .informe-impresion .resumen-mes-impreso {
     margin-bottom: 0;
@@ -351,27 +331,28 @@
     margin-top: 0;
 }
 .informe-impresion .resumen-mes-dividido .resumen-continuacion-impresa > .resumen-mes-titulo { display: block; }
-.informe-impresion .resumen-minitablas-continuacion,
-.informe-impresion .resumen-minitablas-en-continuacion .resumen-parte-impresa:first-child > .resumen-minitablas {
-    display: none;
-}
-.informe-impresion .resumen-minitablas-en-continuacion .resumen-minitablas-continuacion {
-    display: block;
-}
 .informe-impresion .resumen-mes-contenido-impreso {
     display: flow-root;
     width: 273mm;
 }
 .informe-impresion .resumen-tablas-mes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; align-items: stretch; }
 .informe-impresion .resumen-tablas-mes.resumen-tablas-facturacion {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
 }
-.informe-impresion .resumen-mes-impreso .resumen-mes-titulo {
+.informe-impresion .resumen-mes-impreso :is(.resumen-mes-titulo, .resumen-encabezado-mes) {
     background: var(--accent-light);
     border-bottom: 1px solid var(--accent-primary);
     padding: 2mm;
     margin: 4mm 0 2mm;
     break-after: avoid;
+}
+.informe-impresion .resumen-encabezado-mes {
+    align-items: start;
+    break-inside: avoid;
+}
+.informe-impresion .resumen-encabezado-mes h2 {
+    margin: 0;
+    color: var(--report-value);
 }
 .informe-impresion .resumen-tablas-facturacion > .resumen-panel {
     display: flex;
@@ -407,38 +388,19 @@
 .informe-impresion:has(.resumen-mes-impreso) .informe-pie { display: none; }
 
 @media print {
-    .informe-impresion .resumen-parte-impresa:has(.resumen-tablas-seguimiento) {
-        break-inside: auto;
-    }
-    .informe-impresion .resumen-tablas-seguimiento {
-        display: block;
-    }
-    .informe-impresion .resumen-tablas-seguimiento > .resumen-panel {
-        display: block;
-        overflow: visible;
-    }
-    .informe-impresion .resumen-tablas-seguimiento .informe-tabla-espacio {
-        display: none;
-    }
-    .informe-impresion .resumen-tablas-seguimiento > .resumen-panel + .resumen-panel {
-        margin-top: 3mm;
-    }
     .informe-impresion .resumen-movimientos-paginados { break-inside: auto; }
     .informe-impresion .resumen-movimientos-paginados .resumen-tablas-facturacion {
         display: block;
     }
-    .informe-impresion .resumen-movimientos-paginados :is(.resumen-movimientos, .resumen-pagos-proveedores) {
+    .informe-impresion .resumen-movimientos-paginados :is(.resumen-cobros-clientes, .resumen-pagos-proveedores) {
         display: block;
         overflow: visible;
     }
-    .informe-impresion .resumen-movimientos-paginados :is(.resumen-movimientos, .resumen-pagos-proveedores) .informe-tabla {
+    .informe-impresion .resumen-movimientos-paginados :is(.resumen-cobros-clientes, .resumen-pagos-proveedores) .informe-tabla {
         height: auto;
     }
-    .informe-impresion .resumen-movimientos-paginados .resumen-movimientos {
+    .informe-impresion .resumen-movimientos-paginados .resumen-pagos-proveedores {
         margin-top: 3mm;
-    }
-    .informe-impresion .resumen-movimientos-paginados .informe-tabla-espacio {
-        display: none;
     }
     .informe-impresion .informe-tabla:has(tfoot) tbody tr:last-child {
         break-after: avoid;

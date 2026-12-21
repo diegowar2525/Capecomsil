@@ -65,39 +65,64 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             ) d ON true
             WHERE v.estado='REGISTRADO' AND v.fecha_inicio >= $1::date AND v.fecha_inicio < $2::date+1
         ), cobros_factura AS (
-            SELECT f.id_factura, f.fecha_emision, to_jsonb(f)->'renglones' renglones, SUM(p.monto) importe
+            SELECT f.id_factura, SUM(p.monto) importe, MAX(p.fecha_pago) ultimo_cobro,
+                json_agg(json_build_object('id_pago',p.id_pago,'fecha',p.fecha_pago::text,
+                    'comprobante',p.numero_comprobante,'importe',p.monto::text)
+                    ORDER BY p.fecha_pago,p.id_pago) movimientos
             FROM pago p JOIN factura f USING(id_factura)
             WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date
-            GROUP BY f.id_factura, f.fecha_emision, to_jsonb(f)->'renglones'
-        ), cobros_periodo AS (
-            SELECT COALESCE(r.desde, l.desde, (to_jsonb(fuente)->>'ajuste_transporte_desde')::date, fuente.mes_servicio, date_trunc('month', c.fecha_emision)::date) desde,
-                COALESCE(r.hasta, l.hasta, fuente.mes_servicio, date_trunc('month', c.fecha_emision)::date) hasta,
-                c.importe
-            FROM cobros_factura c
+            GROUP BY f.id_factura
+        ), facturas_cobros_mes AS (
+            SELECT f.id_factura,e.nombre empresa,f.numero_factura,f.fecha_emision::text,
+                f.fecha_emision BETWEEN $1::date AND $2::date emitida_en_mes,
+                COALESCE(r.desde,l.desde,(to_jsonb(fuente)->>'ajuste_transporte_desde')::date,fuente.mes_servicio,
+                    date_trunc('month',f.fecha_emision)::date) mes_servicio_desde,
+                COALESCE(r.hasta,l.hasta,fuente.mes_servicio,date_trunc('month',f.fecha_emision)::date) mes_servicio_hasta,
+                f.subtotal valor_factura,f.retencion,f.valor_neto,COALESCE(c.importe,0) cobrado_mes,
+                c.ultimo_cobro::text fecha_ultimo_cobro,COALESCE(c.movimientos,'[]') cobros,
+                GREATEST(0,saldo.antes_de_previo-CASE WHEN f.fecha_corte <= $2::date+1 THEN f.importe_pagado_previo ELSE 0 END) pendiente,
+                CASE WHEN f.fecha_corte > $2::date+1 THEN
+                    LEAST(f.importe_pagado_previo,GREATEST(0,saldo.antes_de_previo)) ELSE 0 END saldo_incierto
+            FROM factura f JOIN empresa e USING(id_empresa)
+            LEFT JOIN cobros_factura c USING(id_factura)
             LEFT JOIN factura_periodo_fuente fuente USING(id_factura)
             LEFT JOIN LATERAL (
                 SELECT MIN((x->>'mes_desde')::date) desde, MAX((x->>'mes_hasta')::date) hasta
-                FROM jsonb_array_elements(NULLIF(c.renglones,'null'::jsonb)) x
+                FROM jsonb_array_elements(NULLIF(to_jsonb(f)->'renglones','null'::jsonb)) x
             ) r ON true
             LEFT JOIN LATERAL (
                 SELECT MIN(date_trunc('month', li.periodo_inicio)::date) desde,
                     MAX(date_trunc('month', li.periodo_fin)::date) hasta
                 FROM factura_liquidacion_consulta fl JOIN liquidacion li USING(id_liquidacion)
-                WHERE fl.id_factura=c.id_factura AND fl.vigente
+                WHERE fl.id_factura=f.id_factura AND fl.vigente
             ) l ON true
+            CROSS JOIN LATERAL (
+                SELECT f.valor_neto-COALESCE(SUM(p.monto),0)
+                    -CASE WHEN (f.fecha_ajuste_cierre AT TIME ZONE 'America/Guayaquil')::date <= $2::date
+                        THEN f.importe_ajuste_cierre ELSE 0 END antes_de_previo
+                FROM pago p WHERE p.id_factura=f.id_factura AND p.fecha_pago <= $2::date
+                    AND (p.estado='REGISTRADO' OR p.fecha_anulacion >= $2::date+1)
+            ) saldo
+            WHERE f.estado<>'ANULADA' AND (c.id_factura IS NOT NULL OR f.fecha_emision BETWEEN $1::date AND $2::date)
         ), cobros_por_mes_servicio AS (
-            SELECT to_char(desde,'YYYY-MM') desde, to_char(hasta,'YYYY-MM') hasta, SUM(importe) importe
-            FROM cobros_periodo GROUP BY cobros_periodo.desde, cobros_periodo.hasta
+            SELECT to_char(mes_servicio_desde,'YYYY-MM') desde,to_char(mes_servicio_hasta,'YYYY-MM') hasta,SUM(cobrado_mes) importe
+            FROM facturas_cobros_mes WHERE fecha_ultimo_cobro IS NOT NULL GROUP BY mes_servicio_desde,mes_servicio_hasta
         ), pagos_por_mes_anterior AS (
             SELECT to_char(fecha_obligacion, 'YYYY-MM') mes, SUM(monto) importe
             FROM pagos_mes WHERE fecha_obligacion < $1::date
             GROUP BY to_char(fecha_obligacion, 'YYYY-MM')
+        ), gastos_de_caja AS (
+            SELECT concepto, monto FROM desembolso_directo WHERE fecha BETWEEN $1::date AND $2::date
+            UNION ALL
+            SELECT CASE WHEN l.origen LIKE 'CIERRE:PEAJE:%' THEN 'PEAJE' ELSE 'VIATICO' END, l.monto
+            FROM costo_resolucion_legado l JOIN costo_resolucion r USING(id_resolucion)
+            WHERE l.estado='REGISTRADO' AND r.estado='VIGENTE' AND r.id_factura_proveedor IS NOT NULL
+                AND l.origen ~ '^CIERRE:(PEAJE|VIATICO|VIATICO-GASTO):' AND l.fecha BETWEEN $1::date AND $2::date
+        ), otros_pagos AS (
+            SELECT concepto, COUNT(*)::int registros, SUM(monto) importe FROM gastos_de_caja GROUP BY concepto
         ), caja AS (
             SELECT (SELECT COALESCE(SUM(importe),0) FROM cobros_factura) cobros,
-                (SELECT COALESCE(SUM(monto),0) FROM desembolso_directo WHERE fecha BETWEEN $1::date AND $2::date)
-                + (SELECT COALESCE(SUM(l.monto),0) FROM costo_resolucion_legado l JOIN costo_resolucion r USING(id_resolucion)
-                    WHERE l.estado='REGISTRADO' AND r.estado='VIGENTE' AND r.id_factura_proveedor IS NOT NULL
-                      AND l.origen ~ '^CIERRE:(PEAJE|VIATICO|VIATICO-GASTO):' AND l.fecha BETWEEN $1::date AND $2::date) gastos_pagados,
+                (SELECT COALESCE(SUM(importe),0) FROM otros_pagos) gastos_pagados,
                 (SELECT importe FROM anticipos) anticipos_sueldo,
                 (SELECT COALESCE(SUM(monto),0) FROM pagos_mes) pagos_proveedores
         ), cobertura AS (
@@ -117,8 +142,12 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             i.ingresos_viajes-(SELECT SUM(importe) FROM conceptos) resultado,
             COALESCE((SELECT json_agg(cobros_por_mes_servicio ORDER BY desde, hasta)
                 FROM cobros_por_mes_servicio),'[]') cobros_por_mes_servicio,
+            COALESCE((SELECT json_agg(facturas_cobros_mes ORDER BY fecha_emision,id_factura)
+                FROM facturas_cobros_mes),'[]') facturas_cobros_mes,
             COALESCE((SELECT json_agg(pagos_por_mes_anterior ORDER BY mes)
                 FROM pagos_por_mes_anterior),'[]') pagos_por_mes_anterior,
+            COALESCE((SELECT json_agg(otros_pagos ORDER BY importe DESC,concepto)
+                FROM otros_pagos WHERE concepto NOT IN ('VIATICO','PEAJE')),'[]') otros_pagos,
             c.gastos_pagados+c.anticipos_sueldo+c.pagos_proveedores desembolsos,
             c.cobros-c.gastos_pagados-c.anticipos_sueldo-c.pagos_proveedores flujo_registrado,
             (SELECT json_agg(json_build_object('concepto',concepto,'importe',importe::text) ORDER BY orden) FROM conceptos) conceptos,
@@ -130,74 +159,6 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
 };
 
 const mesServicioFactura = "COALESCE(p.mes_servicio,fuente.mes_servicio,date_trunc('month',f.fecha_emision)::date)";
-
-async function seguimientoFacturacion({ fecha_desde, fecha_hasta }, client = pool) {
-    const { rows } = await client.query(`
-        WITH facturas AS (
-            SELECT f.id_factura, f.numero_factura, e.nombre empresa, f.fecha_emision::text,
-                COALESCE(r.desde,(to_jsonb(fuente)->>'ajuste_transporte_desde')::date,${mesServicioFactura})::text mes_servicio_desde,
-                COALESCE(r.hasta,p.ultimo_mes,${mesServicioFactura})::text mes_servicio_hasta,
-                p.galones, f.subtotal valor_factura, f.retencion, f.valor_neto,
-                CASE WHEN f.fecha_emision >= $1::date THEN f.valor_neto ELSE 0 END facturado_mes,
-                CASE WHEN f.fecha_corte <= $2::date+1 THEN f.importe_pagado_previo ELSE 0 END pagado_previo,
-                pagos.cobrado_mes, pagos.cobros_mes, pagos.cuotas_cobradas,
-                CASE WHEN f.fecha_emision < $1::date AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= $1::date)
-                    THEN GREATEST(f.valor_neto-pagos.antes
-                        -CASE WHEN f.fecha_corte <= $1::date THEN f.importe_pagado_previo ELSE 0 END
-                        -CASE WHEN ajuste.fecha < $1::date THEN f.importe_ajuste_cierre ELSE 0 END,0)
-                    ELSE 0 END saldo_inicial,
-                CASE WHEN f.estado='REGISTRADA' OR f.fecha_anulacion >= $2::date+1
-                    THEN GREATEST(f.valor_neto-pagos.hasta
-                        -CASE WHEN f.fecha_corte <= $2::date+1 THEN f.importe_pagado_previo ELSE 0 END
-                        -CASE WHEN ajuste.fecha <= $2::date THEN f.importe_ajuste_cierre ELSE 0 END,0)
-                    ELSE 0 END saldo_cierre
-            FROM factura f JOIN empresa e USING(id_empresa)
-            LEFT JOIN factura_periodo_fuente fuente USING(id_factura)
-            CROSS JOIN LATERAL (SELECT (f.fecha_ajuste_cierre AT TIME ZONE 'America/Guayaquil')::date fecha) ajuste
-            LEFT JOIN LATERAL (
-                SELECT MIN(date_trunc('month',l.periodo_inicio)::date) mes_servicio,
-                    MAX(date_trunc('month',l.periodo_fin)::date) ultimo_mes,
-                    (SELECT SUM(v.galones) FROM (
-                        SELECT DISTINCT dl.id_detalle_viaje, dl.galones
-                        FROM factura_liquidacion_consulta fl2 JOIN detalle_liquidacion dl USING(id_liquidacion)
-                        WHERE fl2.id_factura=f.id_factura AND (fl2.vigente OR f.fecha_anulacion >= $1::date)
-                    ) v) galones
-                FROM factura_liquidacion_consulta fl JOIN liquidacion l USING(id_liquidacion)
-                WHERE fl.id_factura=f.id_factura AND (fl.vigente OR f.fecha_anulacion >= $1::date)
-            ) p ON true
-            LEFT JOIN LATERAL (
-                SELECT MIN((x->>'mes_desde')::date) desde, MAX((x->>'mes_hasta')::date) hasta
-                FROM jsonb_array_elements(NULLIF(to_jsonb(f)->'renglones','null'::jsonb)) x
-            ) r ON true
-            LEFT JOIN LATERAL (
-                SELECT COALESCE(SUM(monto) FILTER (WHERE fecha_pago<$1::date AND vigente_inicio),0) antes,
-                    COALESCE(SUM(monto) FILTER (WHERE vigente_cierre),0) hasta,
-                    COALESCE(SUM(monto) FILTER (WHERE fecha_pago >= $1::date AND vigente_cierre),0) cobrado_mes,
-                    COALESCE(json_agg(json_build_object('fecha',fecha_pago::text,'cheque',cheque)
-                        ORDER BY fecha_pago,id_pago) FILTER (WHERE fecha_pago >= $1::date AND vigente_cierre),'[]') cobros_mes,
-                    COALESCE(json_agg(json_build_object('importe',monto::text)
-                        ORDER BY fecha_pago,id_pago) FILTER (WHERE vigente_cierre),'[]') cuotas_cobradas
-                FROM (
-                    SELECT id_pago, fecha_pago, monto,
-                        CASE WHEN upper(btrim(forma_pago))='CHEQUE' THEN NULLIF(btrim(numero_comprobante),'') END cheque,
-                        estado='REGISTRADO' OR fecha_anulacion >= $1::date vigente_inicio,
-                        estado='REGISTRADO' OR fecha_anulacion >= $2::date+1 vigente_cierre
-                    FROM pago WHERE id_factura=f.id_factura AND fecha_pago <= $2::date
-                ) abonos
-            ) pagos ON true
-            WHERE f.fecha_emision <= $2::date
-                AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= $1::date)
-        ), movimientos AS (
-            SELECT *, saldo_cierre-saldo_inicial-facturado_mes+cobrado_mes variacion_no_cobrada
-            FROM facturas
-        )
-        SELECT * FROM movimientos
-        WHERE saldo_inicial>0 OR saldo_cierre>0 OR facturado_mes>0 OR cobrado_mes>0 OR variacion_no_cobrada<>0
-        ORDER BY (cobros_mes->0->>'fecha') NULLS LAST, fecha_emision, id_factura
-    `, [fecha_desde, fecha_hasta]);
-    return rows;
-}
-
 const distribuirImporte = importe => `
     SUM(round(${importe}*acumulado/NULLIF(f.valor_neto,0),2)
         - round(${importe}*(acumulado-importe_renglon)/NULLIF(f.valor_neto,0),2))`;
@@ -397,35 +358,37 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
 async function pagosProveedoresDelMes({ fecha_desde, fecha_hasta }, client = pool) {
     const { rows } = await client.query(`
         WITH abonos AS (
-            SELECT p.*, SUM(p.monto) OVER (
-                PARTITION BY p.id_factura_proveedor ORDER BY p.fecha_pago,p.id_pago_proveedor
-            ) acumulado
+            SELECT p.*, SUM(p.monto) OVER orden_pago acumulado, array_agg(p.monto) OVER orden_pago historial_importes,
+                COALESCE(SUM(p.monto) FILTER (WHERE p.fecha_pago < $1::date) OVER orden_pago,0) abonos_antes_mes
             FROM pago_proveedor p
             WHERE p.estado='REGISTRADO' AND p.fecha_pago <= $2::date
+            WINDOW orden_pago AS (
+                PARTITION BY p.id_factura_proveedor ORDER BY p.fecha_pago,p.id_pago_proveedor
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+            )
         ), documentos AS (
-            SELECT p.id_pago_proveedor, p.fecha_pago::text, NULLIF(btrim(p.numero_cheque),'') numero_cheque,
-                f.numero_factura, f.fecha_emision::text, f.fecha_vencimiento::text, p.monto, p.acumulado,
+            SELECT p.id_pago_proveedor, f.id_factura_proveedor, p.fecha_pago::text, NULLIF(btrim(p.numero_cheque),'') numero_cheque,
+                f.numero_factura, f.fecha_emision::text, p.monto, p.acumulado, p.historial_importes, p.abonos_antes_mes,
                 pr.nombre proveedor, m.tipo_prestamo_mechita,
-                COALESCE(d.concepto, CASE m.tipo_prestamo_mechita
-                    WHEN 'SUELDOS' THEN 'Sueldos de ' || to_char(m.mes_sueldos,'MM/YYYY')
-                    WHEN 'OTROS' THEN 'Préstamo' END) concepto,
                 f.total valor_factura, LEAST(f.total,COALESCE(r.importe,0)) operativo,
                 CASE WHEN f.fecha_corte <= p.fecha_pago+1 THEN f.importe_pagado_previo ELSE 0 END previo,
+                CASE WHEN f.fecha_corte <= $1::date THEN f.importe_pagado_previo ELSE 0 END previo_antes_mes,
                 CASE WHEN (f.fecha_ajuste_cierre AT TIME ZONE 'America/Guayaquil')::date <= p.fecha_pago
                      THEN f.importe_ajuste_cierre ELSE 0 END ajuste
             FROM abonos p JOIN factura_proveedor f USING(id_factura_proveedor) JOIN proveedor pr USING(id_proveedor)
             LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
             ${costosFacturaMechita}
-            LEFT JOIN LATERAL (
-                SELECT string_agg(DISTINCT descripcion, ' · ' ORDER BY descripcion) concepto
-                FROM detalle_factura_proveedor WHERE id_factura_proveedor=f.id_factura_proveedor
-            ) d ON true
             WHERE p.fecha_pago >= $1::date AND f.estado<>'ANULADA'
         ), desglose AS (
-            SELECT id_pago_proveedor, ${nombreProveedorResumen} proveedor, numero_factura, concepto,
-                fecha_emision, fecha_vencimiento, numero_cheque, fecha_pago, valor_factura-operativo total,
+            SELECT id_pago_proveedor, id_factura_proveedor, ${nombreProveedorResumen} proveedor, numero_factura,
+                fecha_emision, numero_cheque, fecha_pago, valor_factura-operativo total,
+                valor_factura, historial_importes, previo pagado_previo, ajuste importe_ajuste_cierre,
+                GREATEST(valor_factura-previo-acumulado-ajuste,0) saldo_factura_tras_pago,
+                round(abonos_antes_mes*fraccion,2)+round(previo_antes_mes*fraccion,2) abonado_antes_mes,
                 round(acumulado*fraccion,2)-round((acumulado-monto)*fraccion,2) pagado,
-                round(GREATEST(valor_factura-previo-acumulado-ajuste,0)*fraccion,2) saldo_tras_pago
+                round(ajuste*fraccion,2)+round(previo*fraccion,2)-round(previo_antes_mes*fraccion,2) ajustes_saldo,
+                GREATEST(valor_factura-operativo-round(acumulado*fraccion,2)
+                    -round(previo*fraccion,2)-round(ajuste*fraccion,2),0) saldo_tras_pago
             FROM documentos
             CROSS JOIN LATERAL (SELECT COALESCE((valor_factura-operativo)/NULLIF(valor_factura,0),1) fraccion) proporcion
         )
@@ -514,14 +477,14 @@ async function facturacionAlCierre({ fecha_desde, fecha_hasta }, client = pool) 
             GROUP BY dl.id_detalle_viaje
         ), viajes_mes AS (
             SELECT fe.id_factura, CASE WHEN fe.id_factura IS NULL THEN d.id_gasolinera END id_gasolinera,
-                COUNT(DISTINCT v.id_viaje)::int viajes, SUM(d.galones) galones
+                COUNT(DISTINCT v.id_viaje)::int viajes, ARRAY_AGG(DISTINCT v.id_viaje) ids_viajes, SUM(d.galones) galones
             FROM viaje v JOIN detalle_viaje d USING(id_viaje)
             LEFT JOIN factura_por_entrega fe USING(id_detalle_viaje)
             WHERE v.estado='REGISTRADO' AND v.fecha_inicio >= $1::date AND v.fecha_inicio < $2::date+1
             GROUP BY 1,2
         ), desglose AS (
             SELECT f.id_factura, COALESCE(ef.id_empresa, f.id_empresa) id_empresa, ef.orden_estacion,
-                COALESCE(ef.gasolinera,f.gasolinera_documento) gasolinera, vm.viajes, vm.galones, f.numero_factura, f.fecha_emision, f.fecha_ultimo_cobro, f.vinculada,
+                COALESCE(ef.gasolinera,f.gasolinera_documento) gasolinera, vm.viajes, vm.ids_viajes, vm.galones, f.numero_factura, f.fecha_emision, f.fecha_ultimo_cobro, f.vinculada,
                 f.id_grupo, f.diferencia_neta, f.mes_servicio, f.principal,
                 f.total_cobrable, f.total_cobrado,
                 f.total_cobrable-f.cobrado_max-f.ajuste pendiente,
@@ -531,12 +494,12 @@ async function facturacionAlCierre({ fecha_desde, fecha_hasta }, client = pool) 
             LEFT JOIN estaciones_facturadas ef USING(id_factura)
             LEFT JOIN viajes_mes vm USING(id_factura)
             UNION ALL
-            SELECT NULL, g.id_empresa, g.id_gasolinera, g.nombre, vm.viajes, vm.galones, NULL, NULL, NULL, false, NULL, NULL,
+            SELECT NULL, g.id_empresa, g.id_gasolinera, g.nombre, vm.viajes, vm.ids_viajes, vm.galones, NULL, NULL, NULL, false, NULL, NULL,
                 NULL, false, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL
             FROM viajes_mes vm JOIN gasolinera g USING(id_gasolinera)
             WHERE vm.id_factura IS NULL
         )
-        SELECT d.id_factura, d.gasolinera, d.viajes, d.galones, d.numero_factura, d.fecha_emision, d.vinculada, d.id_grupo, d.diferencia_neta,
+        SELECT d.id_factura, d.id_empresa, d.gasolinera, d.viajes, d.ids_viajes, d.galones, d.numero_factura, d.fecha_emision, d.vinculada, d.id_grupo, d.diferencia_neta,
             d.fecha_ultimo_cobro,
             d.total_cobrable, d.total_cobrado, d.pendiente, d.incierto, d.principal, d.servicio_sin_viajes,
             e.nombre empresa, d.subtotal_factura, d.retencion,
@@ -548,4 +511,4 @@ async function facturacionAlCierre({ fecha_desde, fecha_hasta }, client = pool) 
     return rows;
 }
 
-module.exports = { mensual, cuentasPorCobrar, saldosAlCierre, facturacionAlCierre, seguimientoFacturacion, pagosProveedoresDelMes };
+module.exports = { mensual, cuentasPorCobrar, saldosAlCierre, facturacionAlCierre, pagosProveedoresDelMes };

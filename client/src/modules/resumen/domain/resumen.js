@@ -1,9 +1,26 @@
 import { salidaVisual } from '../../../domain/importeVisual.js';
 
+export const ordenFactura = new Intl.Collator('es-EC', { numeric: true });
+
 export function sumarImportes(rows, keys) {
     return Object.fromEntries(keys.map(key => [key,
         rows.reduce((suma, row) => suma + Math.round(Number(row[key] ?? 0) * 100), 0) / 100
     ]));
+}
+
+export function totalesPagosProveedores(pagos) {
+    const ultimosPorFactura = new Map();
+    for (const pago of pagos) {
+        const ultimo = ultimosPorFactura.get(pago.id_factura_proveedor);
+        if (!ultimo || pago.fecha_pago > ultimo.fecha_pago ||
+            (pago.fecha_pago === ultimo.fecha_pago && pago.id_pago_proveedor > ultimo.id_pago_proveedor)) {
+            ultimosPorFactura.set(pago.id_factura_proveedor, pago);
+        }
+    }
+    return {
+        ...sumarImportes([...ultimosPorFactura.values()], ['total', 'abonado_antes_mes', 'ajustes_saldo', 'saldo_tras_pago']),
+        ...sumarImportes(pagos, ['pagado'])
+    };
 }
 
 export function totalesFacturacionMensual(data) {
@@ -16,30 +33,41 @@ export function totalesFacturacionMensual(data) {
     };
 }
 
-export function filasFacturacionMensual(data) {
-    const serviciosDelMes = (data.facturacion ?? []).filter(fila => fila.principal && fila.mes_servicio === data.mes);
-    const idsServicios = new Set(serviciosDelMes.map(fila => fila.id_factura));
-    const seguimiento = (data.seguimiento_facturacion ?? [])
-        .filter(fila => Number(fila.cobrado_mes) > 0 || idsServicios.has(fila.id_factura));
-    const facturasIncluidas = new Set(seguimiento.map(fila => fila.id_factura));
-    const servicios = serviciosDelMes
-        .filter(fila => !facturasIncluidas.has(fila.id_factura))
-        .map(fila => ({
-            ...fila, mes_servicio_desde: fila.mes_servicio, valor_factura: fila.subtotal_factura,
-            emitida_despues_del_cierre: fila.fecha_emision?.slice(0, 7) > data.mes
-        }));
-    return [...seguimiento, ...servicios];
+export function totalesFacturasCobrosMes(facturas = []) {
+    return {
+        ...sumarImportes(facturas.filter(fila => fila.emitida_en_mes), ['valor_factura', 'retencion', 'valor_neto']),
+        ...sumarImportes(facturas, ['cobrado_mes', 'pendiente', 'saldo_incierto'])
+    };
+}
+
+export function ingresosPorEmpresa(facturacion) {
+    const empresas = new Map();
+    for (const fila of facturacion) {
+        const empresa = fila.empresa ?? fila.gasolinera ?? 'Sin empresa';
+        const clave = fila.id_empresa ?? empresa;
+        const grupo = empresas.get(clave) ?? { empresa, facturas: new Set(), idsViajes: new Set(), galones: null, generado: null };
+        if (fila.numero_factura) grupo.facturas.add(String(fila.numero_factura));
+        for (const viaje of fila.ids_viajes ?? []) grupo.idsViajes.add(viaje);
+        if (fila.galones != null) grupo.galones = (grupo.galones ?? 0) + Number(fila.galones);
+        if (fila.principal !== false && fila.total_cobrable != null) {
+            grupo.generado = (grupo.generado ?? 0) + Math.round(Number(fila.total_cobrable) * 100);
+        }
+        empresas.set(clave, grupo);
+    }
+    return [...empresas.values()]
+        .map(({ empresa, facturas, idsViajes, galones, generado }) => ({
+            empresa, facturas: [...facturas].sort(ordenFactura.compare), viajes: idsViajes.size, galones,
+            generado: generado === null ? null : generado / 100
+        }))
+        .sort((a, b) => Number(!a.facturas.length) - Number(!b.facturas.length)
+            || ordenFactura.compare(a.facturas[0] ?? '', b.facturas[0] ?? '')
+            || a.empresa.localeCompare(b.empresa, 'es'));
 }
 
 export function resultadoOperaciones(ingresos, costos) {
     return (Math.round(Number(ingresos) * 100) - Math.round(Number(costos) * 100)) / 100;
 }
 export const columnasConceptos = [{ key: 'concepto', label: 'Concepto' }, { key: 'importe', label: 'Importe', numeric: true, format: salidaVisual }];
-export function filasOtrosPagos(data) {
-    const pagos = [];
-    if (Number(data.anticipos_sueldo) > 0) pagos.push({ concepto: 'Anticipos de sueldo', importe: data.anticipos_sueldo });
-    return [...pagos, { concepto: 'Otros egresos registrados', importe: data.gastos_pagados }];
-}
 
 export const estadosCobro = {
     todas: 'Todas', pendiente: 'Con saldo pendiente', pagada: 'Pagadas', vencida: 'Vencidas'
