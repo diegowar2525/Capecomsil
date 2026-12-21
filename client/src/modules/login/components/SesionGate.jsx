@@ -6,7 +6,7 @@ import { RecuperacionCorreo, RegistroInvitacion } from './AccesoCorreo.jsx';
 import { CambioPassword } from './CambioPassword.jsx';
 
 export function SesionGate({ children }) {
-    const { usuario, loading, error, recargar, establecerSesion } = useAuth();
+    const { usuario, loading, error, recargar, establecerSesion, mensajeSesion } = useAuth();
     const [message, setMessage] = useState('');
     const [recuperando, setRecuperando] = useState(false);
     const hash = useRouteHash();
@@ -23,10 +23,7 @@ export function SesionGate({ children }) {
     </div></div>;
     if (esRegistro) return <RegistroInvitacion key={token} token={token} usuario={usuario} onBack={volver} />;
     if (!usuario && recuperando) return <RecuperacionCorreo onBack={volver} onSuccess={exito} />;
-    if (!usuario) return <LoginPage onRecovery={() => setRecuperando(true)} message={message} onLoginSuccess={() => { setMessage(''); recargar(); }} />;
-    if (usuario.requiere_cambio_password) return <CambioPassword onSuccess={() => {
-        setMessage('Contraseña actualizada correctamente. Inicia sesión con tu nueva contraseña.');
-        establecerSesion(null);
-    }} />;
+    if (!usuario) return <LoginPage onRecovery={() => setRecuperando(true)} message={message || mensajeSesion} onLoginSuccess={() => { setMessage(''); recargar(); }} />;
+    if (usuario.requiere_cambio_password) return <CambioPassword onSuccess={({ message }) => establecerSesion(message)} />;
     return children;
 }

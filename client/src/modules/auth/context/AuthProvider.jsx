@@ -7,9 +7,9 @@ export function AuthProvider({ children }) {
     const [state, setState] = useState({ ...empty, loading: true });
     const [revision, setRevision] = useState(0);
     const pending = useRef(null);
-    const establecerSesion = () => {
+    const establecerSesion = (mensajeSesion = '') => {
         pending.current?.abort();
-        setState(empty);
+        setState({ ...empty, mensajeSesion });
     };
     useEffect(() => {
         const expire = () => establecerSesion();

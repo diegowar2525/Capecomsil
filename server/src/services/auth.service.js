@@ -43,7 +43,7 @@ const login = async (data, ip, tokenAnterior) => {
     try {
         await client.query("BEGIN");
         const actual = await authModel.findUsuarioForUpdate(client, credenciales.id_usuario);
-        if (!actual?.activo || actual.password_hash !== credenciales.password_hash) {
+        if (!actual?.activo || actual.nombre_usuario !== datosValidados.nombre_usuario || actual.password_hash !== credenciales.password_hash) {
             throw createHttpError("Usuario o contraseña incorrectos", 401);
         }
         const token = randomBytes(32).toString("hex");

@@ -1,9 +1,20 @@
 import { formError } from '../../../domain/formError.js';
 
-export function prepararLogin({ nombre_usuario, password }) {
-    const usuario = nombre_usuario.trim().toLowerCase();
+export function validarNombreUsuario(nombreUsuario) {
+    const usuario = nombreUsuario.trim().toLowerCase();
     if (!usuario) throw formError('nombre_usuario', 'Introduce tu nombre de usuario.');
     if (!/^[a-z0-9][a-z0-9._-]{2,49}$/.test(usuario)) throw formError('nombre_usuario', 'El nombre de usuario debe tener entre 3 y 50 caracteres: letras, números, puntos, guiones o guiones bajos.');
+    return usuario;
+}
+
+export const camposCambioPassword = [
+    { name: 'password_actual', label: 'Contraseña actual', minLength: 1, autoComplete: 'current-password' },
+    { name: 'password_nueva', label: 'Nueva contraseña', minLength: 10, autoComplete: 'new-password' },
+    { name: 'confirmacion', label: 'Confirmar nueva contraseña', minLength: 10, autoComplete: 'new-password' }
+];
+
+export function prepararLogin({ nombre_usuario, password }) {
+    const usuario = validarNombreUsuario(nombre_usuario);
     if (!password) throw formError('password', 'Introduce tu contraseña.');
     return { nombre_usuario: usuario, password };
 }

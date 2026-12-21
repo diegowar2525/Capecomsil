@@ -18,6 +18,30 @@
     margin-top: 16px;
 }
 
+.perfil-password-modal .modal-body {
+    padding-top: 20px;
+    --lock-text-muted: var(--text-primary);
+    --lock-highlight: var(--sidebar-category-color);
+}
+
+.perfil-password-form {
+    display: grid;
+    gap: 16px;
+}
+
+.perfil-password-form .form-error {
+    margin: 4px 0 0;
+    color: var(--status-danger-text);
+}
+
+.perfil-password-modal .lock-message {
+    background: var(--bg-primary);
+}
+
+.perfil-password-modal .lock-limit-countdown {
+    color: var(--text-primary);
+}
+
 .perfil-formulario .foto-selector--perfil {
     margin: 0;
     border: 0;

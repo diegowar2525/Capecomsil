@@ -10,6 +10,13 @@ const historialModel = require("../models/usuario_historial.model");
 const { hashPassword } = require("../utils/password");
 const { validatePerfil, validateCreacion, validateEdicion, validateEstado, validateRestablecimiento } = require("../utils/validators/usuario.validators");
 
+const errorAlGuardarUsuario = (error) => {
+    if (error.code === "23505" && error.constraint === "usuario_nombre_usuario_key") {
+        return createHttpError("El nombre de usuario ya está registrado", 409);
+    }
+    return error;
+};
+
 // Lista explícita: nunca serializar credenciales ni cuerpos HTTP en el historial.
 const snapshot = (usuario) => {
     if (!usuario) {
@@ -48,10 +55,7 @@ const administrar = async (idActor, id, permiso, accion, motivo, operacion) => {
         return resultado;
     } catch (error) {
         await client.query("ROLLBACK");
-        if (error.code === "23505" && error.constraint === "usuario_nombre_usuario_key") {
-            throw createHttpError("El nombre de usuario ya está registrado", 409);
-        }
-        throw error;
+        throw errorAlGuardarUsuario(error);
     } finally {
         client.release();
     }
@@ -159,7 +163,7 @@ const updatePerfil = async (idActor, data) => {
         return resultado;
     } catch (error) {
         await client.query("ROLLBACK");
-        throw error;
+        throw errorAlGuardarUsuario(error);
     } finally {
         client.release();
     }

@@ -88,10 +88,10 @@ const resetPassword = async (client, id, passwordHash) => {
 
 const updatePerfil = async (client, id, data) => {
     const result = await client.query(
-        `UPDATE usuario SET nombre=$2, correo=$3::text, imagen_url=$4,
+        `UPDATE usuario SET nombre=$2, correo=$3::text, imagen_url=$4, nombre_usuario=$5,
          correo_recuperacion_habilitado=CASE WHEN correo::text IS DISTINCT FROM $3::text THEN false ELSE correo_recuperacion_habilitado END,
          fecha_actualizacion=clock_timestamp() WHERE id_usuario=$1 RETURNING id_usuario`,
-        [id, data.nombre, data.correo, data.imagen_url]
+        [id, data.nombre, data.correo, data.imagen_url, data.nombre_usuario]
     );
     return result.rows[0] ?? null;
 };

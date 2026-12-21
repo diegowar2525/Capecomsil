@@ -1,4 +1,5 @@
 import { useCambioPassword } from '../hooks/useCambioPassword.js';
+import { camposCambioPassword } from '../domain/credenciales.js';
 
 import { LimiteIntentos } from './LimiteIntentos.jsx';
 
@@ -12,13 +13,10 @@ export function CambioPassword({ onSuccess }) {
             <p>Debes cambiar tu contraseña temporal para ingresar. Después inicia sesión con la nueva.</p>
         </div>
         <form className="lock-form" onSubmit={form.submit} aria-busy={form.saving} noValidate>
-            {[
-                ['password_actual', 'Contraseña actual'], ['password_nueva', 'Nueva contraseña'], ['confirmacion', 'Confirmar nueva contraseña']
-            ].map(([name, label]) => <div className="lock-field" key={name}>
+            {camposCambioPassword.map(({ name, label, ...props }) => <div className="lock-field" key={name}>
                 <label className="lock-label" htmlFor={name}>{label}</label>
                 <input className="lock-input" id={name} name={name} type="password" required
-                    minLength={name === 'password_actual' ? 1 : 10} maxLength={128}
-                    autoComplete={name === 'password_actual' ? 'current-password' : 'new-password'}
+                    maxLength={128} {...props}
                     aria-invalid={errorField === name || undefined}
                     aria-describedby={errorField === name ? `${name}-error` : undefined}
                     value={form.values[name]} onChange={form.change} disabled={form.saving} />

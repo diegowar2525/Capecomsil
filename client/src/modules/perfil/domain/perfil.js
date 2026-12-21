@@ -1,4 +1,6 @@
-export function prepararPerfil({ nombre, correo, imagen_url }) {
+import { validarNombreUsuario } from '../../login/domain/credenciales.js';
+
+export function prepararPerfil({ nombre, nombre_usuario, correo, imagen_url }) {
     const name = nombre.trim();
     const email = correo.trim();
     const image = imagen_url.trim();
@@ -11,5 +13,5 @@ export function prepararPerfil({ nombre, correo, imagen_url }) {
             throw new Error('Indica una URL HTTP o HTTPS sin credenciales para la foto.');
         }
     }
-    return { nombre: name, correo: email || null, imagen_url: image || null };
+    return { nombre: name, nombre_usuario: validarNombreUsuario(nombre_usuario), correo: email || null, imagen_url: image || null };
 }

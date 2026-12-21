@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { CatalogoDetalle } from '../../../components/CatalogoConectado/CatalogoDetalle.jsx';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { Avatar } from './Avatar.jsx';
 import { CerrarSesion } from '../../login/components/CerrarSesion.jsx';
-import { Pencil, ShieldCheck } from 'lucide-react';
+import { KeyRound, Pencil, ShieldCheck } from 'lucide-react';
+import { CambiarPasswordPerfil } from './CambiarPasswordPerfil.jsx';
 
 export function PerfilFicha({ registro: usuario, onEdit }) {
+    const [cambiandoPassword, setCambiandoPassword] = useState(false);
     return <div className="profile-card">
         <div className="profile-banner" aria-hidden="true"><span>CAPECOMSIL S.A.</span></div>
         <div className="profile-identity">
@@ -21,6 +24,13 @@ export function PerfilFicha({ registro: usuario, onEdit }) {
         ]} />
         {!usuario.correo_recuperacion_habilitado && <NotasDetalle texto="Pide al jefe que autorice tu correo para recuperar la contraseña." />}
         {usuario.requiere_cambio_password && <NotasDetalle role="status" texto="Debes cambiar tu contraseña temporal antes de editar el perfil." />}
-        <div className="profile-actions">{onEdit && <button type="button" className="btn btn-primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Editar perfil</button>}<CerrarSesion /></div>
+        <div className="profile-actions">
+            {onEdit && <>
+                <button type="button" className="btn btn-primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Editar perfil</button>
+                <button type="button" className="btn btn-outline" onClick={() => setCambiandoPassword(true)}><KeyRound size={16} aria-hidden="true" />Cambiar contraseña</button>
+            </>}
+            <CerrarSesion />
+        </div>
+        {cambiandoPassword && <CambiarPasswordPerfil onClose={() => setCambiandoPassword(false)} />}
     </div>;
 }

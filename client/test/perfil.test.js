@@ -7,11 +7,11 @@ import { prepararPerfil } from '../src/modules/perfil/domain/perfil.js';
 import { consultarPerfil, actualizarPerfil } from '../src/modules/perfil/services/perfil.api.js';
 
 test('Perfil: el formulario conserva solo los campos propios y permite quitar foto y correo', () => {
-    assert.deepEqual(prepararPerfil({ nombre: ' Ana ', correo: ' ', imagen_url: '', id_rol: 1, activo: false }), {
-        nombre: 'Ana', correo: null, imagen_url: null
+    assert.deepEqual(prepararPerfil({ nombre: ' Ana ', nombre_usuario: ' Ana.Perez ', correo: ' ', imagen_url: '', id_rol: 1, activo: false }), {
+        nombre: 'Ana', nombre_usuario: 'ana.perez', correo: null, imagen_url: null
     });
-    for (const values of [{ nombre: '' }, { correo: 'incorrecto' }, { imagen_url: 'javascript:alert(1)' }, { imagen_url: 'https://user:secret@example.com/foto' }]) {
-        assert.throws(() => prepararPerfil({ nombre: 'Ana', correo: '', imagen_url: '', ...values }));
+    for (const values of [{ nombre: '' }, { nombre_usuario: 'ana inválido' }, { correo: 'incorrecto' }, { imagen_url: 'javascript:alert(1)' }, { imagen_url: 'https://user:secret@example.com/foto' }]) {
+        assert.throws(() => prepararPerfil({ nombre: 'Ana', nombre_usuario: 'ana.perez', correo: '', imagen_url: '', ...values }));
     }
 });
 
@@ -51,6 +51,7 @@ test('El navbar muestra el avatar y la página permite editar el perfil', async 
         assert.match(render(NavbarPerfil, { ...value, usuario: { ...usuario, imagen_url: null } }), />AP</);
         const page = render(PerfilPage, value);
         assert.match(page, /Editar perfil/);
+        assert.match(page, /Cambiar contraseña/);
         assert.match(page, /ana@example.com/);
         assert.doesNotMatch(page, /<table|Limpiar filtros|Orden por ID/);
         assert.doesNotMatch(page, /Desactivar|Eliminar|Administrar usuarios/);

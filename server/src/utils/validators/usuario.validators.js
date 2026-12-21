@@ -23,9 +23,10 @@ const validateContacto = (data) => {
 };
 
 const validatePerfil = (data) => {
-    validateCampos(data, ["nombre", "correo", "imagen_url"]);
+    validateCampos(data, ["nombre", "nombre_usuario", "correo", "imagen_url"]);
     if (!Object.keys(data).length) throw createHttpError("Indique al menos un campo del perfil", 400);
     const resultado = validateContacto(data);
+    if (Object.hasOwn(data, "nombre_usuario")) resultado.nombre_usuario = validateNombreUsuario(data.nombre_usuario);
     if (Object.hasOwn(data, "nombre")) {
         if (typeof data.nombre !== "string" || !data.nombre.trim() || data.nombre.trim().length > 150) {
             throw createHttpError("El nombre es obligatorio y admite máximo 150 caracteres", 400);

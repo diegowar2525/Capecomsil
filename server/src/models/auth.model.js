@@ -15,7 +15,7 @@ const findCredenciales = async (nombreUsuario, client = pool) => {
 const findUsuarioForUpdate = async (client, id) => {
     const result = await client.query(
         `
-        SELECT id_usuario, password_hash, activo
+        SELECT id_usuario, nombre_usuario, password_hash, activo
         FROM usuario
         WHERE id_usuario = $1 FOR UPDATE
         `,

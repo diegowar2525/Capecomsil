@@ -87,8 +87,15 @@ test("Administración HTTP: ciclo de cuentas, historial atómico y último jefe 
         const nombreSolo = await (await request(operador, "/auth/me", "PATCH", { nombre: "Otro nombre" })).json();
         assert.equal(nombreSolo.correo, propio.correo);
         assert.equal(nombreSolo.imagen_url, propio.imagen_url);
+        const renombrar = await request(operador, "/auth/me", "PATCH", { nombre_usuario: " Operador.Nuevo " });
+        assert.equal(renombrar.status, 200);
+        assert.equal((await renombrar.json()).nombre_usuario, "operador.nuevo");
+        assert.equal((await (await request(operador, "/auth/me")).json()).usuario.nombre_usuario, "operador.nuevo");
+        const jefeActual = (await (await request(jefe, "/auth/me")).json()).usuario;
+        assert.equal((await request(operador, "/auth/me", "PATCH", { nombre_usuario: jefeActual.nombre_usuario })).status, 409);
+        assert.equal((await (await request(operador, "/auth/me")).json()).usuario.nombre_usuario, "operador.nuevo");
         for (const extra of [{ id_usuario: jefe.idUsuario }, { id_rol: rolJefe }, { activo: false },
-            { nombre_usuario: "otro.usuario" }, { password_hash: "x" }, { requiere_cambio_password: false }]) {
+            { nombre_usuario: "usuario inválido" }, { password_hash: "x" }, { requiere_cambio_password: false }]) {
             assert.equal((await request(operador, "/auth/me", "PATCH", { ...propio, ...extra })).status, 400);
         }
         assert.equal((await request(operador, `/usuarios/${operador.idUsuario}/estado`, "PATCH", { activo: false, motivo: "Propio" })).status, 403);
