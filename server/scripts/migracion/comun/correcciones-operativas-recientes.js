@@ -7,9 +7,9 @@ const peajes = [
     ['1630', '2026-01-04', 'JAA2001', 'VICUÑA', 'BBHY SILVAN 1', 12, 'Comprobante del día anterior al viaje']
 ];
 const diarios = [
-    ['1626', '2026-01-02', 'ESPINOZA'],
-    ['1626', '2026-01-03', 'ESPINOZA'],
-    ['1630', '2026-01-03', 'VICUÑA']
+    ['1626', '2026-01-02', 'ESPINOZA', ['2026-01-02', 'RAB3947', 'AREVALO', '1PETRILLO']],
+    ['1626', '2026-01-03', 'ESPINOZA', ['2026-01-03', 'RAB3947', 'AREVALO', '2PETRILLO']],
+    ['1630', '2026-01-03', 'VICUÑA', ['2026-01-04', 'JAA2001', 'VICUÑA', 'BBHY SILVAN 1']]
 ];
 const gastosViatico = [
     ['2117', '2026-08-14', 'GBN8495', 'ORTEGA', '2JIPIJAPA', 22],
@@ -39,9 +39,15 @@ async function diarioReferencia(c, fecha, chofer) {
 }
 
 async function registrarCosto(c, { origen, numero, fecha, monto, viaje, diario, referencia, descripcion, observacion, vehiculo, proveedor }) {
-    const anterior = await c.query('SELECT monto FROM costo_resolucion_legado WHERE origen=$1', [origen]);
+    const anterior = await c.query('SELECT monto,id_viaje_referencia FROM costo_resolucion_legado WHERE origen=$1', [origen]);
     if (anterior.rowCount) {
         assert.equal(Number(anterior.rows[0].monto), monto, origen);
+        if (referencia && anterior.rows[0].id_viaje_referencia === null) {
+            await c.query(`UPDATE costo_resolucion_legado SET id_viaje_referencia=$2,
+                observacion=concat_ws(' | ',observacion,$3::text) WHERE origen=$1`, [origen, referencia, observacion]);
+        } else if (referencia) {
+            assert.equal(anterior.rows[0].id_viaje_referencia, referencia, origen);
+        }
         return 0;
     }
     const columna = viaje ? 'id_viaje' : 'id_viatico_chofer';
@@ -71,10 +77,12 @@ async function aplicarCostosRecientes(c) {
         resoluciones += await registrarCosto(c, { origen: `CIERRE:PEAJE:${numero}`, numero,
             fecha: numero === '1630' ? '2026-01-03' : fecha, monto, viaje, descripcion: 'Peaje histórico', observacion });
     }
-    for (const [numero, fecha, chofer] of diarios) {
+    for (const [numero, fecha, chofer, identidadViaje] of diarios) {
         const diario = await diarioReferencia(c, fecha, chofer);
+        const referencia = await viajeReferencia(c, ...identidadViaje);
         resoluciones += await registrarCosto(c, { origen: `CIERRE:VIATICO:${numero}:${fecha}`, numero, fecha, monto: 12,
-            diario, descripcion: 'Viático histórico', observacion: 'Importe confirmado por comprobante' });
+            diario, referencia, descripcion: 'Viático histórico',
+            observacion: 'Importe confirmado por comprobante. Viaje de referencia manual. Chofer y fecha según el comprobante.' });
     }
     for (const [numero, fecha, placa, chofer, destino, monto] of gastosViatico) {
         const gasto = await c.query(`SELECT * FROM gasto WHERE fecha=$1 AND numero_comprobante IS NOT DISTINCT FROM $2::text

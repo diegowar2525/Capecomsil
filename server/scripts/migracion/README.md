@@ -16,7 +16,9 @@ La opción `--continuar-abril` inicia mayo en un ensayo que ya completó el lanz
 
 El manifiesto local `11-actualizado/catalogos-al-corte.json` incorpora las correcciones documentadas de estaciones, retención y viáticos por trayecto. Al terminar, el lanzador coteja la hoja FACTURACION y guarda `COTEJO-FACTURACION-NOVIEMBRE.json` en la carpeta de revisión. El cotejo conserva el mes de emisión y el mes de servicio de las facturas y verifica los cobros y excedentes de las filas 132 a 149.
 
-El cierre también reproduce las conciliaciones de las facturas 179, 210, 217 y 256, el producto INDUSTRIAL de CADME CORP y las correcciones recientes de sueldos, anticipo de enero, flete, peajes, viáticos y categorías. Las vigencias coincidentes con el cierre de noviembre quedan abiertas. Si falta una vigencia o difiere su valor, se crea una nueva a partir del instante de ejecución.
+El cierre reproduce las conciliaciones de las facturas 179, 210, 217 y 256. También aplica el desglose de $18,00 y $1.050,00 de las facturas 207 y 210 contra el comprobante compartido. Para la factura 254 recupera la entrega `TRANSP!226` de San Jacinto en el viaje existente del 22 de septiembre, confirma la liquidación de septiembre por 4.000 galones y $72,00 y conserva el cobro importado.
+
+La reconstrucción conserva el producto INDUSTRIAL de CADME CORP y reproduce las correcciones de sueldos, anticipo de enero, flete, peajes, viáticos y categorías. Incluye los viajes de referencia de los tres viáticos de los comprobantes 1626 y 1630. Las vigencias coincidentes con el cierre de noviembre quedan abiertas. Si falta una vigencia o difiere su valor, se crea una nueva a partir del instante de ejecución.
 
 ## Base limpia para revisar enero a abril de 2026
 

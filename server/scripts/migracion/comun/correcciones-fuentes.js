@@ -3,6 +3,9 @@ const { crear } = require('./viajes');
 const { lock } = require('../../../src/utils/transaction.lock');
 const liquidacion = require('../../../src/models/liquidacion.model');
 const detalleLiquidacion = require('../../../src/models/detalle_liquidacion.model');
+const detalleViaje = require('../../../src/models/detalle_viaje.model');
+
+const correccionSanJacinto = 'CIERRE:254:TRANSP!226';
 
 // Los planes históricos identifican las entregas de CADME con el producto del Excel.
 const viajesIdentificados = `
@@ -12,10 +15,13 @@ const viajesIdentificados = `
             d.galones::text,d.valor_transporte::text)
             ORDER BY g.nombre,CASE WHEN g.nombre='CADME CORP' AND p.nombre='INDUSTRIAL' THEN 'DIESEL' ELSE p.nombre END,
                 d.galones,d.valor_transporte)
-            FILTER (WHERE d.id_detalle_viaje IS NOT NULL),'[]'::jsonb)) identidad
+            FILTER (WHERE d.id_detalle_viaje IS NOT NULL AND restituida.id_destino IS NULL),'[]'::jsonb)) identidad
     FROM viaje v JOIN vehiculo ve USING(id_vehiculo) JOIN chofer ch USING(id_chofer)
     LEFT JOIN detalle_viaje d USING(id_viaje) LEFT JOIN gasolinera g USING(id_gasolinera)
     LEFT JOIN producto_transportado p USING(id_producto_transportado)
+    LEFT JOIN migracion_mensual_origen restituida ON restituida.periodo='2026-09'
+        AND restituida.clave='${correccionSanJacinto}' AND restituida.tabla='detalle_viaje'
+        AND restituida.id_destino=d.id_detalle_viaje
     GROUP BY v.id_viaje,ve.placa,ch.nombre)
     SELECT i.id_viaje,(i.identidad || to_jsonb(row_number() OVER (
         PARTITION BY i.identidad ORDER BY coalesce(
@@ -223,6 +229,69 @@ function incorporarFacturasConfirmadas(plan) {
         plan.vinculos.push({ ...factura(numero), liquidacion, cliente_documento: 'FASTGAS S.A.S',
             respaldo: `Conciliación confirmada con factura física ${numero}.` });
     }
+    factura('207').neto = '18.00';
+    const septiembre = plan.liquidaciones.find(l => l.estacion === 'SAN JACINTO'
+        && l.desde === '2026-09-01' && l.hasta === '2026-09-30');
+    assert(septiembre, 'Falta la liquidación de San Jacinto de septiembre');
+    assert.equal(septiembre.total, '54.00');
+    const entrega = septiembre.entregas.find(e => JSON.parse(e.viaje)[0] === '2026-09-22' && e.producto === 'DIESEL');
+    assert(entrega, 'Falta el viaje del 22 de septiembre en la liquidación');
+    septiembre.entregas.push({ ...entrega, producto: 'EXTRA' });
+    Object.assign(septiembre, { transporte: '72.00', total: '72.00', estado: 'CONFIRMADA' });
+    plan.vinculos.push({ ...factura('254'), liquidacion: septiembre.clave, cliente_documento: 'FASTGAS S.A.S.',
+        respaldo: 'NOVIEMBRE-2026.xlsm actualizado, FACTURACION!147. SEPTIEMBRE-2026.xlsm, TRANSP!148,174,225,226. Fila 226 reincorporada por instrucción del usuario.' });
+}
+
+async function recuperarEntregaSanJacinto(c) {
+    const base = await unica(c, `SELECT d.id_viaje,d.id_tarifa,d.id_terminal,p.id_producto_transportado
+        FROM detalle_viaje d JOIN viaje v USING(id_viaje) JOIN vehiculo ve USING(id_vehiculo)
+        JOIN chofer ch USING(id_chofer) JOIN gasolinera g USING(id_gasolinera)
+        JOIN terminal t USING(id_terminal) JOIN producto_transportado diesel USING(id_producto_transportado)
+        CROSS JOIN producto_transportado p
+        WHERE v.fecha_inicio=DATE '2026-09-22' AND v.estado='REGISTRADO' AND ve.placa='GNE0711'
+            AND ch.nombre='GUERRERO' AND t.nombre='LA TRONCAL' AND g.nombre='SAN JACINTO'
+            AND diesel.nombre='DIESEL' AND p.nombre='EXTRA' AND d.galones=1000 AND d.tarifa_aplicada=0.018`);
+    const valores = [base.id_viaje, base.id_producto_transportado, base.id_tarifa, base.id_terminal];
+    const { rows } = await c.query(`SELECT id_detalle_viaje FROM detalle_viaje
+        WHERE id_viaje=$1 AND id_producto_transportado=$2 AND id_tarifa=$3 AND id_terminal=$4
+            AND galones=1000 AND tarifa_aplicada=0.018 AND valor_transporte=18`, valores);
+    assert(rows.length <= 1, 'Entrega 226 ambigua');
+    const entrega = rows[0] ?? await detalleViaje.create(c, base.id_viaje,
+        { id_terminal: base.id_terminal, id_producto_transportado: base.id_producto_transportado, galones: 1000 },
+        { id_tarifa: base.id_tarifa, valor_por_galon: '0.0180' });
+    await c.query(`INSERT INTO migracion_mensual_origen(periodo,clave,tabla,id_destino,huella)
+        SELECT '2026-09',$1,'detalle_viaje',d.id_detalle_viaje,md5(to_jsonb(d)::text)
+        FROM detalle_viaje d WHERE d.id_detalle_viaje=$2 ON CONFLICT(periodo,clave) DO NOTHING`,
+    [correccionSanJacinto, entrega.id_detalle_viaje]);
+    const guardada = await unica(c, `SELECT id_destino FROM migracion_mensual_origen o
+        JOIN detalle_viaje d ON d.id_detalle_viaje=o.id_destino AND o.huella=md5(to_jsonb(d)::text)
+        WHERE o.periodo='2026-09' AND o.clave=$1 AND o.tabla='detalle_viaje'`, [correccionSanJacinto]);
+    assert.equal(guardada.id_destino, entrega.id_detalle_viaje);
+    return { id: entrega.id_detalle_viaje, creada: !rows.length };
+}
+
+async function corregirFactura207(c) {
+    const { rows } = await c.query(`SELECT f.id_factura,f.numero_factura,f.subtotal,f.valor_neto,p.monto,p.fecha_pago::text
+        FROM factura f JOIN empresa e USING(id_empresa) JOIN pago p USING(id_factura)
+        WHERE f.numero_factura IN ('207','210') AND f.historico AND f.estado='REGISTRADA'
+            AND e.nombre='DENNYS VILLA CRESPO' AND f.fecha_emision=DATE '2026-08-24'
+            AND f.retencion=0 AND f.importe_pagado_previo=0 AND f.importe_ajuste_cierre=0
+            AND p.numero_comprobante='#571360' AND p.estado='REGISTRADO' ORDER BY f.numero_factura`);
+    assert.deepEqual(rows.map(f => [f.numero_factura, f.monto]), [['207', '18.00'], ['210', '1050.00']]);
+    const [primera, segunda] = rows;
+    assert.equal(primera.fecha_pago, segunda.fecha_pago);
+    assert.equal(segunda.valor_neto, '1050.00');
+    const { cantidad } = await unica(c, `SELECT count(*)::int cantidad FROM pago
+        WHERE id_factura=ANY($1::int[]) AND estado='REGISTRADO'`, [rows.map(f => f.id_factura)]);
+    assert.equal(cantidad, 2);
+    if (primera.valor_neto === '18.00') return;
+    assert.equal(primera.subtotal, '1068.00');
+    assert.equal(primera.valor_neto, '1068.00');
+    await c.query('ALTER TABLE factura DISABLE TRIGGER factura_cliente_guard');
+    await c.query(`UPDATE factura SET subtotal=18,valor_neto=18,
+        observacion=concat_ws(' | ',NULLIF(observacion,''),'Recibo conjunto #571360. Factura 207: $18,00; factura 210: $1.050,00.')
+        WHERE id_factura=$1`, [primera.id_factura]);
+    await c.query('ALTER TABLE factura ENABLE TRIGGER factura_cliente_guard');
 }
 
 async function guardarAjustesFacturasConfirmadas(c) {
@@ -562,5 +631,5 @@ module.exports = {
     corregirViaje, transaccion, unica, viajesIdentificados, cerrarCostos, conciliarLiquidaciones, guardarPeriodoFactura,
     reclasificarViaticos, clasificarPrestamos, completarRemuneraciones, registrarSueldosExtraDeGastos, registrarAnticipoEnero,
     conciliarCatalogos, verificarFacturacionNoviembre, reclasificarDieselCadme,
-    incorporarFacturasConfirmadas, guardarAjustesFacturasConfirmadas
+    incorporarFacturasConfirmadas, guardarAjustesFacturasConfirmadas, recuperarEntregaSanJacinto, corregirFactura207
 };

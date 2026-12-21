@@ -7,7 +7,7 @@ const {
     corregirViaje, transaccion, cerrarCostos, conciliarLiquidaciones, reclasificarViaticos,
     clasificarPrestamos, completarRemuneraciones, registrarSueldosExtraDeGastos, registrarAnticipoEnero,
     conciliarCatalogos, verificarFacturacionNoviembre, reclasificarDieselCadme,
-    incorporarFacturasConfirmadas, guardarAjustesFacturasConfirmadas
+    incorporarFacturasConfirmadas, guardarAjustesFacturasConfirmadas, recuperarEntregaSanJacinto, corregirFactura207
 } = require('./comun/correcciones-fuentes');
 const { aplicarCostosRecientes, reactivarVigenciasNoviembre } = require('./comun/correcciones-operativas-recientes');
 
@@ -35,6 +35,11 @@ async function main() {
         console.log(JSON.stringify({ viaje }));
         const plan = JSON.parse(fs.readFileSync(path.join(raiz, '11-actualizado/decisiones-cierre-portables.json'), 'utf8'));
         incorporarFacturasConfirmadas(plan);
+        const entregaSanJacinto = await transaccion(cliente, async () => {
+            await corregirFactura207(cliente);
+            return recuperarEntregaSanJacinto(cliente);
+        });
+        console.log(JSON.stringify({ entregaSanJacinto }));
         const costos = await transaccion(cliente, () => cerrarCostos(cliente, plan.candidatos));
         console.log(JSON.stringify({ costos }));
         const reclasificacion = JSON.parse(fs.readFileSync(path.join(raiz, '11-actualizado/reclasificacion-viaticos-portable.json'), 'utf8'));
