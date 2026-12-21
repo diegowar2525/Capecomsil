@@ -30,6 +30,8 @@ test("Autenticación HTTP: instalación, cookies, CSRF, sesiones y cambio atómi
         await admin.query(migration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
         const revocacion = fs.readFileSync(path.join(__dirname, "../../database/migrations/016_revocacion_sesiones_usuario.sql"), "utf8");
         await admin.query(revocacion.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
+        const accesoMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/080_recuperacion_invitaciones.sql"), "utf8");
+        await admin.query(accesoMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
         await admin.query("COMMIT");
         pool.connect = isolated.connect.bind(isolated);
         pool.query = isolated.query.bind(isolated);

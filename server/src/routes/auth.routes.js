@@ -8,6 +8,10 @@ router.use((req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
 });
+const correoController = require("../controllers/acceso_correo.controller");
+router.post("/recuperacion/solicitar", protegerCsrf, correoController.solicitarCodigo);
+router.post("/recuperacion/confirmar", protegerCsrf, correoController.recuperar);
+router.post("/registro", protegerCsrf, correoController.registrar);
 router.post("/login", protegerCsrf, authController.login);
 router.post("/logout", protegerCsrf, authController.logout);
 router.get("/me", autenticar, authController.me);

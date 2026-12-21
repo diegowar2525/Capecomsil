@@ -10,7 +10,7 @@ const { exigirPermiso } = require("../src/middlewares/auth.middleware");
 const mounts = {
     control_combustible: "control-combustible",
     costos_operativos: "costos-operativos",
-    empresas: "empresas", bancos: "bancos",
+    empresas: "empresas", bancos: "bancos", "categorias-gasto": "categorias-gasto",
     marcas: "marcas", modelos: "modelos",
     provincias: "provincias", ciudades: "ciudades",
     facturas_cliente: "facturas-cliente", cobros_cliente: "cobros-cliente",
@@ -25,7 +25,8 @@ const mounts = {
     productos_transportados: "productos-transportados", productos: "productos", proveedores: "proveedores",
     recepciones_compra: "recepciones-compra", remuneraciones: "remuneraciones-chofer", tarifas: "tarifas",
     terminales: "terminales", trayectos: "trayectos", vehiculos: "vehiculos", viajes: "viajes",
-    usuarios: "usuarios", roles: "roles", permisos: "permisos", liquidaciones: "liquidaciones"
+    invitaciones: "invitaciones", usuarios: "usuarios", roles: "roles", permisos: "permisos", liquidaciones: "liquidaciones",
+    notificaciones: "notificaciones", tipos_trabajo_mantenimiento: "tipos-trabajo-mantenimiento"
 };
 
 test("Permisos: toda ruta operativa declara un permiso existente", () => {
@@ -40,6 +41,8 @@ test("Permisos: toda ruta operativa declara un permiso existente", () => {
     for (const file of files) {
         const router = require("../src/routes/" + file);
         for (const layer of router.stack.filter((item) => item.route)) {
+            // Notificaciones filtra por el permiso de cada fuente y exige sesión en el router principal.
+            if (file === "notificaciones.routes.js" && layer.route.path === "/" && layer.route.methods.get) continue;
             const permiso = layer.route.stack[0].handle.permiso;
             assert.ok(codes.has(permiso), `${file}: ${layer.route.path} sin permiso válido`);
         }
@@ -87,7 +90,7 @@ test("Permisos HTTP: sesiones reales, jefe/operador, CSRF y revocación inmediat
                 assert.equal((await request(operador, route + (method === "POST" ? "" : "/1"), method, {})).status, 403);
             }
         }
-        for (const route of ["/usuarios", "/roles", "/permisos", "/roles/1/permisos"]) {
+        for (const route of ["/usuarios", "/invitaciones", "/roles", "/permisos", "/roles/1/permisos"]) {
             assert.equal((await request(operador, route)).status, 403);
             assert.equal((await request(jefe, route)).status, 200);
         }

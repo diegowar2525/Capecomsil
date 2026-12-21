@@ -38,6 +38,8 @@ for (const mode of ["esquema nuevo", "migración 014"]) {
                 await client.query(migration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
                 const perfilMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/023_usuario_perfil.sql"), "utf8");
                 await client.query(perfilMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
+                const accesoMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/080_recuperacion_invitaciones.sql"), "utf8");
+                await client.query(accesoMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
                 assert.equal((await client.query("SELECT nombre FROM gasolinera")).rows[0].nombre, "Dato previo");
             }
             const roles = await rolModel.findAll(client);

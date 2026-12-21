@@ -17,7 +17,7 @@ const snapshot = (usuario) => {
     }
     return {
         nombre_usuario: usuario.nombre_usuario, nombre: usuario.nombre, correo: usuario.correo, imagen_url: usuario.imagen_url,
-        id_rol: usuario.id_rol, activo: usuario.activo,
+        id_rol: usuario.id_rol, activo: usuario.activo, correo_recuperacion_habilitado: usuario.correo_recuperacion_habilitado,
         requiere_cambio_password: usuario.requiere_cambio_password
     };
 };
@@ -85,7 +85,9 @@ const update = async (id, data, idActor) => {
             throw createHttpError("Rol no encontrado", 404);
         }
         await protegerUltimoJefe(client, anterior, rol.codigo !== "JEFE");
-        await usuarioModel.update(client, idUsuario, { ...anterior, ...datosValidados });
+        const datos = { ...anterior, ...datosValidados };
+        datos.correo_recuperacion_habilitado = Boolean(datos.correo && (datosValidados.correo_recuperacion_habilitado ?? (datos.correo === anterior.correo && anterior.correo_recuperacion_habilitado)));
+        await usuarioModel.update(client, idUsuario, datos);
         if (anterior.id_rol !== datosValidados.id_rol || anterior.nombre_usuario !== datosValidados.nombre_usuario) {
             await sesionModel.revocarByUsuario(client, idUsuario);
         }

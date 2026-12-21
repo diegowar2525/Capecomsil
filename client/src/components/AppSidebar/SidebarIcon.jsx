@@ -3,10 +3,11 @@ import {
     Handshake, Route, Shapes, Package, Calculator, ClipboardCheck, Wrench,
     CalendarCheck, Receipt, Wallet, FileText, CreditCard, Banknote, Settings2,
     Gauge, Utensils, CircleDollarSign, CalendarDays, Coins,
-    Boxes, ChartNoAxesCombined, ChevronRight
+    Users, MailPlus, Boxes, ChartNoAxesCombined, ChevronRight
 } from 'lucide-react';
 
 const icons = {
+    '/usuarios': Users, '/invitaciones': MailPlus,
     '/dashboard': ChartNoAxesCombined, '/resumen-periodo': FileText, '/cuentas-por-cobrar': Wallet,
     '/produccion': ChartNoAxesCombined, '/resumen': ChartNoAxesCombined, '/consulta-costos-operativos': Calculator, '/consulta-combustible': Gauge,
     '/empresas': Building2, '/ciudades': MapPin, '/provincias': MapPinned,

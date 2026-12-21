@@ -1,7 +1,7 @@
 const pool = require("../config/database");
 
 const camposPublicos = `u.id_usuario, u.nombre_usuario, u.nombre, u.correo, u.imagen_url, u.id_rol,
-    r.codigo AS rol, u.activo, u.requiere_cambio_password,
+    r.codigo AS rol, u.activo, u.requiere_cambio_password, u.correo_recuperacion_habilitado,
     u.fecha_creacion, u.fecha_actualizacion`;
 
 const findAll = async (filtros, client = pool) => {
@@ -64,8 +64,8 @@ const create = async (client, data) => {
 const update = async (client, id, data) => {
     const result = await client.query(
         `UPDATE usuario SET nombre_usuario=$2, nombre=$3, id_rol=$4, correo=$5, imagen_url=$6,
-         fecha_actualizacion=clock_timestamp() WHERE id_usuario=$1 RETURNING id_usuario`,
-        [id, data.nombre_usuario, data.nombre, data.id_rol, data.correo, data.imagen_url]
+         correo_recuperacion_habilitado=$7, fecha_actualizacion=clock_timestamp() WHERE id_usuario=$1 RETURNING id_usuario`,
+        [id, data.nombre_usuario, data.nombre, data.id_rol, data.correo, data.imagen_url, data.correo_recuperacion_habilitado]
     );
     return result.rows[0] ?? null;
 };
@@ -88,7 +88,8 @@ const resetPassword = async (client, id, passwordHash) => {
 
 const updatePerfil = async (client, id, data) => {
     const result = await client.query(
-        `UPDATE usuario SET nombre=$2, correo=$3, imagen_url=$4,
+        `UPDATE usuario SET nombre=$2, correo=$3::text, imagen_url=$4,
+         correo_recuperacion_habilitado=CASE WHEN correo::text IS DISTINCT FROM $3::text THEN false ELSE correo_recuperacion_habilitado END,
          fecha_actualizacion=clock_timestamp() WHERE id_usuario=$1 RETURNING id_usuario`,
         [id, data.nombre, data.correo, data.imagen_url]
     );

@@ -7,7 +7,7 @@ export function PerfilFormulario({ form, saving, fotoSelector }) {
         {fotoSelector}
         <section className="perfil-formulario__datos" aria-labelledby="perfil-datos-titulo">
             <h3 id="perfil-datos-titulo">Información personal</h3>
-            <NotasDetalle texto="Así te identificarás dentro del sistema." />
+            <NotasDetalle texto="Así te identificarás dentro del sistema. Si cambias tu correo, el jefe deberá autorizarlo nuevamente para recuperar la contraseña." />
             <CatalogoForm fields={fields.filter(field => field.name !== 'imagen_url')} values={form.values} change={form.change} saving={saving} />
         </section>
     </div>;

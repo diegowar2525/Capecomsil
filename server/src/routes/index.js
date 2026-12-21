@@ -35,6 +35,7 @@ router.get("/health", (req, res) => {
 router.use(autenticar, protegerOperacion);
 router.use("/notificaciones", require("./notificaciones.routes"));
 
+router.use("/invitaciones", require("./invitaciones.routes"));
 router.use("/usuarios", require("./usuarios.routes"));
 router.use("/roles", require("./roles.routes"));
 router.use("/permisos", require("./permisos.routes"));

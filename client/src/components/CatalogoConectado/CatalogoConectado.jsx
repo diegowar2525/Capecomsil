@@ -61,9 +61,10 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
     const open = (action, id) => {
         setDialog({ action, id });
     };
-    const saved = (action) => {
+    const saved = (action, result) => {
         setDialog(null);
-        avisarOperacion(action, definition.successMessages?.[action]);
+        const message = definition.successMessages?.[action];
+        avisarOperacion(action, typeof message === 'function' ? message(result) : message);
         if (!single) recargar();
     };
 

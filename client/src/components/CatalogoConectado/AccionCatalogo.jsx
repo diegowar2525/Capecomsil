@@ -85,7 +85,7 @@ export function AccionCatalogo({
                   : ejecutar(action.id, id, values);
         },
         onSuccess: (data) =>
-            action.query ? setResultado(data) : onSaved(action.id)
+            action.query ? setResultado(data) : onSaved(action.id, data)
     });
     const directAction = useRef(null);
     const directForm = useForm({
@@ -97,7 +97,7 @@ export function AccionCatalogo({
                 : {};
             return ejecutar(item.id, id, values);
         },
-        onSuccess: () => onSaved(directAction.current.id)
+        onSuccess: (data) => onSaved(directAction.current.id, data)
     });
     const busy = form.saving || directForm.saving || childBusy;
     useEffect(() => {

@@ -16,8 +16,10 @@ export function PerfilFicha({ registro: usuario, onEdit }) {
             { key: 'nombre', label: 'Nombre' },
             { key: 'nombre_usuario', label: 'Nombre de usuario' },
             { key: 'correo', label: 'Correo electrónico' },
+            { key: 'correo_recuperacion_habilitado', label: 'Recuperación habilitada' },
             { key: 'rol', label: 'Rol', options: [{ value: 'JEFE', label: 'Jefe' }, { value: 'OPERADOR', label: 'Operador' }] }
         ]} />
+        {!usuario.correo_recuperacion_habilitado && <NotasDetalle texto="Pide al jefe que autorice tu correo para recuperar la contraseña." />}
         {usuario.requiere_cambio_password && <NotasDetalle role="status" texto="Debes cambiar tu contraseña temporal antes de editar el perfil." />}
         <div className="profile-actions">{onEdit && <button type="button" className="btn btn-primary" onClick={onEdit}><Pencil size={16} aria-hidden="true" />Editar perfil</button>}<CerrarSesion /></div>
     </div>;

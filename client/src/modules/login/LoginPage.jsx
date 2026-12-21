@@ -3,7 +3,7 @@ import { MarcaCapecomsil } from '../../components/MarcaCapecomsil/MarcaCapecomsi
 import { useLogin } from './hooks/useLogin.js';
 import { LimiteIntentos } from './components/LimiteIntentos.jsx';
 
-export function LoginPage({ onLoginSuccess, message = '' }) {
+export function LoginPage({ onLoginSuccess, message = '', onRecovery }) {
     const form = useLogin(onLoginSuccess);
     const isLoading = form.saving;
     if (form.failure?.status === 429)
@@ -88,6 +88,7 @@ export function LoginPage({ onLoginSuccess, message = '' }) {
                     <button type="submit" className="lock-submit-btn" disabled={isLoading}>
                         {isLoading ? 'Verificando acceso...' : 'Desbloquear'}
                     </button>
+                    {onRecovery && <button type="button" className="btn btn-outline" onClick={onRecovery} disabled={isLoading}>¿Olvidaste tu contraseña?</button>}
                 </form>
 
                 {/* Visualizador de Carga Sencillo */}

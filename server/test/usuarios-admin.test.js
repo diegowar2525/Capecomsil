@@ -46,6 +46,8 @@ test("Administración HTTP: ciclo de cuentas, historial atómico y último jefe 
         const perfilMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/023_usuario_perfil.sql"), "utf8");
         await admin.query(perfilMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
         await admin.query(schema.slice(schema.indexOf('-- Edición de viajes y auditoría (etapa 5).')));
+        const accesoMigration = fs.readFileSync(path.join(__dirname, "../../database/migrations/080_recuperacion_invitaciones.sql"), "utf8");
+        await admin.query(accesoMigration.replace(/^BEGIN;\s*/, "").replace(/COMMIT;\s*$/, ""));
         await admin.query("COMMIT");
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);
@@ -60,6 +62,17 @@ test("Administración HTTP: ciclo de cuentas, historial atómico y último jefe 
         const request = (client, route, method = "GET", data) => client(base + route, {
             method, ...(data === undefined ? {} : { body: JSON.stringify(data) })
         });
+        const invitacion = (await isolated.query(`INSERT INTO usuario_invitacion
+            (correo,id_rol,id_actor,token_hash,expira)
+            VALUES ('invitado@example.com',$1,$2,$3,CURRENT_TIMESTAMP - interval '1 day')
+            RETURNING id_invitacion`, [rolOperador, jefe.idUsuario, Buffer.alloc(32, 7)])).rows[0];
+        const detalleInvitacion = `/invitaciones/${invitacion.id_invitacion}`;
+        assert.equal((await request(operador, detalleInvitacion)).status, 403);
+        const detalle = await (await request(jefe, detalleInvitacion)).json();
+        assert.equal(detalle.correo, "invitado@example.com");
+        assert.equal(detalle.estado, "VENCIDA");
+        assert.equal(Object.hasOwn(detalle, "token_hash"), false);
+        assert.equal((await request(jefe, "/invitaciones/2147483647")).status, 404);
         const propio = { nombre: "Operador actualizado", correo: "operador@example.com", imagen_url: "https://example.com/avatar.jpg" };
         const perfilRes = await request(operador, "/auth/me", "PATCH", propio);
         assert.equal(perfilRes.status, 200);
@@ -86,9 +99,14 @@ test("Administración HTTP: ciclo de cuentas, historial atómico y último jefe 
         assert.equal((await request(operador, "/auth/me", "PATCH", { nombre: "No persistir" })).status, 500);
         falloPerfil.mock.restore();
         assert.equal((await (await request(operador, "/auth/me")).json()).usuario.nombre, "Otro nombre");
+        await isolated.query("UPDATE usuario SET correo_recuperacion_habilitado=true WHERE id_usuario=$1", [operador.idUsuario]);
+        await isolated.query(`INSERT INTO usuario_recuperacion(id_usuario,codigo_hash,expira)
+            VALUES ($1,$2,CURRENT_TIMESTAMP + interval '10 minutes')`, [operador.idUsuario, Buffer.alloc(32, 8)]);
         const sinFoto = await (await request(operador, "/auth/me", "PATCH", { correo: null, imagen_url: null })).json();
         assert.equal(sinFoto.correo, null);
         assert.equal(sinFoto.imagen_url, null);
+        assert.equal(sinFoto.correo_recuperacion_habilitado, false);
+        assert.equal((await isolated.query("SELECT 1 FROM usuario_recuperacion WHERE id_usuario=$1", [operador.idUsuario])).rowCount, 0);
         assert.equal((await request(jefe, "/auth/me", "PATCH", { correo: "jefe@example.com" })).status, 200);
         const perfil = { nombre_usuario: "nuevo.operador", nombre: "Nuevo operador", id_rol: rolOperador };
         const temporal = "Temporal inicial de pruebas 123";

@@ -58,7 +58,15 @@ const exigirPermiso = (codigo) => {
     return autorizar;
 };
 
+const exigirJefe = (req, res, next) => {
+    if (req.auth?.usuario?.rol !== "JEFE") {
+        return next(createHttpError("Solo el jefe puede administrar usuarios", 403));
+    }
+    next();
+};
+
 module.exports = {
+    exigirJefe,
     autenticar,
     protegerCsrf,
     protegerOperacion,

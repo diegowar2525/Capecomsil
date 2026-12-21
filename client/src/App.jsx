@@ -12,12 +12,12 @@ import { AvisoOperacion } from './components/AvisoOperacion/AvisoOperacion.jsx';
 
 function Panel() {
     const path = useLocation();
-    const { permisos } = useAuth();
+    const { permisos, usuario } = useAuth();
     const route = routes.find(route => route.path === path);
     if (route?.independiente) {
         return <main className="view-content"><AppRoutes path={path} /></main>;
     }
-    const navigation = getNavigation(routes.filter(route => puedeVerRuta(route, permisos)));
+    const navigation = getNavigation(routes.filter(route => puedeVerRuta(route, permisos, usuario)));
     return <AppLayout navigation={navigation} activePath={path} pageTitle={route?.label}><AppRoutes path={path} /></AppLayout>;
 }
 

@@ -1,3 +1,5 @@
+import { UsuariosPage } from '../modules/usuarios/UsuariosPage.jsx';
+import { InvitacionesPage } from '../modules/usuarios/InvitacionesPage.jsx';
 import { AbastecimientosPage } from '../modules/abastecimientos-combustible/AbastecimientosPage.jsx';
 import { EmpresasPage } from '../modules/empresas/EmpresasPage.jsx';
 import { ProduccionPage } from '../modules/produccion/ProduccionPage.jsx';
@@ -73,6 +75,8 @@ export const routes = [
     { path: '/recepciones-compra', label: 'Recepciones de compra', section: 'Inventario', Component: RecepcionesCompraPage },
     { path: '/productos-inventario', label: 'Productos de inventario', section: 'Inventario', Component: ProductosInventarioPage },
     { path: '/categorias-producto', label: 'Categorías de productos', section: 'Inventario', Component: CategoriasProductoPage },
+    { path: '/usuarios', label: 'Usuarios', section: 'Gestión de usuarios', soloJefe: true, Component: UsuariosPage },
+    { path: '/invitaciones', label: 'Solicitudes / agregar usuario', section: 'Gestión de usuarios', soloJefe: true, Component: InvitacionesPage },
     { path: '/configuraciones-viatico', label: 'Historial de peajes y viáticos', Component: ConfiguracionesPeajePage },
     { path: '/configuraciones-remuneracion', label: 'Configuración de remuneración', section: 'Configuración', Component: ConfiguracionesRemuneracionPage },
     { path: '/configuraciones-combustible', label: 'Configuración de combustible', section: 'Configuración', Component: ConfiguracionesCombustiblePage },

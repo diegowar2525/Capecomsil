@@ -1,4 +1,5 @@
 const groups = {
+    usuarios: ['usuarios', 'invitaciones'],
     facturas_cliente: ['facturacion'],
     cobros_cliente: ['pagos'],
     catalogos: [
@@ -47,6 +48,7 @@ export const routePermissions = Object.fromEntries(
         paths.map((path) => [`/${path}`, `${resource}.consultar`])
     )
 );
-export const puedeVerRuta = (route, permisos) =>
+export const puedeVerRuta = (route, permisos, usuario) =>
+    (!route.soloJefe || usuario?.rol === 'JEFE') &&
     (route.path !== '/consulta-costos-operativos' || permisos.includes('gastos.consultar')) &&
     (!routePermissions[route.path] || permisos.includes(routePermissions[route.path]));

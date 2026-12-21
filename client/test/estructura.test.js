@@ -40,3 +40,12 @@ test('Consulta de costos exige permisos de informes y gastos', () => {
     assert.equal(puedeVerRuta(route, ['gastos.consultar']), false);
     assert.equal(puedeVerRuta(route, ['informes.consultar', 'gastos.consultar']), true);
 });
+
+test('Gestión de usuarios requiere el rol JEFE además del permiso', () => {
+    for (const path of ['/usuarios', '/invitaciones']) {
+        const route = { path, soloJefe: true };
+        assert.equal(puedeVerRuta(route, ['usuarios.consultar'], { rol: 'OPERADOR' }), false);
+        assert.equal(puedeVerRuta(route, [], { rol: 'JEFE' }), false);
+        assert.equal(puedeVerRuta(route, ['usuarios.consultar'], { rol: 'JEFE' }), true);
+    }
+});

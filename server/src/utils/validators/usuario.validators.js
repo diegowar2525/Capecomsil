@@ -36,11 +36,14 @@ const validatePerfil = (data) => {
 };
 
 const validateEdicion = (data) => {
-    validateCampos(data, ["nombre_usuario", "nombre", "id_rol", "correo", "imagen_url"]);
+    validateCampos(data, ["nombre_usuario", "nombre", "id_rol", "correo", "imagen_url", "correo_recuperacion_habilitado"]);
+    if (Object.hasOwn(data, "correo_recuperacion_habilitado") && typeof data.correo_recuperacion_habilitado !== "boolean") {
+        throw createHttpError("La habilitación de recuperación debe ser booleana", 400);
+    }
     if (typeof data.nombre !== "string" || !data.nombre.trim() || data.nombre.trim().length > 150) {
         throw createHttpError("El nombre es obligatorio y admite máximo 150 caracteres", 400);
     }
-    return { ...validateContacto(data), nombre_usuario: validateNombreUsuario(data.nombre_usuario), nombre: data.nombre.trim(), id_rol: validateId(data.id_rol) };
+    return { ...validateContacto(data), ...(Object.hasOwn(data, "correo_recuperacion_habilitado") ? { correo_recuperacion_habilitado: data.correo_recuperacion_habilitado } : {}), nombre_usuario: validateNombreUsuario(data.nombre_usuario), nombre: data.nombre.trim(), id_rol: validateId(data.id_rol) };
 };
 
 const validateCreacion = (data) => {
