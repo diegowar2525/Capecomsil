@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 
 import { limitesMes, periodoDesdeHash } from '../../domain/atajosResumen.js';
 import { useId, useState } from 'react';
@@ -54,7 +55,7 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
                 </InformeImpresion>
             </div>
         </div>
-        {loading && <p role="status">Cargando resumen…</p>}
+        {loading && <IndicadorCarga etiqueta="Cargando resumen…" />}
         {error && <p role="alert" className="resumen-aviso">{error}</p>}
         {!loading && !error && data && contenido(false)}
     </div>;

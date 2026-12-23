@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { LockKeyhole } from 'lucide-react';
 import { MarcaCapecomsil } from '../../components/MarcaCapecomsil/MarcaCapecomsil.jsx';
 import { useLogin } from './hooks/useLogin.js';
@@ -93,15 +94,7 @@ export function LoginPage({ onLoginSuccess, message = '', onRecovery }) {
 
                 {/* Visualizador de Carga Sencillo */}
                 {isLoading && (
-                    <div className="lock-message lock-loader-box" role="status" aria-live="polite">
-                        <div className="lock-loader-row">
-                            <span className="lock-spinner" />
-                            <span>Validando credenciales y cargando módulos...</span>
-                        </div>
-                        <div className="lock-progress-track">
-                            <div className="lock-progress-bar" />
-                        </div>
-                    </div>
+                    <IndicadorCarga etiqueta="Validando credenciales y cargando módulos…" compacto />
                 )}
 
             </section>

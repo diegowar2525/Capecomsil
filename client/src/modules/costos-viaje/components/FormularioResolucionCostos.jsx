@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { useEffect, useState } from 'react';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
@@ -28,9 +29,11 @@ export function FormularioResolucionCostos({ fields, form, saving, rows }) {
     return <>
         {form.values.resolucion !== 'SIN_COSTO' && <NotasDetalle
             texto="El costo se reconoce en el mes del viaje o del viático. El desembolso aparece en el mes del pago registrado." />}
-        {existente && (!facturas || !facturas.length) && <p role={error ? 'alert' : 'status'}>
-            {error || (facturas ? 'No hay facturas disponibles con saldo por rendir.' : 'Cargando facturas…')}
-        </p>}
+        {existente && (!facturas || !facturas.length) && (
+            error ? <p role="alert">{error}</p>
+                : facturas ? <p role="status">No hay facturas disponibles con saldo por rendir.</p>
+                : <IndicadorCarga etiqueta="Cargando facturas…" compacto />
+        )}
         <CatalogoForm fields={fields.map(f => f.name === 'id_factura_proveedor' ? { ...f, options: opciones } : f)}
             values={form.values} change={form.change} saving={saving} />
         {factura && <div aria-live="polite">

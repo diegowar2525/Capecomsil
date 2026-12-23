@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { camposPeriodo } from '../../domain/campos-periodo.js';
 import { Calculator, Receipt, Droplets, Gauge, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
@@ -27,7 +28,7 @@ const colsMedicion = [placa, numeric('intervalos', 'Intervalos medidos'), numeri
     numeric('comparables', 'Comparables'), numeric('consumoComparable', 'Real comparable (gal/km)'), numeric('referencia', 'Referencia (gal/km)')];
 
 function Resumen({ params, options, data, loading, error }) {
-    if (loading) return <p role="status">Cargando…</p>;
+    if (loading) return <IndicadorCarga etiqueta="Cargando…" />;
     if (error) return <p role="alert">{error}</p>;
     const { medicion, costos } = consolidarCombustible(data.filter(r => r.origen === 'medicion'), data.filter(r => r.origen === 'costos'));
     const m = medicion.totals, c = costos.totals;

@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { camposPeriodo } from '../../domain/campos-periodo.js';
 import { ClipboardList, Calculator, Receipt, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
@@ -92,7 +93,7 @@ function Resultados({ resumen, detalle, concepto, print, filas, meses, params })
 }
 
 function Resumen({ params, options, data, loading, error }) {
-    if (loading) return <p role="status">Cargando…</p>;
+    if (loading) return <IndicadorCarga etiqueta="Cargando…" />;
     if (error) return <p role="alert">{error}</p>;
     const meses = data.filter(x=>x.concepto==='MES');
     const filas = data.filter(x=>x.concepto!=='MES');

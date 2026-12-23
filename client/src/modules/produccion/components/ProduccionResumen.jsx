@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { Banknote, Receipt, Calculator, Truck, Droplets, CircleAlert, ClipboardList } from 'lucide-react';
 import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
@@ -13,7 +14,7 @@ const costo = (value, row) => value == null ? '—' : <>{salidaVisual(value)}{ro
 const numeric = (key, label, format = cantidad) => ({ key, label, numeric: true, format });
 
 export function ProduccionResumen({ data, params, options, loading, error }) {
-    if (loading) return <p role="status">Cargando…</p>;
+    if (loading) return <IndicadorCarga etiqueta="Cargando…" />;
     if (error) return <p role="alert">{error}</p>;
     const terminal = Boolean(params.id_terminal);
     const selected = name => options?.[name]?.find(o => String(o.value) === String(params[name]))?.label ?? params[name];

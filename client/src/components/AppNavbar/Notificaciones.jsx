@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../IndicadorCarga/IndicadorCarga.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
@@ -70,7 +71,7 @@ export function Notificaciones({ activePath }) {
         </button>
         {abierto && <section className="app-notificaciones-panel" id={id} aria-label="Notificaciones">
             <h2>Notificaciones</h2>
-            {!datos && <p role="status">Cargando avisos…</p>}
+            {!datos && <IndicadorCarga etiqueta="Cargando avisos…" compacto />}
             {datos?.error && <p role="status">No se pudieron consultar los avisos.</p>}
             {datos && !datos.error && !total && <p>Sin avisos pendientes.</p>}
             {mantenimientos.length > 0 && <>

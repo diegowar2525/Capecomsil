@@ -1,0 +1,31 @@
+.indicador-carga {
+    display: grid;
+    place-items: center;
+    grid-column: 1 / -1;
+    width: 100%;
+    padding-block: 1.5rem;
+}
+
+.indicador-carga > svg {
+    width: 2.75rem;
+    height: 2.75rem;
+    animation: giro-capecomsil 1s linear infinite;
+}
+
+.table-empty-state .indicador-carga,
+.indicador-carga--compacto {
+    padding-block: 0;
+}
+
+.indicador-carga--compacto > svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+@keyframes giro-capecomsil {
+    to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .indicador-carga > svg { animation: none; }
+}

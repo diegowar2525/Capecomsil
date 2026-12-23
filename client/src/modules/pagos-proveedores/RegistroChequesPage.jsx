@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { enlaceMes, periodoDesdeHash } from '../../domain/atajosResumen.js';
@@ -113,7 +114,7 @@ export function RegistroCheques() {
                     </nav>
                     <SeguimientoCheques mes={mes} meses={meses} inicio={inicioSeguimiento} api={api} cambiarMes={cambiarMes} />
                 </>
-                : cheques == null ? <p role="status">Cargando cheques…</p>
+                : cheques == null ? <IndicadorCarga etiqueta="Cargando cheques…" />
                 : lista ? <HojaCheques key={mes} cheques={cheques} periodo={periodo} total={total} />
                     : <>
                         <CalendarioCheques key={mes + hash} mes={mes} cheques={cheques} chequeAbierto={chequeAbierto}

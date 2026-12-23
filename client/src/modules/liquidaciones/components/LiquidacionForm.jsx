@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { useOpcionesDependientes } from '../../../hooks/useOpcionesDependientes.js';
@@ -21,7 +22,7 @@ export function LiquidacionForm({ form, registro, catalogos, action, saving }) {
         form.change(event);
     };
     return <>
-        {!manual && state.loading && <p role="status">Consultando entregas disponibles…</p>}
+        {!manual && state.loading && <IndicadorCarga etiqueta="Consultando entregas disponibles…" compacto />}
         {!manual && state.error && <p role="alert">{state.error}</p>}
         <CatalogoForm fields={formFields} values={form.values} change={change} saving={saving} catalogos={catalogos}
             renderField={field => creating && field.name === 'periodo_inicio' && <FormField

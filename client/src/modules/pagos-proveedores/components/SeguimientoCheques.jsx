@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Modal } from '../../../components/Modal/Modal.jsx';
 import { dinero } from '../../../domain/dinero.js';
@@ -37,7 +38,7 @@ export function SeguimientoCheques({ mes, meses, inicio, api, cambiarMes }) {
         posicionado.current = true;
     }, [datos, columnaDestino]);
 
-    if (datos?.clave !== clave) return <p role="status">Cargando seguimiento…</p>;
+    if (datos?.clave !== clave) return <IndicadorCarga etiqueta="Cargando seguimiento…" compacto />;
     if (datos.error) return <p role="alert">{datos.error}</p>;
     function abrirAbono(idPago) {
         const facturaId = seleccionado.pago.detalle.facturas[0].id_factura;

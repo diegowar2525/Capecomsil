@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../IndicadorCarga/IndicadorCarga.jsx';
 import { Modal } from '../Modal/Modal.jsx';
 import { useRegistroCatalogo } from '../../hooks/useRegistroCatalogo.js';
 import { AccionCatalogo } from './AccionCatalogo.jsx';
@@ -9,7 +10,7 @@ export function CatalogoModal(props) {
         const content = (
             <>
                 {state.loading ? (
-                    <p role="status">Cargando…</p>
+                    <IndicadorCarga etiqueta="Cargando…" />
                 ) : (
                     <>
                         <p role="alert">{state.error}</p>

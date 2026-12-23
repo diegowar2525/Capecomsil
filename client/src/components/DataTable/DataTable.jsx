@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../IndicadorCarga/IndicadorCarga.jsx';
 import { mostrarValorTemporal } from '../../domain/fechas.js';
 
 import { Check, X } from 'lucide-react';
@@ -106,11 +107,9 @@ export function DataTable({
                                 colSpan={visibleColumns.length || 1}
                                 className="table-empty-state"
                             >
-                                <span role={error ? 'alert' : 'status'}>
-                                    {loading
-                                        ? 'Cargando…'
-                                        : error || emptyMessage}
-                                </span>
+                                {loading ? <IndicadorCarga /> : (
+                                    <span role={error ? 'alert' : 'status'}>{error || emptyMessage}</span>
+                                )}
                             </td>
                         </tr>
                     ) : (

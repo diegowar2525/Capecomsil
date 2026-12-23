@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { useState } from 'react';
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
 import { FiltrosRangoMes } from '../../components/FormField/FiltrosRangoMes.jsx';
@@ -23,7 +24,7 @@ export function DashboardPage() {
             <PageHeader title="Panel de inicio" subtitle="Resultados, flujo de caja y cuentas por cobrar" />
             <FiltrosRangoMes desde={desde} hasta={hasta} onDesde={setDesde} onHasta={setHasta} max={actual} />
         </div>
-        {evolucion.loading && <p role="status">Cargando indicadores…</p>}
+        {evolucion.loading && <IndicadorCarga etiqueta="Cargando indicadores…" />}
         {evolucion.error && <p role="alert">{evolucion.error}</p>}
         {evolucion.data && <IndicadoresDashboard meses={meses} totales={evolucion.data.totales}
             clientes={clientes} mesEnCurso={actual} />}
@@ -40,7 +41,7 @@ export function DashboardPage() {
                     <h2>Clientes con mayor saldo pendiente</h2>
                     <p>Saldo actual de facturas emitidas en {periodo}</p>
                 </header>
-                {cuentas.loading && <p role="status">Cargando saldos…</p>}
+                {cuentas.loading && <IndicadorCarga etiqueta="Cargando saldos…" />}
                 {cuentas.error && !evolucion.error && <p role="alert">{cuentas.error}</p>}
                 {clientes && <Saldos clientes={clientes} desde={desde} hasta={hasta} />}
             </section>

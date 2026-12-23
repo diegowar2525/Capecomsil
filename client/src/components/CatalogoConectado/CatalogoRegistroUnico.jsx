@@ -1,6 +1,7 @@
+import { IndicadorCarga } from '../IndicadorCarga/IndicadorCarga.jsx';
 export function CatalogoRegistroUnico({ loading, error, recargar, registro, Card, onEdit }) {
     return <>
-        {loading && <p role="status">Cargando…</p>}
+        {loading && <IndicadorCarga etiqueta="Cargando…" />}
         {error && (
             <div>
                 <p role="alert">{error}</p>

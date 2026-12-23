@@ -76,8 +76,7 @@
 
 .lock-form,
 .lock-field,
-.lock-password-intro,
-.lock-loader-box {
+.lock-password-intro {
     display: grid;
 }
 
@@ -179,50 +178,6 @@
     overflow-wrap: anywhere;
 }
 
-.lock-loader-box { gap: 10px; margin-bottom: 0; }
-
-.lock-loader-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--lock-highlight);
-    font-weight: 600;
-}
-
-.lock-spinner {
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
-    border: 2px solid color-mix(in srgb, var(--lock-highlight) 28%, transparent);
-    border-top-color: var(--lock-highlight);
-    border-radius: 50%;
-    animation: lock-spin .75s linear infinite;
-}
-
-.lock-progress-track {
-    height: 4px;
-    overflow: hidden;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--lock-highlight) 20%, transparent);
-}
-
-.lock-progress-bar {
-    width: 45%;
-    height: 100%;
-    border-radius: inherit;
-    background: var(--lock-highlight);
-    animation: lock-progress-slide 1.2s ease-in-out infinite;
-}
-
-@keyframes lock-spin {
-    to { transform: rotate(360deg); }
-}
-
-@keyframes lock-progress-slide {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(250%); }
-}
-
 .lock-password-intro { gap: 12px; margin-bottom: 24px; }
 .lock-password-intro p { margin: 0; color: var(--lock-text-muted); line-height: 1.6; }
 
@@ -254,9 +209,6 @@
     .lock-input,
     .lock-secondary-btn,
     .lock-submit-btn { transition: none; }
-
-    .lock-spinner,
-    .lock-progress-bar { animation: none; }
 
     .lock-submit-btn:active:not(:disabled) { transform: none; }
 }

@@ -1,3 +1,4 @@
+import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { Calculator, ClipboardList, Receipt, CircleAlert, Wallet } from 'lucide-react';
 import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { dinero } from '../../../domain/dinero.js';
@@ -18,7 +19,7 @@ const columnas = {
 };
 
 export function CostosChoferResumen({ tipo, params, options, data = [], loading, error, avisos, printDisabled = false }) {
-    if (loading) return <p role="status">Cargando…</p>;
+    if (loading) return <IndicadorCarga etiqueta="Cargando…" />;
     if (error) return <p role="alert">{error}</p>;
     const viaticos = tipo === 'viaticos';
     const title = viaticos ? 'Consulta de viáticos' : 'Remuneraciones de choferes';
