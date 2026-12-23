@@ -138,7 +138,8 @@ BEGIN
         JOIN factura_proveedor f USING(id_factura_proveedor) JOIN proveedor p ON p.id_proveedor=f.id_proveedor
         WHERE a.estado='REGISTRADO' AND f.estado='REGISTRADA' AND upper(btrim(p.nombre))='MECHITA'
           AND a.id_proveedor=f.id_proveedor AND a.numero_comprobante=f.numero_factura
-          AND a.numero_comprobante='37371' AND a.fecha_hora::date='2026-12-01' AND a.monto=76.58
+          AND a.fecha_hora::date='2026-12-01'
+          AND (a.numero_comprobante,a.monto) IN (('37370',188.71),('37371',76.58))
           AND f.total=a.monto AND f.fecha_emision=a.fecha_hora::date AND f.importe_final_sin_desglose
           AND f.importe_pagado_previo=0 AND f.importe_ajuste_cierre=0 AND NOT a.pago_directo_historico
           AND a.id_recibo_mechita IS NULL
