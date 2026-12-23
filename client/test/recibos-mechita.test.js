@@ -4,6 +4,27 @@ import { valoresIniciales, prepararCampos } from '../src/domain/catalogo.js';
 import { fields } from '../src/modules/abastecimientos-combustible/abastecimientos-combustible.fields.js';
 import { camposResolucionCosto } from '../src/modules/costos-viaje/costos.fields.js';
 import { prepararResolucion } from '../src/modules/costos-viaje/domain/costos-operativos.js';
+import { cambiarAbastecimiento } from '../src/modules/abastecimientos-combustible/domain/abastecimientos-combustible.js';
+
+test('El proveedor activa o desactiva el recibo sin sobrescribir cambios manuales en otros campos', () => {
+    const proveedores = [{value:'1', label:' Mechita '}, {value:'2', label:'Otro'}];
+    const values = valoresIniciales(fields);
+    const change = ({target}) => {
+        values[target.name] = target.type === 'checkbox' ? target.checked : target.value;
+    };
+    const seleccionar = value => cambiarAbastecimiento({target:{name:'id_proveedor',value}}, change, proveedores);
+    seleccionar('1');
+    assert.equal(values.recibo_mechita, true);
+    seleccionar('2');
+    assert.equal(values.recibo_mechita, false);
+    seleccionar('1');
+    cambiarAbastecimiento({target:{name:'recibo_mechita',type:'checkbox',checked:false}}, change, proveedores);
+    cambiarAbastecimiento({target:{name:'monto',value:'20'}}, change, proveedores);
+    assert.equal(values.recibo_mechita, false);
+    seleccionar('1');
+    seleccionar('');
+    assert.equal(values.recibo_mechita, false);
+});
 
 test('El recibo de combustible omite datos de pago aunque antes se eligiera cheque', () => {
     const values = {...valoresIniciales(fields), id_vehiculo:'1', id_proveedor:'1', fecha_hora:'2026-12-01',
