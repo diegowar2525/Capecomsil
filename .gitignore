@@ -1,3 +1,10 @@
 .vite/
 .local-migracion/
+.env
+.env.*
+!.env.example
+*.dump
+*.dump.verificacion.json
+*.pgpass
+*.backup
 __pycache__/

@@ -4,16 +4,20 @@
 
 ## Restaurar la base y publicar
 
-1. Crear una instancia nueva de Render Postgres 19 en la misma región que el servicio web. La copia está en formato personalizado de PostgreSQL 19 y contiene el esquema y los datos de `capecomsil_ensayo_enero_reimport_final`. Mantener el archivo fuera de Git. [Crear Render Postgres](https://render.com/docs/postgresql-creating-connecting)
+1. Crear una instancia vacía de Render Postgres 19 en la misma región que el servicio web. La copia verificada de `capecomsil_ensayo_enero_abril_mi_revision` incluye el esquema hasta 090 y los datos. Evitar repetir migraciones o semillas. Proteger la copia fuera de Git, ya que contiene datos privados y hashes de contraseñas. Antes del corte, revisar los viajes de diciembre 3181 y 3182 y comprobar si hubo cambios locales. Si se genera otra copia, excluir los datos de `sesion`, `usuario_invitacion` y `usuario_recuperacion`, probar la restauración y renovar la ruta y el hash. [Crear Render Postgres](https://render.com/docs/postgresql-creating-connecting)
 2. Usar la URL **externa** de la instancia nueva para restaurar el archivo en la base vacía. Usar PostgreSQL 19, validar el nombre de destino y exigir TLS para la conexión externa. Cargar el acceso de forma temporal en `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y un archivo privado indicado por `PGPASSFILE`. [Restaurar una copia en Render](https://render.com/docs/postgresql-backups)
 
    ```powershell
    $env:PGSSLMODE = "require"
-   pg_restore --no-password --single-transaction --exit-on-error --no-owner --no-privileges --dbname "$env:PGDATABASE" ".local-migracion/despliegue-render/capecomsil_ensayo_enero_reimport_final.dump"
+   $copia = ".local-migracion/despliegue-render/capecomsil_2026_090_1798041218540.dump"
+   if (!$env:PGHOST -or !$env:PGDATABASE -or !$env:PGUSER -or !$env:PGPASSFILE) { throw "Faltan parámetros de destino" }
+   if ((Get-FileHash -Algorithm SHA256 $copia).Hash -ne "E06E20834146D366D7BFA58EB6C58CE2999EB046639952A691609959924C0D5B") { throw "Copia distinta de la verificada" }
+   pg_restore --no-password --single-transaction --exit-on-error --no-owner --no-privileges --dbname "$env:PGDATABASE" $copia
+   if ($LASTEXITCODE -ne 0) { throw "Falló la restauración" }
    ```
 
 3. Crear el servicio desde el Blueprint y configurar `DATABASE_URL` con la URL **interna** de esa base. Render proporciona `RENDER_EXTERNAL_URL` para las cookies y las URL de imágenes. Para un dominio personalizado, configurar `AUTH_ORIGINS` con los orígenes HTTPS permitidos y `API_PUBLIC_URL` con el origen canónico, sin barra final. [Blueprints](https://render.com/docs/blueprint-spec)
-4. La copia validada contiene cero usuarios. Desde una terminal privada con acceso a la base restaurada ejecutar `npm --prefix server run crear-jefe` usando su URL en `DATABASE_URL`. Si se ejecuta desde el equipo local, usar la URL externa con TLS. El comando solicita la contraseña de forma interactiva. Comprobar el acceso y un resumen desde la URL HTTPS antes de compartirla.
+4. Configurar en Render los secretos `GMAIL_FROM`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` y `GMAIL_REFRESH_TOKEN`. El Blueprint genera `AUTH_RECOVERY_SECRET`. Configurar R2 y comprobar la foto de usuario referenciada. La copia conserva dos usuarios y sus referencias de auditoría. Omitir `crear-jefe`. Antes del primer acceso, comprobar que las tres tablas excluidas están vacías. Probar por HTTPS `/api/health`, el rechazo de una sesión anterior, un inicio de sesión nuevo, la recuperación de acceso y los resúmenes de agosto y septiembre.
 5. Una vez verificada la copia, activar `REMUNERACIONES_AUTOMATICAS=true` para habilitar el cálculo programado de sueldos.
 
 ## Cloudflare R2
