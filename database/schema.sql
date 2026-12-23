@@ -1950,7 +1950,7 @@ CREATE TABLE abastecimiento_combustible (
     id_abastecimiento_combustible integer CONSTRAINT abastecimiento_combustible_id_abastecimiento_combustib_not_null NOT NULL,
     id_vehiculo integer NOT NULL,
     fecha_hora date NOT NULL,
-    kilometraje_odometro numeric(12,2) NOT NULL,
+    kilometraje_odometro numeric(12,2),
     galones numeric(12,4) NOT NULL,
     tanque_lleno boolean NOT NULL,
     observacion text,
@@ -3180,6 +3180,12 @@ UNION ALL
     combustible_desembolso_historico.estado
    FROM combustible_desembolso_historico;
 
+CREATE TABLE combustible_ajuste_recalculo (
+    id_ajuste integer PRIMARY KEY REFERENCES combustible_ajuste(id_ajuste) ON DELETE CASCADE,
+    movimientos_previos_del_dia numeric NOT NULL,
+    saldo_anterior numeric
+);
+
 CREATE VIEW combustible_movimiento AS
  SELECT c.id_vehiculo,
     c.fecha_inicio AS fecha,
@@ -3214,28 +3220,52 @@ UNION ALL
     a.fecha,
     'AJUSTE'::text AS tipo,
     a.id_ajuste AS referencia,
-    a.diferencia AS galones,
+    a.nivel_real - COALESCE(r.saldo_anterior, a.saldo_anterior) AS galones,
     a.motivo AS descripcion
-   FROM combustible_ajuste a;
+   FROM combustible_ajuste a JOIN combustible_control c USING (id_vehiculo)
+   LEFT JOIN combustible_ajuste_recalculo r USING (id_ajuste)
+   WHERE a.fecha >= c.fecha_inicio;
 
 ALTER TABLE costo_resolucion_legado ADD COLUMN id_viaje_referencia integer REFERENCES viaje(id_viaje);
 CREATE INDEX ix_gasto_id_categoria_gasto ON gasto(id_categoria_gasto);
 
+CREATE TABLE fecha_reconocimiento_costo_legado (
+    origen text PRIMARY KEY,
+    fecha date NOT NULL
+);
+
+-- Referencia estable del lote de abril, disponible también antes de reimportar el libro.
+INSERT INTO fecha_reconocimiento_costo_legado (origen, fecha)
+VALUES ('2026-04:PEAJE:1834:0', DATE '2026-04-06')
+ON CONFLICT (origen) DO NOTHING;
+
 CREATE VIEW costo_real_operativo AS
- SELECT
-        CASE
-            WHEN (r.id_viaje IS NULL) THEN 'VIATICO'::text
-            ELSE 'PEAJE'::text
-        END AS tipo,
-    COALESCE(v.fecha_inicio, vc.fecha) AS fecha,
-    r.importe_real AS monto,
-    v.id_vehiculo,
-    r.id_viaje,
-    r.id_viatico_chofer
-   FROM ((costo_resolucion r
-     LEFT JOIN viaje v USING (id_viaje))
-     LEFT JOIN viatico_chofer vc USING (id_viatico_chofer))
-  WHERE (r.estado = 'VIGENTE'::text)
+WITH importes_reubicados AS (
+    SELECT l.id_resolucion, f.fecha, SUM(l.monto) AS monto
+    FROM costo_resolucion_legado l
+    JOIN fecha_reconocimiento_costo_legado f USING (origen)
+    WHERE l.estado = 'REGISTRADO'
+    GROUP BY l.id_resolucion, f.fecha
+), resoluciones AS (
+    SELECT r.id_resolucion,
+        CASE WHEN r.id_viaje IS NULL THEN 'VIATICO'::text ELSE 'PEAJE'::text END AS tipo,
+        COALESCE(v.fecha_inicio, vc.fecha) AS fecha,
+        r.importe_real, v.id_vehiculo, r.id_viaje, r.id_viatico_chofer
+    FROM costo_resolucion r
+    LEFT JOIN viaje v USING (id_viaje)
+    LEFT JOIN viatico_chofer vc USING (id_viatico_chofer)
+    WHERE r.estado = 'VIGENTE'
+)
+SELECT r.tipo, r.fecha, (r.importe_real - COALESCE(i.monto, 0))::numeric(14,2) AS monto,
+    r.id_vehiculo, r.id_viaje, r.id_viatico_chofer
+FROM resoluciones r
+LEFT JOIN (
+    SELECT id_resolucion, SUM(monto) AS monto FROM importes_reubicados GROUP BY id_resolucion
+) i USING (id_resolucion)
+WHERE i.id_resolucion IS NULL OR r.importe_real <> i.monto
+UNION ALL
+SELECT r.tipo, i.fecha, i.monto::numeric(14,2), r.id_vehiculo, r.id_viaje, r.id_viatico_chofer
+FROM resoluciones r JOIN importes_reubicados i USING (id_resolucion)
 UNION ALL
  SELECT 'MANTENIMIENTO'::text AS tipo,
     mantenimiento.fecha_inicio AS fecha,
@@ -4510,3 +4540,148 @@ $$;
 DROP TRIGGER IF EXISTS usuario_invalidar_recuperacion ON usuario;
 CREATE TRIGGER usuario_invalidar_recuperacion AFTER UPDATE ON usuario
 FOR EACH ROW EXECUTE FUNCTION invalidar_recuperacion_usuario();
+
+-- 085 Préstamos y categorías
+CREATE TABLE categoria_compra (
+    id_categoria_compra integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    codigo text UNIQUE,
+    nombre varchar(100) NOT NULL CHECK (btrim(nombre)<>''),
+    estado boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX categoria_compra_nombre ON categoria_compra(lower(btrim(nombre)));
+INSERT INTO categoria_compra(codigo,nombre) VALUES
+('GENERAL','Compra general'),('COMBUSTIBLE','Combustible'),('SUELDOS','Sueldos'),
+('IESS','Aportes al IESS'),('QUIROGRAFARIO','Préstamo quirografario'),
+('LUBRICANTES','Lubricantes'),('REPUESTOS','Repuestos'),('SERVICIOS','Servicios'),
+('MANTENIMIENTO','Mantenimiento'),('OTROS','Otros');
+ALTER TABLE factura_proveedor
+    ADD COLUMN id_categoria_compra integer REFERENCES categoria_compra,
+    ADD COLUMN descripcion_compra text,
+    ADD COLUMN periodo_sueldos date CHECK (extract(day FROM periodo_sueldos)=1);
+CREATE TABLE descripcion_factura_historica (
+    id_factura_proveedor integer PRIMARY KEY REFERENCES factura_proveedor,
+    texto text NOT NULL CHECK (btrim(texto)<>'')
+);
+DROP TRIGGER IF EXISTS mantenimiento_catalogar_tipo_heredado ON mantenimiento;
+UPDATE tipo_trabajo_mantenimiento SET estado=false WHERE upper(trim(nombre)) IN
+('ARREGLO','COMPRA','COMPRAS','FLETE','BILLY SILVA','GASOLINA','CAMBIO','REPUESTO','REPARO','REPARACION','REVISION','VULCANIZADORA');
+INSERT INTO tipo_trabajo_mantenimiento(nombre) VALUES
+('Cambio de aceite'),('Cambio de filtros'),('Reparación de motor'),('Reparación de frenos'),
+('Vulcanización'),('Alineación y balanceo'),('Reparación eléctrica'),('Cambio de neumáticos'),('Otros')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE prestamo (
+    id_prestamo integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    origen integer UNIQUE REFERENCES movimiento_financiero_historico,
+    tipo text NOT NULL CHECK(tipo IN ('RECIBIDO','OTORGADO')),
+    persona text NOT NULL CHECK(btrim(persona)<>''),
+    fecha date NOT NULL,
+    monto numeric(14,2) NOT NULL CHECK(monto>0 AND monto<>'NaN'),
+    medio text NOT NULL CHECK(medio IN ('EFECTIVO','TRANSFERENCIA','CHEQUE') OR (origen IS NOT NULL AND medio='SIN CONFIRMAR')),
+    numero_cheque text,
+    descripcion text,
+    CHECK((medio='CHEQUE')=(numero_cheque IS NOT NULL))
+);
+CREATE TABLE devolucion_prestamo (
+    id_devolucion integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_prestamo integer NOT NULL REFERENCES prestamo,
+    fecha date NOT NULL,
+    monto numeric(14,2) NOT NULL CHECK(monto>0 AND monto<>'NaN'),
+    medio text NOT NULL CHECK(medio IN ('EFECTIVO','TRANSFERENCIA','CHEQUE')),
+    numero_cheque text,
+    descripcion text,
+    CHECK((medio='CHEQUE')=(numero_cheque IS NOT NULL))
+);
+CREATE INDEX devolucion_por_prestamo ON devolucion_prestamo(id_prestamo);
+CREATE FUNCTION importar_prestamo_historico() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.concepto IN ('PRESTAMO','PRESTAMO_RECIBIDO') THEN
+        INSERT INTO prestamo(origen,tipo,persona,fecha,monto,medio,numero_cheque,descripcion)
+        VALUES(NEW.id_movimiento_financiero_historico,CASE WHEN NEW.concepto='PRESTAMO' THEN 'OTORGADO' ELSE 'RECIBIDO' END,
+            NEW.beneficiario,NEW.fecha,NEW.monto,CASE WHEN NEW.numero_cheque IS NULL THEN 'SIN CONFIRMAR' ELSE 'CHEQUE' END,
+            NEW.numero_cheque,NEW.observacion);
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER importar_prestamos AFTER INSERT ON movimiento_financiero_historico
+    FOR EACH ROW EXECUTE FUNCTION importar_prestamo_historico();
+INSERT INTO prestamo(origen,tipo,persona,fecha,monto,medio,numero_cheque,descripcion)
+SELECT id_movimiento_financiero_historico,CASE WHEN concepto='PRESTAMO' THEN 'OTORGADO' ELSE 'RECIBIDO' END,
+    beneficiario,fecha,monto,CASE WHEN numero_cheque IS NULL THEN 'SIN CONFIRMAR' ELSE 'CHEQUE' END,numero_cheque,observacion
+FROM movimiento_financiero_historico WHERE concepto IN ('PRESTAMO','PRESTAMO_RECIBIDO');
+ALTER TABLE prestamo
+    ADD COLUMN fecha_anulacion timestamptz,
+    ADD COLUMN motivo_anulacion varchar(150),
+    ADD COLUMN anulado_por integer REFERENCES usuario(id_usuario),
+    ADD CONSTRAINT prestamo_anulacion_completa CHECK (
+        (fecha_anulacion IS NULL AND motivo_anulacion IS NULL AND anulado_por IS NULL)
+        OR (fecha_anulacion IS NOT NULL AND NULLIF(btrim(motivo_anulacion),'') IS NOT NULL AND anulado_por IS NOT NULL)
+    );
+CREATE VIEW flujo_prestamo AS
+SELECT id_prestamo,persona,fecha,numero_cheque,tipo='RECIBIDO' entrada,monto,'Préstamo' movimiento FROM prestamo WHERE fecha_anulacion IS NULL
+UNION ALL
+SELECT p.id_prestamo,p.persona,d.fecha,d.numero_cheque,p.tipo='OTORGADO',d.monto,'Devolución'
+FROM devolucion_prestamo d JOIN prestamo p USING(id_prestamo) WHERE p.fecha_anulacion IS NULL;
+
+-- 087 Consumo mensual de Mechita
+INSERT INTO categoria_compra(codigo,nombre) VALUES ('CONSUMO_MENSUAL','Consumo mensual')
+ON CONFLICT (lower(btrim(nombre))) DO UPDATE SET codigo='CONSUMO_MENSUAL',estado=true
+WHERE categoria_compra.codigo IS NULL;
+
+-- El vínculo se guarda aparte para conservar los documentos históricos inmutables.
+CREATE TABLE consumo_mechita (
+    id_factura_proveedor integer PRIMARY KEY REFERENCES factura_proveedor,
+    periodo date NOT NULL CHECK (extract(day FROM periodo)=1),
+    vigente boolean NOT NULL DEFAULT true
+);
+CREATE UNIQUE INDEX consumo_mechita_mes_activo ON consumo_mechita(periodo) WHERE vigente;
+
+CREATE FUNCTION actualizar_consumo_mechita() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP='UPDATE' THEN
+        UPDATE consumo_mechita SET vigente=NEW.estado='REGISTRADA'
+        WHERE id_factura_proveedor=NEW.id_factura_proveedor;
+    ELSIF NEW.historico AND NEW.hoja_origen='CHEQUES' AND NEW.archivo_origen='ENERO -2026-new.xlsm' THEN
+        INSERT INTO consumo_mechita(id_factura_proveedor,periodo,vigente)
+        SELECT NEW.id_factura_proveedor,x.periodo,NEW.estado='REGISTRADA'
+        FROM consumo_mechita_origen x JOIN proveedor p ON p.id_proveedor=NEW.id_proveedor
+        WHERE upper(btrim(p.nombre))='MECHITA' AND x.numero=NEW.numero_factura AND x.total=NEW.total;
+    END IF;
+    RETURN NEW;
+END $$;
+-- CHEQUES, filas 38 y 39. No inferir el período a partir del importe o de la palabra diésel.
+CREATE VIEW consumo_mechita_origen(numero,total,periodo) AS VALUES
+    ('180936',7108.74,DATE '2025-09-01'), ('180938',6231.97,DATE '2025-11-01');
+INSERT INTO consumo_mechita(id_factura_proveedor,periodo,vigente)
+SELECT f.id_factura_proveedor,x.periodo,f.estado='REGISTRADA'
+FROM factura_proveedor f JOIN proveedor p USING(id_proveedor)
+JOIN consumo_mechita_origen x ON f.numero_factura=x.numero AND f.total=x.total
+WHERE f.historico AND f.hoja_origen='CHEQUES' AND f.archivo_origen='ENERO -2026-new.xlsm'
+    AND upper(btrim(p.nombre))='MECHITA';
+CREATE TRIGGER sincronizar_consumo_mechita AFTER INSERT OR UPDATE OF estado ON factura_proveedor
+    FOR EACH ROW EXECUTE FUNCTION actualizar_consumo_mechita();
+
+-- El gasto conserva su vehículo. El documento indica si se pagó fuera de Mechita.
+CREATE TABLE gasto_documento_origen (
+    id_gasto integer PRIMARY KEY REFERENCES gasto,
+    id_factura_proveedor integer NOT NULL REFERENCES factura_proveedor,
+    pago_directo boolean NOT NULL
+);
+CREATE INDEX gasto_documento_factura ON gasto_documento_origen(id_factura_proveedor);
+
+-- Cada referencia representa un pago financiado, un préstamo o una diferencia provisional.
+CREATE TABLE conciliacion_mechita_origen (
+    referencia text PRIMARY KEY,
+    id_pago_proveedor integer UNIQUE REFERENCES pago_proveedor,
+    id_prestamo integer UNIQUE REFERENCES prestamo,
+    id_gasto integer UNIQUE REFERENCES gasto,
+    CHECK (num_nonnulls(id_pago_proveedor,id_prestamo,id_gasto)=1)
+);
+
+-- Ajustes de conciliación sin movimiento de caja ni modificación de gastos operativos.
+CREATE TABLE ajuste_conciliacion_mechita (
+    referencia text PRIMARY KEY,
+    fecha date NOT NULL,
+    importe numeric(14,2) NOT NULL CHECK (importe <> 0 AND importe <> 'NaN'::numeric),
+    motivo text NOT NULL CHECK (btrim(motivo) <> '')
+);

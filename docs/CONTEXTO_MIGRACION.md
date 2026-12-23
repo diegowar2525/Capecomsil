@@ -312,3 +312,69 @@ Los pasos 3 y 4 están implementados con los límites de validación indicados a
 ## Avance de noviembre tras integración
 
 Revisión nueva: 158 viajes preliminares, 331 entregas, 1.367.000 galones y $34.275,00. Siete enlaces entre destinos requieren distancia/peajes; estados y conciliación pendientes. Detalles en el apartado de avance de MIGRACION_NOVIEMBRE_2026.md. Catálogos de ensayo consultados sin mutaciones; 9/9 unitarias aprobadas. No se cargó noviembre.
+
+## Préstamos y compras · migración 085
+
+En bases existentes, aplicar 085_prestamos_y_categorias.sql una sola vez. Las bases nuevas ya contienen estas estructuras en schema.sql. Los préstamos sin factura se registran en prestamo y devolucion_prestamo. El origen histórico único enlaza los movimientos PRESTAMO y PRESTAMO_RECIBIDO. Sin evidencia de devolución aparecen por verificar. La vista flujo_prestamo incluye los movimientos documentados por fecha, con los cheques emitidos en el registro de cheques. No sumar de nuevo el origen histórico en caja. Las cuentas de Mechita con factura conservan sus pagos y el período de sueldos en prestamo_mechita.
+
+Para recuperar textos después de la carga histórica de 2026, ejecutar desde la raíz con PowerShell 7 y la base configurada en server/.env:
+
+```powershell
+./server/scripts/migracion/descripciones-facturas.ps1
+./server/scripts/migracion/descripciones-facturas.ps1 -Aplicar
+```
+
+La primera ejecución simula y revierte. La segunda agrega solo textos faltantes a descripcion_factura_historica. Compara archivo, hoja, fila, importe y referencias disponibles en los libros locales de .local-migracion/2026. Los comprobantes agrupados utilizan la evidencia de costo_resolucion_legado. Las excepciones verificadas usan REGISTRO CHEQUES fila 30 para 181826 y GASTO MECHITA de abril I115 para IESS Arévalo. Para enero, usar exclusivamente el libro ENERO -2026-new.xlsm de Descargas (parámetro -Enero). Contrastar CHEQUES con REGISTRO CHEQUES, incluso si está oculta. Se actualizaron 11 textos y se recuperó PROV-SRI-959 en la fila 128 por proveedor, importe y cheque. La fila 126 del libro vigente es del IESS. Se conservan los textos cotejados en .local-migracion/2026/conciliacion-descripciones.json. Las facturas 181057 y 181827 corresponden a las quincenas de enero según REGISTRO CHEQUES, filas 23 y 31. Revisar por separado la discrepancia de agosto en 195628 antes de reclasificar.
+
+## Consumo mensual de Mechita (087)
+
+- Aplicar 087_consumo_mensual_mechita.sql después de 086. La tabla consumo_mechita vincula una factura vigente por mes. La anulación libera el mes y conserva el vínculo histórico.
+- Los siete rubros de Costos y gastos del mes se financian por Mechita. Se computan una vez en el resultado del mes operativo. En caja se usan los pagos efectivos de proveedores y los movimientos de préstamos. Se excluye la parte de comprobantes que respalda costos operativos internos.
+- Registrar en Facturas de proveedores con Mechita, categoría Consumo mensual y el mes financiado. El resumen compara el importe con IVA y los costos, muestra el saldo actual incluyendo pagos posteriores y conserva las diferencias sin ajustes automáticos.
+- CHEQUES de ENERO -2026-new.xlsm, filas 38 y 39, respalda 180936 (septiembre de 2025) y 180938 (noviembre de 2025), pagadas en febrero de 2026. No deducir consumo por el texto diésel. Sueldos y Otros se mantienen aparte.
+- En el ensayo local enero de 2026 conserva 7.533,71 pendientes de facturar, con desembolsos de 13.142,32 y flujo neto de 2.193,18. Los 0,25 de diferencia con el cuadro inferior de Excel no generan movimientos.
+
+## Conciliación de abril de 2026 (088)
+
+Aplicar 088_gasto_documento_origen.sql y, tras cargar los datos históricos, database/conciliar_abril_2026.sql. El esquema nuevo ya incluye la tabla. El script de abril conserva los documentos y pagos IESS anulados como origen de los gastos de 27,08 (ticket 1856) y 274,50 (RAB3947, cierre del 30 de abril). El cheque 885 se registra como pago único de SRI - ANT con referencia interna REF-CH-885-202604, sin factura fiscal. Los tres gastos por vehículo vinculados como directos se muestran aparte y siguen afectando al resultado.
+
+El consumo de Mechita incluye anticipos pequeños sin cheque como el de enero. Las remuneraciones facturadas por Sueldos se gestionan aparte. En abril el consumo pendiente de facturar es 8.499,91 y las matrículas suman 645,34. El costo global es 9.145,25. Esta reclasificación se limita a los comprobantes verificados de abril.
+
+El resumen mensual muestra únicamente los conceptos financiados por Mechita. En abril suman 8.499,91 y el resultado mensual sobre los ingresos facturados es 21.541,80. Las matrículas figuran en pagos a proveedores bajo SRI - ANT, cheque 885. El consolidado incluye los gastos directos en costos_globales sin volver a restar los pagos.
+
+## IESS financiado por Mechita en mayo y junio
+
+Tras importar ambos meses y conciliar abril, ejecutar database/conciliar_iess_mechita_2026.sql. Mayo incorpora 274,50 de Arévalo en RAB3947 al cierre, sin cheque. Quedan 8.383,11 frente a 8.383,13 en Excel (un centavo entre el detalle y F125 y otro en AAJ0810). Junio reclasifica 2006, 2045 y 78010 por 381,82 en total. No repetir 2045 en julio. Octubre ya incluye 2311. Revisar agosto I109 antes de imputar 538,90 porque H109 solo difiere en 11,50. No imputar diferencias sin respaldo.
+
+## Conciliación de junio (089)
+
+Aplicar 089_conciliacion_mechita.sql y ejecutar database/conciliar_junio_2026.sql tras importar junio, el ajuste de julio del 2038 y la conciliación del IESS. Los tickets 1982 y 2040 son flete y préstamo financiados por Mechita, sin salida directa de caja. El 2038 se reconoce el 29 de junio y mantiene los viajes de julio. Junio documentado 8.935,31. La diferencia provisional de 172,06 se registró en gastos al cierre y se muestra aparte hasta completar 9.107,37 pendientes de facturar. El consolidado incluye la diferencia y excluye el principal del préstamo. Julio queda en 6.832,65.
+
+
+### Retornos históricos y consulta de costos de 2026
+
+Tras la carga histórica y la conciliación de Mechita, se aplicó en la base local de ensayo database/corregir_retornos_periodos_2026.sql. Conserva auditoría de los datos originales. La segunda simulación encontró cero retornos pendientes. Entre febrero y noviembre se estimaron 1.392 regresos a la terminal de origen, incluidos 222 con trayecto inverso y uno vía Jipijapa con dos tramos inversos. Se conservaron precios, resoluciones, compras y documentos. Enero conserva sus trayectos. Castro queda solo el 6 de enero y Agapito añade el 22 de junio como período independiente ($34,51).
+
+En junio el combustible estimado pasó de $2.406,19 a $4.372,09 frente a $5.324,65 adquiridos. La base generada es $5.245,52 más $60 de extras. Las dos quincenas suman $4.102,08 y se pagaron en julio. Los pagos colectivos se consultan por mes completo sin repartirlos entre conductores. Las compras sin placa quedan sin asignar. El importe adquirido no permite conocer el consumo físico. Se verificó la coincidencia del importe documentado con Resumen de enero a noviembre.
+
+### Comprobantes de Arévalo y reserva de diciembre
+
+Después de corregir retornos, se aplicó database/conciliar_arevalo_2026.sql en la base local de ensayo. El reparto histórico es estimado y fue autorizado por el usuario. El ticket 2091 (GASTO MECHITA de julio, fila 72) conserva $29 entre viático $12, peaje del viaje 3176 $12 y reparación del stop $5 para RAB3947. Julio mantiene $6.832,65 documentados.
+
+El ticket 2453 (GASTO MECHITA de noviembre actualizado, fila 114) del 29/11 cubre del 30/11 al 05/12. Se asignaron $15 al viático 2920 del 30/11. Noviembre queda en $9.922,36 documentados. Al migrar diciembre, conciliar únicamente los $99 restantes en movimiento_financiero_historico con concepto DESEMBOLSO_PENDIENTE. Conservar la fecha del comprobante, descontar del saldo lo asignado y evitar importar otra vez los $114 o generar otra salida de caja.
+
+### Continuidad de recorridos
+
+Al elegir vehículo sin fecha se anticipa el último destino registrado. Al indicar la fecha, la última ubicación se obtiene del destino del último tramo del viaje registrado más reciente del vehículo hasta la fecha elegida. Si hay varios el mismo día, se usa el de mayor id. La salida se puede corregir en el formulario. Si la salida difiere del terminal de carga, el primer tramo cubre ese desplazamiento sin entrega y entra en kilómetros, combustible y peajes. Tarifas y viáticos se calculan desde el terminal de carga. Sin destino adicional, el vehículo queda en la última entrega. Los viajes ya guardados conservan su recorrido aunque cambie el anterior. Las ubicaciones históricas pueden incluir retornos estimados durante la migración.
+
+### Conciliación de julio y revisión de agosto a noviembre de 2026
+
+Se aplicó database/conciliar_julio_2026.sql en la base local de ensayo tras la carga de agosto. El flete 2047 ($130) se vincula al pago existente y $15 del 2089 se reconocen el 27/07 conservando el viático operativo del 01/08. Julio suma $6.977,65 documentados y $601,68 provisionales ($547,96 más $53,72 de Oficina), total pendiente de facturar $7.579,33. El IESS 2045 permanece exclusivamente en junio.
+
+Revisión sin ajustes adicionales. Agosto queda en $7.421,50 tras el traslado de $15. Revisar los tickets 2123 y 2157 ($90 asignados a septiembre), el peaje 2137 ($6), el viático provisional de Ortega ($12) y el flete 2163 ($150 en Proveedores). Los subtotales de GASTO MECHITA omiten la fila 4 de agosto, las filas 4 y 145 de septiembre y las filas 83 a 157 de octubre. Para noviembre se utilizó 11-actualizado y se mantiene la reserva de $99 del comprobante 2453.
+
+### Conciliación de agosto y septiembre de 2026
+
+En ensayo se aplicaron 090_ajuste_conciliacion_mechita.sql y conciliar_agosto_septiembre_2026.sql tras la conciliación de julio. Los tickets 2123 y 2157 reconocen $90 en agosto conservando las asignaciones operativas de septiembre. El 2137 ($6) conserva la fecha original 23/09 en el respaldo. Por secuencia en GASTO MECHITA de agosto, fila 65, y coincidencia de la ruta con el viaje extra, se asignó provisionalmente al viaje 2210 del 23/08. El viático de Ortega del 25/08 conserva $12 estimados y $0 documentados. Agosto G112 suma $7.505,50 más $174,86 provisionales, total $7.680,36.
+
+El flete 2163 ($150) queda financiado por Mechita, excluido de caja directa. Septiembre conserva $10.558,28 documentados. Por indicación del usuario se concilió con G162 mediante un ajuste provisional de −$2.215,70, total $8.342,58. La tabla ajuste_conciliacion_mechita afecta la conciliación, sin reducir el gasto operativo ni generar caja. Revisar cuando llegue la factura porque la plantilla repite valores de agosto.
