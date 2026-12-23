@@ -1,4 +1,5 @@
 export const fields = [
+    { name: 'recibo_mechita', label: 'Recibo de Mechita · incluir en la factura mensual', type: 'checkbox' },
     { name: 'id_categoria_gasto', label: 'Categoría', type: 'select', source: 'id_categoria_gasto' },
     {
         "name": "fecha",
@@ -30,7 +31,8 @@ export const fields = [
     },
     {
         "name": "numero_comprobante",
-        "label": "Comprobante",
+        "label": "Comprobante o número de recibo",
+        requiredWhen: { field: 'recibo_mechita', value: true },
         "type": "text",
         "required": false,
         "maxLength": 100

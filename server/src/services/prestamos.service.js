@@ -16,7 +16,8 @@ function movimiento(data) {
 
 async function consultar(id, client = pool, query) {
     const {rows} = await client.query(`
-        SELECT p.*,p.fecha::text AS fecha, d.devoluciones, CASE WHEN p.fecha_anulacion IS NULL THEN (p.monto-d.total)::text ELSE '0.00' END saldo,
+        SELECT p.*, (SELECT r.numero FROM recibo_mechita_linea l JOIN recibo_mechita r USING(id_recibo_mechita)
+            WHERE l.clave='PRESTAMO:'||p.id_prestamo) numero_recibo,p.fecha::text AS fecha, d.devoluciones, CASE WHEN p.fecha_anulacion IS NULL THEN (p.monto-d.total)::text ELSE '0.00' END saldo,
             CASE WHEN p.fecha_anulacion IS NOT NULL THEN 'ANULADO'
                 WHEN p.monto=d.total THEN 'DEVUELTO'
                 WHEN p.origen IS NOT NULL AND d.total=0 THEN 'POR VERIFICAR'
@@ -46,7 +47,7 @@ async function devolver(client,id,data) {
         VALUES($1,$2,$3,$4,$5,$6)`,[id,...valores]);
 }
 
-async function guardar(data, existente, db = pool) {
+async function guardar(data, existente, db = pool, usuario) {
     const client = await db.connect();
     try {
         await client.query('BEGIN');
@@ -60,6 +61,9 @@ async function guardar(data, existente, db = pool) {
             const resultado = await client.query(`INSERT INTO prestamo(tipo,persona,fecha,monto,medio,numero_cheque,descripcion)
                 VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id_prestamo`,[data.tipo,persona,...movimiento(data)]);
             id = resultado.rows[0].id_prestamo;
+            if (data.recibo_mechita === true) {
+                await require('./financiacion_mechita.service').financiar(client,'PRESTAMO',id,data.fecha,data,usuario);
+            }
             if (data.devolucion) await devolver(client,id,{...data.devolucion,monto:data.monto});
         }
         const registro = await consultar(id,client);

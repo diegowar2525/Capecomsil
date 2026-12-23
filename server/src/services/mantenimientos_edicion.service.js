@@ -24,6 +24,7 @@ const updateMantenimiento = async (id,data,idActor) => {
         const actual = await mantenimientoModel.findByIdForUpdate(client,id);
         if (!actual) throw createHttpError('Mantenimiento no encontrado',404);
         if (actual.estado !== 'REGISTRADO') throw createHttpError('No se puede editar un trabajo anulado',409);
+        if (actual.id_recibo_mechita) throw createHttpError('Anule el trabajo con recibo y registre la corrección',409);
         if (actual.version !== version) throw createHttpError('El trabajo cambió; vuelva a consultarlo antes de editar',409);
         if (data.factura || (data.id_factura_proveedor != null && Number(data.id_factura_proveedor) !== actual.id_factura_proveedor)
             || (data.modalidad_pago && data.modalidad_pago !== (actual.id_factura_proveedor ? 'EXISTENTE' : 'DIRECTO'))) {

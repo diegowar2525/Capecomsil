@@ -4,6 +4,8 @@ const pagoValidator = require('../utils/validators/pago_proveedor.validators');
 const { createHttpError } = require('../utils/errors/http.error');
 const facturaYPago = async (client, data, lineas) => {
   if (typeof data.pagado !== 'boolean') throw createHttpError('Indique si la factura está pagada', 400);
+  if ((await client.query("SELECT FROM proveedor WHERE id_proveedor=$1 AND upper(btrim(nombre))='MECHITA'", [data.id_proveedor])).rowCount)
+    throw createHttpError('Para Mechita seleccione Recibo de Mechita y facture el consumo al cierre del mes', 400);
   const factura = await createFacturaEnTransaccion(client, {
     id_proveedor: data.id_proveedor, numero_factura: data.numero_factura, fecha_emision: data.fecha,
     fecha_vencimiento: data.fecha_vencimiento,

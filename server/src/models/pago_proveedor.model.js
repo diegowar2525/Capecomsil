@@ -1,10 +1,13 @@
 const pool = require("../config/database");
 
+const recibo = `(SELECT rm.numero FROM recibo_mechita_linea rl JOIN recibo_mechita rm USING(id_recibo_mechita)
+    WHERE rl.clave='FLETE:'||p.id_pago_proveedor) numero_recibo`;
+
 const findById = async (id, client = pool) => {
     const result = await client.query(
         `
         SELECT
-            p.*, f.id_proveedor, f.numero_factura, pr.nombre AS nombre_proveedor
+            p.*, ${recibo}, f.id_proveedor, f.numero_factura, pr.nombre AS nombre_proveedor
         FROM
             pago_proveedor p
             JOIN factura_proveedor f USING (id_factura_proveedor)
@@ -22,7 +25,7 @@ const findAll = async (filtros, client = pool) => {
     const result = await client.query(
         `
         SELECT
-            p.*,
+            p.*, ${recibo},
             f.id_proveedor,
             f.numero_factura, pr.nombre AS nombre_proveedor
         FROM

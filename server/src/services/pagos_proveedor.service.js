@@ -39,7 +39,7 @@ const getCuentasPorPagar = async (id) => {
     return await facturaModel.findCuentasPorPagar(id);
 };
 
-const createPago = async (data) => {
+const createPago = async (data, usuario) => {
     const datosValidados = validateData(data);
     const client = await pool.connect();
     try {
@@ -64,6 +64,10 @@ const createPago = async (data) => {
         const pago = await pagoModel.create(client, datosValidados);
         if (!pago) {
             throw createHttpError("El monto supera el saldo pendiente de la factura", 409);
+        }
+        if (data.recibo_mechita === true) {
+            await require('./financiacion_mechita.service').financiar(client,'FLETE',pago.id_pago_proveedor,
+                datosValidados.fecha_pago,data,usuario);
         }
         const resumen = await facturaModel.findById(factura.id_factura_proveedor, client);
         await client.query("COMMIT");

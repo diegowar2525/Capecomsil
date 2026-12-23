@@ -97,6 +97,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                         );
                     const {
                         when: _when,
+                        hiddenWhen: _hiddenWhen,
                         source,
                         defaultChecked,
                         defaultValue,

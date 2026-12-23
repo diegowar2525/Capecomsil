@@ -20,6 +20,7 @@ const createPago = async (id, data) => {
         if (mantenimiento.estado !== "REGISTRADO") {
             throw createHttpError("El trabajo está anulado", 409);
         }
+        if (mantenimiento.id_recibo_mechita) throw createHttpError('El recibo se paga en la factura mensual de Mechita', 409);
         if (mantenimiento.pago_directo_automatico) {
             throw createHttpError("El pago se administra junto con el mantenimiento; edite el trabajo para corregirlo", 409);
         }

@@ -34,7 +34,7 @@ const getMantenimientoById = async (id, client = pool) => {
     };
 };
 
-const createMantenimiento = async (data) => {
+const createMantenimiento = async (data, usuario) => {
 
     const client = await pool.connect();
     try {
@@ -60,7 +60,14 @@ const createMantenimiento = async (data) => {
             mantenimiento.id_mantenimiento,
             client
         );
-        if (!mantenimiento.id_factura_proveedor) {
+        if (data.recibo_mechita === true) {
+            if (mantenimiento.id_factura_proveedor || Number(mantenimiento.monto) <= 0)
+                throw createHttpError('El recibo requiere un importe positivo y un trabajo sin factura', 400);
+            const recibo = await require('./recibo_mechita.service').registrar(client, datosValidados.numero_comprobante,
+                datosValidados.fecha_inicio, usuario, data);
+            await client.query('UPDATE mantenimiento SET id_recibo_mechita=$1 WHERE id_mantenimiento=$2',
+                [recibo, mantenimiento.id_mantenimiento]);
+        } else if (!mantenimiento.id_factura_proveedor) {
             await facturacionService.crearPagoDirecto(client, mantenimiento, datosValidados.numero_comprobante);
         }
         const actualizado = await getMantenimientoById(mantenimiento.id_mantenimiento, client);

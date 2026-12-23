@@ -20,6 +20,9 @@ const facturasParaRendicion = async (id = null, client = pool) => (await client.
     FROM factura_proveedor f JOIN proveedor p USING (id_proveedor)
     ${resumenRendicion}
     WHERE ($1::int IS NULL OR f.id_factura_proveedor=$1) AND f.estado='REGISTRADA'
+        AND upper(btrim(p.nombre)) <> 'MECHITA'
+        AND NOT EXISTS (SELECT FROM pago_proveedor pago JOIN conciliacion_mechita_origen origen USING(id_pago_proveedor)
+            WHERE pago.id_factura_proveedor=f.id_factura_proveedor AND pago.estado='REGISTRADO')
         AND f.importe_ajuste_cierre=0 AND f.total>rendicion.aplicado
         AND NOT EXISTS (SELECT 1 FROM detalle_factura_proveedor d
             WHERE d.id_factura_proveedor=f.id_factura_proveedor AND d.tipo_concepto='PRODUCTO')

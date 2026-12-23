@@ -1,12 +1,12 @@
 import { resumirTrabajo } from './domain/historial.js';
 export const actions = [
     { id: 'annulPayment', label: 'Anular pago directo', permission: 'gastos.anular', states: ['REGISTRADO'],
-        available: row => !row.id_factura_proveedor && !row.pago_directo_automatico,
+        available: row => !row.id_recibo_mechita && !row.pago_directo_automatico && !row.id_factura_proveedor,
         fields: [
             { name: 'id_pago_mantenimiento', label: 'Pago directo', type: 'select', source: 'pagos_directos', required: true },
             { name: 'motivo', label: 'Motivo', type: 'textarea', required: true, maxLength: 150 }
         ] },
-    { id: 'edit', label: 'Editar', states: ['REGISTRADO'] },
+    { id: 'edit', label: 'Editar', available: row => !row.id_recibo_mechita, states: ['REGISTRADO'] },
     {
         id: 'history', label: 'Historial de cambios', readOnly: true, tables: [{
             name: 'historial', label: 'Modificaciones', rowKey: 'id_historial', columns: [
@@ -16,7 +16,7 @@ export const actions = [
         }]
     },
     {
-        id: 'pay', label: 'Registrar pago al taller', states: ['REGISTRADO'], available: row => !row.id_factura_proveedor && !row.pago_directo_automatico, fields: [
+        id: 'pay', label: 'Registrar pago al taller', states: ['REGISTRADO'], available: row => !row.id_recibo_mechita && !row.pago_directo_automatico && !row.id_factura_proveedor, fields: [
             { name: 'fecha', label: 'Fecha del pago', type: 'date', required: true },
             { name: 'monto', label: 'Monto pagado', type: 'number', required: true, min: 0.01, step: 0.01 },
             { name: 'numero_comprobante', label: 'Comprobante (opcional)', maxLength: 100 },

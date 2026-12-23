@@ -1,3 +1,4 @@
+import { RecibosMechita } from './RecibosMechita.jsx';
 import { dinero } from '../../../domain/dinero.js';
 import { importeFactura, ingresoVisual } from '../../../domain/importeVisual.js';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
@@ -84,7 +85,7 @@ const columnasProveedores = [
     { key: 'fecha_pago', label: 'Fecha de pago', format: fechaFactura }
 ];
 
-export function MensualContenido({ data, compact = false, encabezado }) {
+export function MensualContenido({ data, compact = false, encabezado, refresh }) {
     const ingresos = ingresosPorEmpresa(data.facturacion ?? []);
     const totalesFacturacion = totalesFacturacionMensual(data);
     const generado = totalesFacturacion.total_cobrable;
@@ -119,6 +120,7 @@ export function MensualContenido({ data, compact = false, encabezado }) {
                         porcentaje: Number(data.total_costos) ? Number(row.importe) * 100 / Number(data.total_costos) : 0
                     }))}
                     totals={{ importe: data.total_costos }} />
+                {!compact && <RecibosMechita consumo={consumo} mes={data.mes} refresh={refresh} />}
                 {consumo && (consumo.numero_factura || Number(consumo.registrado)>0) && <div className="resumen-consumo">
                     <strong>Mechita · Consumo mensual</strong>
                     {Number(consumo.provisional)!==0 && <>

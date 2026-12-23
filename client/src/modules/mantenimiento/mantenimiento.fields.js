@@ -85,7 +85,8 @@ export const fields = [
         "source": "id_factura_proveedor",
         "required": true
     },
-    { name: 'numero_comprobante', label: 'Comprobante del pago (opcional)', maxLength: 100, when: { field: 'modalidad_pago', value: 'DIRECTO' } },
+    { name: 'recibo_mechita', label: 'Recibo de Mechita · incluir en la factura mensual', type: 'checkbox', when: { field: 'modalidad_pago', value: 'DIRECTO' } },
+    { name: 'numero_comprobante', label: 'Número de comprobante', requiredWhen: { field: 'recibo_mechita', value: true }, maxLength: 100, when: { field: 'modalidad_pago', value: 'DIRECTO' } },
     {
         name: 'factura', label: 'Factura', type: 'group', when: { field: 'modalidad_pago', value: 'NUEVA' },
         fields: facturaFields.filter(field => !['id_proveedor', 'incluir_recepcion_inicial', 'recepcion_inicial'].includes(field.name)).map(field => field.name === 'detalles' ? {...field,fields:field.fields.map(item => item.name === 'descuento' ? {...item,required:false,defaultValue:'0'} : item)} : field)

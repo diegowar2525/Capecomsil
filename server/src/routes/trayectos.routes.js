@@ -1,4 +1,4 @@
-const { exigirPermiso } = require("../middlewares/auth.middleware");
+const { exigirPermiso, exigirJefe } = require("../middlewares/auth.middleware");
 const express = require("express");
 const router = express.Router();
 
@@ -6,6 +6,13 @@ const trayectosController = require("../controllers/trayectos.controller");
 const peajes = require('../services/configuracion_peaje_trayecto.service');
 const { validateId } = require('../utils/validators/common.validators');
 const trayectoModel = require('../models/trayecto.model');
+
+router.post('/:id/historico', exigirPermiso('configuraciones.crear'), exigirJefe, async (req, res, next) => {
+    try {
+        const { completar } = require('../services/historico_trayecto.service');
+        res.status(201).json(await completar(req.params.id, req.body, req.auth.usuario.id_usuario));
+    } catch (error) { next(error); }
+});
 
 router.get('/:id/viaticos', exigirPermiso('catalogos.consultar'), async (req, res, next) => {
     try {

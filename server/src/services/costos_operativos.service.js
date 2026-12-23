@@ -11,7 +11,7 @@ const filtros = (q = {}) => {
   const desde = validateDate(q.desde), hasta = validateDate(q.hasta);
   if (desde > hasta) throw createHttpError('Rango de fechas inválido', 400);
   const situacion = q.situacion || null, concepto = q.concepto || null;
-  if (situacion && !['PENDIENTE_RESOLVER', 'PENDIENTE_PAGO', 'PAGADO', 'SIN_COSTO', 'AUTOMATICO', 'CALCULADO', 'PENDIENTE_ESTIMACION'].includes(situacion)) throw createHttpError('Situación inválida', 400);
+  if (situacion && !['PENDIENTE_RESOLVER', 'PENDIENTE_PAGO', 'PAGADO', 'RECIBO_MECHITA', 'SIN_COSTO', 'AUTOMATICO', 'CALCULADO', 'PENDIENTE_ESTIMACION'].includes(situacion)) throw createHttpError('Situación inválida', 400);
   if (concepto && !['PEAJE', 'VIATICO', 'MANTENIMIENTO', 'REPARACION', 'REMUNERACION', 'COMBUSTIBLE'].includes(concepto)) throw createHttpError('Concepto inválido', 400);
   return { desde, hasta, situacion, concepto, id_vehiculo: q.id_vehiculo ? validateId(q.id_vehiculo) : null, id_chofer: q.id_chofer ? validateId(q.id_chofer) : null };
 };
@@ -31,7 +31,7 @@ const listarConsulta = async q => {
 };
 const resolver = async (data, usuario) => {
   if (!data || !Array.isArray(data.costos) || !data.costos.length || data.costos.length > 10) throw createHttpError('Seleccione de 1 a 10 costos', 400);
-  if (!['FACTURA', 'FACTURA_EXISTENTE', 'SIN_COSTO'].includes(data.resolucion)) throw createHttpError('Resolución inválida', 400);
+  if (!['RECIBO_MECHITA', 'FACTURA', 'FACTURA_EXISTENTE', 'SIN_COSTO'].includes(data.resolucion)) throw createHttpError('Resolución inválida', 400);
   const claves = data.costos.map(c => c?.clave);
   if (claves.some(k => typeof k !== 'string' || !/^(VIATICO|PEAJE):[1-9][0-9]*$/.test(k)) || new Set(claves).size !== claves.length) throw createHttpError('Costos inválidos o repetidos', 400);
   const motivo = validateOptionalText(data.motivo, 'motivo', 500);
@@ -47,7 +47,10 @@ const resolver = async (data, usuario) => {
       if (data.resolucion !== 'SIN_COSTO' && Number(importe) <= 0) throw createHttpError('El importe real debe ser positivo; use Sin costo para cero', 400);
       costos.push({ ...costo, importe });
     }
-    let factura;
+    let factura, recibo;
+    if (data.resolucion === 'RECIBO_MECHITA') {
+      recibo = await require('./recibo_mechita.service').registrar(client, data.numero_recibo, data.fecha_recibo, usuario, data);
+    }
     if (data.resolucion === 'FACTURA') {
       validateDate(data.fecha);
       factura = await facturaYPago(client, data, costos.map(c => ({ descripcion: c.concepto + ' · ' + c.clave + ' · ' + c.fecha, importe: c.importe })));
@@ -64,11 +67,11 @@ const resolver = async (data, usuario) => {
     }
     for (const c of costos) {
       await client.query(`INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,
-   estimado,importe_real,motivo,id_usuario) VALUES($1,$2,$3,$4,$5,$6,$7)`,
-        [c.id_viaje, c.id_viatico_chofer, factura?.id_factura_proveedor, c.estimado, c.importe, motivo, usuario]);
+   estimado,importe_real,motivo,id_usuario,id_recibo_mechita) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [c.id_viaje, c.id_viatico_chofer, factura?.id_factura_proveedor, c.estimado, c.importe, motivo, usuario, recibo]);
     }
     await client.query('COMMIT');
-    return { message: 'Costos resueltos', id_factura_proveedor: factura?.id_factura_proveedor ?? null };
+    return { message: 'Costos resueltos', id_recibo_mechita: recibo, id_factura_proveedor: factura?.id_factura_proveedor ?? null };
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 };
 const consultar = async clave => {

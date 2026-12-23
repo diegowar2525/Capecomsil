@@ -20,7 +20,7 @@ const getGastoById = async (id) => {
     return gasto;
 };
 
-const createGasto = async (data) => {
+const createGasto = async (data, usuario) => {
     const datosValidados = validateData(data);
     const client = await pool.connect();
     try {
@@ -33,6 +33,10 @@ const createGasto = async (data) => {
             if (!rowCount) throw createHttpError('La categoría de gasto no existe o está inactiva', 409);
         }
         const nuevo = await gastoModel.create(client, datosValidados);
+        if (data.recibo_mechita === true) {
+            const recibo = await require('./recibo_mechita.service').registrar(client, datosValidados.numero_comprobante, datosValidados.fecha, usuario, data);
+            await client.query('UPDATE gasto SET id_recibo_mechita=$1 WHERE id_gasto=$2', [recibo, nuevo.id_gasto]);
+        }
         const gasto = await gastoModel.findById(nuevo.id_gasto, client);
         await client.query("COMMIT");
         return gasto;

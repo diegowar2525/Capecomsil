@@ -17,7 +17,7 @@ router.get('/consumo-mechita', exigirPermiso('compras.crear'), responder(200, re
 const prestamos = require('../services/prestamos.service');
 router.get('/prestamos', exigirPermiso('compras.consultar'), responder(200, req => prestamos.consultar(undefined, undefined, req.query)));
 router.get('/prestamos/:id', exigirPermiso('compras.consultar'), responder(200, req => prestamos.consultar(req.params.id)));
-router.post('/prestamos', exigirPermiso('compras.crear'), responder(201, req => prestamos.guardar(req.body)));
+router.post('/prestamos', exigirPermiso('compras.crear'), responder(201, req => prestamos.guardar(req.body,undefined,undefined,req.auth.usuario.id_usuario)));
 router.post('/prestamos/:id/devoluciones', exigirPermiso('compras.crear'), responder(201, req => prestamos.guardar(req.body,req.params.id)));
 router.post('/prestamos/:id/anular', exigirPermiso('compras.anular'),
     responder(200, req => prestamos.anular(req.params.id, req.body, req.auth.usuario.id_usuario)));

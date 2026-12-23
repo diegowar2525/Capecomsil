@@ -4,6 +4,7 @@ export const estadosCosto = {
     PENDIENTE_RESOLVER: 'Pendiente de resolver',
     PENDIENTE_ESTIMACION: 'Pendiente de estimación',
     PENDIENTE_PAGO: 'Pendiente de pago',
+    RECIBO_MECHITA: 'Recibo de Mechita',
     PAGADO: 'Pagado',
     SIN_COSTO: 'Sin costo',
     AUTOMATICO: 'Automático',

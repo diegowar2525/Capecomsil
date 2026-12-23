@@ -23,7 +23,9 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         // Tablas temporales en una transacción: jamás se modifican datos del usuario.
         await client.query('BEGIN');
         await client.query(`
-            CREATE TEMP TABLE gasto(id_gasto int,fecha date,estado text,monto numeric);
+            CREATE TEMP TABLE gasto(id_gasto int,fecha date,estado text,monto numeric,descripcion text);
+            CREATE TEMP TABLE estado_recibo_mechita(fecha_operativa date,numero text,fecha date,concepto text,
+                monto numeric,origen int,clave text,importe_modificado boolean);
             CREATE TEMP TABLE gasto_documento_origen(id_gasto int,pago_directo boolean);
             CREATE TEMP TABLE ajuste_conciliacion_mechita(fecha date,importe numeric);
             CREATE TEMP TABLE consumo_mechita(id_factura_proveedor int,periodo date,vigente boolean);
@@ -43,12 +45,12 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             CREATE TEMP TABLE gasolinera(id_gasolinera int,nombre text);
             CREATE TEMP TABLE gasto_clasificado(fecha date,estado text,origen text,tipo_gasto text,monto numeric(14,2),id_pago_proveedor int);
             CREATE TEMP TABLE mantenimiento(fecha_inicio timestamp,estado text,monto numeric(14,2),id_factura_proveedor int);
-            CREATE TEMP TABLE remuneracion_chofer(id_chofer int,fecha date,total numeric(14,2),importe_adicional numeric(14,2) DEFAULT 0);
-            CREATE TEMP TABLE chofer(id_chofer int,fecha_inicio_trabajo date,fecha_fin_trabajo date);
+            CREATE TEMP TABLE remuneracion_chofer(id_chofer int,fecha date,total numeric(14,2),importe_adicional numeric(14,2) DEFAULT 0,id_remuneracion_chofer int);
+            CREATE TEMP TABLE chofer(id_chofer int,fecha_inicio_trabajo date,fecha_fin_trabajo date,nombre text);
             CREATE TEMP TABLE factura_proveedor(id_factura_proveedor int,estado text,numero_factura text,fecha_vencimiento date);
             CREATE TEMP TABLE detalle_factura_proveedor(id_factura_proveedor int,descripcion text);
             CREATE TEMP TABLE pago_proveedor(id_factura_proveedor int,fecha_pago date,monto numeric(14,2),estado text);
-            CREATE TEMP TABLE movimiento_financiero_historico(fecha date,concepto text,monto numeric(14,2),numero_cheque text);
+            CREATE TEMP TABLE movimiento_financiero_historico(fecha date,concepto text,monto numeric(14,2),numero_cheque text,id_movimiento_financiero_historico int,beneficiario text);
             INSERT INTO viaje VALUES(1,'2026-10-01','REGISTRADO'),(2,'2026-10-31 23:59:59','REGISTRADO'),(3,'2026-10-15','ANULADO'),(4,'2026-11-01','REGISTRADO');
             INSERT INTO detalle_viaje VALUES(1,1000),(1,500),(2,200),(3,999),(4,300);
             INSERT INTO gasolinera VALUES(1,'Gasolinera de prueba'),(2,'Sin deuda');

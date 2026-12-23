@@ -26,7 +26,7 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
     const subtitle = monthly ? periodo : `Período del servicio: ${periodo} · ${cliente.nombre || 'Todos los clientes'} · ${estadosCobro[estado]}`;
     const contenido = print => monthly
         ? (consolidado ? <ConsolidadoContenido data={data} onVerMes={print ? undefined : onVerMes} />
-            : <PeriodoContenido data={data} print={print} mesDetalle={mesDetalle} />)
+            : <PeriodoContenido refresh={refresh} data={data} print={print} mesDetalle={mesDetalle} />)
         : <CuentasContenido data={data} periodo={print ? undefined : periodo} />;
     return <div>
         <div className="resumen-toolbar resumen-filtros">

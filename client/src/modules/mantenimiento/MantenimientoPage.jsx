@@ -27,7 +27,7 @@ const actions = declaredActions.map((action) => ({
 
 const detailFields = [
     ...fields
-        .filter((field) => !['planes_cumplidos', 'factura'].includes(field.name))
+        .filter((field) => !['planes_cumplidos', 'factura', 'recibo_mechita'].includes(field.name))
         .map((field) =>
             field.name === 'id_tipo_trabajo_mantenimiento' ? { name: 'tipo', label: 'Trabajo realizado' }
             : field.name === 'modalidad_pago'
@@ -41,6 +41,7 @@ const detailFields = [
                   }
                 : field
         ),
+    { name: 'numero_recibo', label: 'Recibo de Mechita' },
     { name: 'total_pagado', label: 'Total pagado' },
     { name: 'saldo_pendiente', label: 'Saldo pendiente' }
 ];

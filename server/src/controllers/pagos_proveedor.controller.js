@@ -38,7 +38,7 @@ const getCuentasPorPagar = async (req, res, next) => {
 
 const createPago = async (req, res, next) => {
     try {
-        const resultado = await pagosProveedorService.createPago(req.body);
+        const resultado = await pagosProveedorService.createPago(req.body,req.auth?.usuario?.id_usuario);
         return res.status(201).json(resultado);
     } catch (error) {
         next(error);

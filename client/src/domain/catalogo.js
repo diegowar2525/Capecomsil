@@ -1,7 +1,9 @@
 import { formError } from './formError.js';
 import { fechaUnMesDespues } from './fechas.js';
 
-export const campoVisible = (field, values) => !field.when || values[field.when.field] === field.when.value;
+export const campoVisible = (field, values) =>
+    (!field.hiddenWhen || !values[field.hiddenWhen]) &&
+    (!field.when || values[field.when.field] === field.when.value);
 export const valorCampo = (field, values) => field.unMesDespuesDe && values[field.name] === undefined
     ? fechaUnMesDespues(values[field.unMesDespuesDe])
     : values[field.name];

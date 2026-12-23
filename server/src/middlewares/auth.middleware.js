@@ -60,7 +60,7 @@ const exigirPermiso = (codigo) => {
 
 const exigirJefe = (req, res, next) => {
     if (req.auth?.usuario?.rol !== "JEFE") {
-        return next(createHttpError("Solo el jefe puede administrar usuarios", 403));
+        return next(createHttpError("Solo el jefe puede realizar esta operación", 403));
     }
     next();
 };

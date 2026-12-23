@@ -27,7 +27,9 @@ export function FormularioResolucionCostos({ fields, form, saving, rows }) {
     const factura = existente && facturas?.find(f => String(f.id_factura_proveedor) === String(form.values.id_factura_proveedor));
     const lote = rows.reduce((suma, _, i) => suma + Math.round(Number(form.values[`importe_${i}`] || 0) * 100), 0) / 100;
     return <>
-        {form.values.resolucion !== 'SIN_COSTO' && <NotasDetalle
+        {form.values.resolucion === 'RECIBO_MECHITA' ? <NotasDetalle
+            texto="Se suma al consumo mensual de Mechita sin generar factura ni pago individual. Agrupa solo costos del mismo recibo." />
+            : form.values.resolucion !== 'SIN_COSTO' && <NotasDetalle
             texto="El costo se reconoce en el mes del viaje o del viático. El desembolso aparece en el mes del pago registrado." />}
         {existente && (!facturas || !facturas.length) && (
             error ? <p role="alert">{error}</p>

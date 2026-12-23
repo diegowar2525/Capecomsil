@@ -8,6 +8,11 @@ router.get('/',exigirPermiso('gastos.consultar'),async(req,res,next)=>{
 router.get('/facturas-rendicion',exigirPermiso('gastos.consultar'),exigirPermiso('compras.consultar'),async(req,res,next)=>{
  try{res.json(await service.facturasParaRendicion());}catch(e){next(e);}
 });
+router.post('/recibos-mechita',exigirPermiso('gastos.crear'),exigirPermiso('compras.crear'),async(req,res,next)=>{
+ try {
+  res.status(201).json(await require('../services/financiacion_mechita.service').documentar(req.body,req.auth.usuario.id_usuario));
+ } catch(e){next(e);}
+});
 router.post('/resolver',exigirPermiso('gastos.crear'),exigirPermiso('compras.crear'),async(req,res,next)=>{
  try{
  if(req.body?.pagado && !req.auth.permisos.includes('pagos_proveedor.crear'))

@@ -26,12 +26,14 @@ export const camposPrestamo = [
     {name:'tipo',label:'Tipo de préstamo',type:'select',options:opciones(['Recibido','Otorgado']),required:true},
     {name:'persona',label:'Persona o entidad',type:'text',required:true,maxLength:150},
     ...movimiento,
+    {name:'recibo_mechita',label:'Préstamo financiado por Mechita',type:'checkbox',when:{field:'tipo',value:'OTORGADO'}},
+    {name:'numero_recibo',label:'N.º de recibo de Mechita',type:'text',maxLength:100,required:true,when:{field:'recibo_mechita',value:true}},
     {name:'devuelto',label:'Préstamo ya devuelto en su totalidad',type:'checkbox'},
     {name:'devolucion',label:'Devolución completa',type:'group',when:{field:'devuelto',value:true},
         fields:movimiento.filter(campo => campo.name !== 'monto')}
 ];
 const roles = { RECIBIDO: 'Prestamista', OTORGADO: 'Prestatario' };
-export const camposSegunTipo = ({tipo}) => camposPrestamo.map(campo =>
+export const camposSegunTipo = ({tipo}) => camposPrestamo.filter(campo => campo.name !== 'numero_recibo' || tipo === 'OTORGADO').map(campo =>
     campo.name === 'persona' && roles[tipo] ? {...campo, label:roles[tipo]} : campo);
 const rowKey = 'id_prestamo';
 const pendiente = row => row.estado==='POR VERIFICAR' ? '—' : dinero(row.saldo);
@@ -46,7 +48,7 @@ const definition = {
         {key:'saldo',label:'Pendiente',table:true,render:pendiente,renderDetail:pendiente},
         {key:'estado',label:'Estado',table:true}
     ],
-    detailFields:row=>[...camposPrestamo.slice(0,7), ...(row.fecha_anulacion ? [
+    detailFields:row=>[...camposPrestamo.slice(0,7), {name:'numero_recibo',label:'Recibo de Mechita'}, ...(row.fecha_anulacion ? [
         {name:'fecha_anulacion',label:'Fecha de anulación',type:'datetime-local'},
         {name:'motivo_anulacion',label:'Motivo de anulación'}
     ] : [])],

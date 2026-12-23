@@ -27,6 +27,8 @@ const detailColumns = [
     ['importe_real', 'Real'],
     ['situacion', 'Situación'],
     ['viajes', 'Viajes asociados'],
+    ['numero_recibo', 'Recibo de Mechita'],
+    ['fecha_recibo', 'Fecha del recibo'],
     ['numero_factura', 'Factura'],
     ['total_factura', 'Total de la factura'],
     ['pagado_factura', 'Pagado de la factura'],

@@ -12,13 +12,16 @@ export function camposResolucionCosto(rows, proveedores, puedePagar, puedeConsul
             label: 'Resolución',
             type: 'select',
             required: true,
-            defaultValue: 'FACTURA',
+            defaultValue: 'RECIBO_MECHITA',
             options: [
+                { value: 'RECIBO_MECHITA', label: 'Recibo de Mechita' },
                 { value: 'FACTURA', label: 'Registrar factura' },
                 ...(puedeConsultarFacturas ? [{ value: 'FACTURA_EXISTENTE', label: 'Vincular a factura existente' }] : []),
                 { value: 'SIN_COSTO', label: 'Sin costo' }
             ]
         },
+        { name: 'numero_recibo', label: 'N.º de recibo de Mechita', type: 'text', required: true, maxLength: 100 },
+        { name: 'fecha_recibo', label: 'Fecha del recibo', type: 'date', required: true, defaultValue: rows[0]?.fecha },
         ...rows.map((r, i) => ({
             name: 'importe_' + i,
             label: rows.length === 1
@@ -83,6 +86,8 @@ export function camposResolucionCosto(rows, proveedores, puedePagar, puedeConsul
     const visibles = (values) =>
         fields.filter((f) => {
             if (f.name === 'resolucion') return true;
+            if (values.resolucion === 'RECIBO_MECHITA') return f.name.endsWith('_recibo') || f.name.startsWith('importe_');
+            if (f.name.endsWith('_recibo')) return false;
             if (values.resolucion === 'SIN_COSTO') return f.name === 'motivo';
             if (values.resolucion === 'FACTURA_EXISTENTE')
                 return f.name === 'id_factura_proveedor' || f.name.startsWith('importe_');

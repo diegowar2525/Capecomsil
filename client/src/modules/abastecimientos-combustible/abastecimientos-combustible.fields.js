@@ -54,16 +54,17 @@ export const fields = [
     },
     {
         "name": "numero_comprobante",
-        "label": "N.º factura",
+        "label": "N.º de factura o recibo",
         "type": "text",
         "required": true,
         "maxLength": 100
     },
-    {name:'pagado',label:'Factura pagada',type:'checkbox',defaultChecked:true},
-    {name:'forma_pago',label:'Forma de pago',type:'select',defaultValue:'EFECTIVO',required:true,when:{field:'pagado',value:true},options:['EFECTIVO','TRANSFERENCIA','CHEQUE','OTRO'].map(value=>({value,label:value}))},
-    {name:'comprobante_pago',label:'Comprobante del pago',requiredWhen:{field:'forma_pago',value:'TRANSFERENCIA'},when:{field:'pagado',value:true}},
-    {name:'numero_cheque',label:'Número de cheque',required:true,when:{field:'forma_pago',value:'CHEQUE'}},
-    {name:'fecha_pago',label:'Fecha del pago (vacío: fecha del abastecimiento)',type:'date',when:{field:'pagado',value:true}},
+    {name:'recibo_mechita', label:'Recibo de Mechita · incluir en la factura mensual', type:'checkbox'},
+    {hiddenWhen:'recibo_mechita', name:'pagado',label:'Factura pagada',type:'checkbox',defaultChecked:true},
+    {hiddenWhen:'recibo_mechita', name:'forma_pago',label:'Forma de pago',type:'select',defaultValue:'EFECTIVO',required:true,when:{field:'pagado',value:true},options:['EFECTIVO','TRANSFERENCIA','CHEQUE','OTRO'].map(value=>({value,label:value}))},
+    {hiddenWhen:'recibo_mechita', name:'comprobante_pago',label:'Comprobante del pago',requiredWhen:{field:'forma_pago',value:'TRANSFERENCIA'},when:{field:'pagado',value:true}},
+    {hiddenWhen:'recibo_mechita', name:'numero_cheque',label:'Número de cheque',required:true,when:{field:'forma_pago',value:'CHEQUE'}},
+    {hiddenWhen:'recibo_mechita', name:'fecha_pago',label:'Fecha del pago (vacío: fecha del abastecimiento)',type:'date',when:{field:'pagado',value:true}},
     {
         "name": "observacion",
         "label": "Observación",

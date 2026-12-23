@@ -1,8 +1,10 @@
 const pool=require('../config/database');
-const select=`SELECT g.*,v.placa,p.nombre nombre_proveedor,c.nombre nombre_categoria_gasto,'Gastos adicionales' nombre_tipo_gasto,
+const select=`SELECT g.*,rm.numero numero_recibo,v.placa,p.nombre nombre_proveedor,c.nombre nombre_categoria_gasto,'Gastos adicionales' nombre_tipo_gasto,
  to_char(g.fecha,'YYYY-MM-DD') fecha,to_char(g.fecha_anulacion,'YYYY-MM-DD"T"HH24:MI:SS') fecha_anulacion
  FROM gasto g LEFT JOIN vehiculo v USING(id_vehiculo) LEFT JOIN proveedor p USING(id_proveedor)
- LEFT JOIN categoria_gasto c USING(id_categoria_gasto)`;
+ LEFT JOIN categoria_gasto c USING(id_categoria_gasto)
+ LEFT JOIN recibo_mechita_linea rl ON rl.clave='GASTO:'||g.id_gasto
+ LEFT JOIN recibo_mechita rm ON rm.id_recibo_mechita=coalesce(g.id_recibo_mechita,rl.id_recibo_mechita)`;
 const findAll=async(f,client=pool)=>(await client.query(select+`
  WHERE ($1::int IS NULL OR g.id_vehiculo=$1) AND ($2::int IS NULL OR g.id_proveedor=$2)
  AND ($3::date IS NULL OR g.fecha >= $3) AND ($4::date IS NULL OR g.fecha <= $4)

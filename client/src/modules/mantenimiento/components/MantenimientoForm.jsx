@@ -24,7 +24,8 @@ export function MantenimientoForm({ form, registro, catalogos, saving, fields, a
     const trabajoHeredado = form.values.tipo === undefined && !registro?.id_tipo_trabajo_mantenimiento && registro?.tipo
         ? catalogos[campoTrabajo]?.find(opcion => normalizar(opcion.label) === normalizar(registro.tipo))
         : null;
-    const formFields = fields.filter(field => !['planes_cumplidos','factura'].includes(field.name)).map(field => ({
+    const formFields = fields.filter(field => !['planes_cumplidos','factura'].includes(field.name)
+        && (field.name !== 'recibo_mechita' || action.id === 'create')).map(field => ({
         ...field,
         ...(field.name === 'modalidad_pago' && action.id === 'edit' && registro?.id_factura_proveedor ? {options:[{value:'EXISTENTE',label:'Con factura'},{value:'DIRECTO',label:'Sin factura'}]} : {}),
         disabled: action.id === 'edit' && (['modalidad_pago', 'id_factura_proveedor'].includes(field.name) || (registro?.id_factura_proveedor && field.name === 'id_proveedor')),
@@ -52,7 +53,7 @@ export function MantenimientoForm({ form, registro, catalogos, saving, fields, a
             <NotasDetalle items={[`Trabajo registrado: ${nombreTrabajo}.`]} />}
         {creando && form.values.modalidad_pago === 'NUEVA' && <FacturaMantenimientoForm field={fields.find(field=>field.name==='factura')}
             factura={form.values.factura} trabajo={nombreTrabajo} change={change} saving={saving} catalogos={catalogos} />}
-        {creando && form.values.modalidad_pago === 'DIRECTO' && <NotasDetalle texto="El total se registra como pago directo en el día del mantenimiento." />}
+        {creando && form.values.modalidad_pago === 'DIRECTO' && <NotasDetalle texto={form.values.recibo_mechita ? 'El recibo se incluye en el consumo mensual sin pago al taller.' : 'El total se registra como pago directo en el día del mantenimiento.'} />}
         {creando && form.values.modalidad_pago === 'EXISTENTE' && <NotasDetalle texto="El importe del trabajo será el total de la factura seleccionada. Los abonos se registran en Pagos a proveedores." />}
         {permitePlanes && fields.some(field => field.name === 'planes_cumplidos') && <fieldset className="planes-cumplidos" disabled={saving}>
             <legend>Vincular planes realizados{action.id === 'fulfill' ? '' : ' (opcional)'}</legend>

@@ -22,7 +22,7 @@ const getAbastecimientoById = async (req, res, next) => {
 
 const createAbastecimiento = async (req, res, next) => {
     try {
-        const resultado = await abastecimientosCombustibleService.createAbastecimiento(req.body);
+        const resultado = await abastecimientosCombustibleService.createAbastecimiento(req.body, req.auth.usuario.id_usuario);
         return res.status(201).json(resultado);
     } catch (error) {
         next(error);

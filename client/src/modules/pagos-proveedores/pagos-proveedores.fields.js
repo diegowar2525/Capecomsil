@@ -1,4 +1,6 @@
 export const fields = [
+    {name:'recibo_mechita',label:'Flete financiado por Mechita · sin salida de caja propia',type:'checkbox'},
+    {name:'numero_recibo',label:'N.º de recibo de Mechita',type:'text',maxLength:100,required:true,when:{field:'recibo_mechita',value:true}},
     {
         "name": "id_factura_proveedor",
         "label": "Factura",

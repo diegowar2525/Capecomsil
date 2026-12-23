@@ -1,5 +1,6 @@
 import { dinero } from '../../domain/dinero.js';
 export const columns = [
+    { key: 'id_recibo_mechita', label: 'Recibo de Mechita', table: true, render: r => r.id_recibo_mechita ? r.numero_comprobante : '—' },
     {
         "key": "placa",
         "label": "Vehículo",

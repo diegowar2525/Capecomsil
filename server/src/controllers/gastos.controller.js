@@ -20,7 +20,7 @@ const getGastoById = async (req, res, next) => {
 
 const createGasto = async (req, res, next) => {
     try {
-        const resultado = await gastosService.createGasto(req.body);
+        const resultado = await gastosService.createGasto(req.body, req.auth.usuario.id_usuario);
         return res.status(201).json(resultado);
     } catch (error) {
         next(error);

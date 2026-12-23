@@ -23,7 +23,7 @@ const getAbastecimientoById = async (id) => {
     return carga;
 };
 
-const createAbastecimiento = async (data) => {
+const createAbastecimiento = async (data, usuario) => {
     const datosValidados = validateData(data);
     const client = await pool.connect();
     try {
@@ -38,12 +38,17 @@ const createAbastecimiento = async (data) => {
             );
         }
         const monto = datosValidados.monto;
-        const factura = await facturaYPago(client, {
+        const recibo = data.recibo_mechita === true
+            ? await require('./recibo_mechita.service').registrar(client, datosValidados.numero_comprobante, datosValidados.fecha_hora, usuario, data)
+            : null;
+        const factura = recibo ? null : await facturaYPago(client, {
             ...data, fecha: datosValidados.fecha_hora,
             numero_factura: datosValidados.numero_comprobante
         }, [{ descripcion: 'Abastecimiento de combustible', importe: monto }]);
         const nuevo = await abastecimientoCombustibleModel.create(client, datosValidados);
-        await client.query('INSERT INTO abastecimiento_factura VALUES($1,$2)',
+        if (recibo) await client.query('UPDATE abastecimiento_combustible SET id_recibo_mechita=$1 WHERE id_abastecimiento_combustible=$2',
+            [recibo, nuevo.id_abastecimiento_combustible]);
+        else await client.query('INSERT INTO abastecimiento_factura VALUES($1,$2)',
             [nuevo.id_abastecimiento_combustible, factura.id_factura_proveedor]);
         const carga = await abastecimientoCombustibleModel.findById(
             nuevo.id_abastecimiento_combustible,

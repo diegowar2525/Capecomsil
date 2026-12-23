@@ -103,7 +103,15 @@ const conciliacionConsumo = `consumo AS (
     FROM consumo_mechita cm JOIN factura_proveedor f USING(id_factura_proveedor)
     WHERE cm.periodo=$1::date AND cm.vigente AND f.estado='REGISTRADA'
 ), conciliacion AS (
-    SELECT t.importe documentado, a.importe provisional, t.importe+a.importe registrado, c.numero_factura, c.facturado, c.pagado, c.ajuste,
+    SELECT (SELECT json_agg(d ORDER BY d.fecha_operativa,d.numero,d.origen) FROM (
+            SELECT e.fecha_operativa,e.numero,e.fecha,e.concepto,e.monto,e.origen,e.clave,e.importe_modificado,
+                CASE e.concepto
+                    WHEN 'EXTRA' THEN (SELECT c.nombre FROM remuneracion_chofer r JOIN chofer c USING(id_chofer) WHERE r.id_remuneracion_chofer=e.origen)
+                    WHEN 'GASTO' THEN (SELECT descripcion FROM gasto WHERE id_gasto=e.origen)
+                    WHEN 'ANTICIPO' THEN (SELECT beneficiario FROM movimiento_financiero_historico WHERE id_movimiento_financiero_historico=e.origen)
+                END descripcion FROM estado_recibo_mechita e
+            WHERE fecha_operativa BETWEEN $1::date AND $2::date
+        ) d) recibos, t.importe documentado, a.importe provisional, t.importe+a.importe registrado, c.numero_factura, c.facturado, c.pagado, c.ajuste,
         c.facturado-t.importe-a.importe diferencia, CASE WHEN c.numero_factura IS NULL THEN t.importe+a.importe ELSE 0 END pendiente_facturar,
         c.facturado-c.pagado-c.ajuste saldo
     FROM (SELECT sum(importe) importe FROM conceptos) t CROSS JOIN (

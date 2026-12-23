@@ -17,7 +17,7 @@ function EncabezadoMes({ mes, print = false }) {
     </Encabezado>;
 }
 
-export function PeriodoContenido({ data, print = false, mesDetalle }) {
+export function PeriodoContenido({ data, print = false, mesDetalle, refresh }) {
     const informe = useRef(null);
     useEffect(() => {
         if (mesDetalle && !print) informe.current.querySelector('details[open] > summary')?.focus();
@@ -31,7 +31,7 @@ export function PeriodoContenido({ data, print = false, mesDetalle }) {
         </section> : <details className="resumen-panel resumen-mes-detalle" key={mes.mes}
             open={mes.mes === mesDetalle || undefined}>
             <EncabezadoMes mes={mes} />
-            <div className="resumen-mes-contenido"><MensualContenido data={mes} /></div>
+            <div className="resumen-mes-contenido"><MensualContenido data={mes} refresh={refresh} /></div>
         </details>)}
     </div>;
 }

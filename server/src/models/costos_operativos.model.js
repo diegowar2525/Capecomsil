@@ -25,7 +25,7 @@ WITH origenes AS (
  NULL,NULL,c.valor,c.valor,NULL FROM viaje v LEFT JOIN costo_viaje c ON c.id_viaje=v.id_viaje AND c.tipo_costo='COMBUSTIBLE'
  WHERE (v.estado='REGISTRADO' OR v.conservar_costos)
 ), datos AS (
- SELECT o.*, (SELECT estado FROM viaje WHERE id_viaje=o.id_viaje) estado_viaje, v.placa,ch.nombre chofer,r.id_resolucion,r.motivo,r.id_factura_proveedor,
+ SELECT o.*, (SELECT estado FROM viaje WHERE id_viaje=o.id_viaje) estado_viaje, v.placa,ch.nombre chofer,coalesce(rm.numero,leg.numero) numero_recibo,coalesce(rm.fecha::text,leg.fecha) fecha_recibo,r.id_resolucion,r.motivo,r.id_factura_proveedor,
  COALESCE(r.id_factura_proveedor,o.factura_base) factura,
  CASE WHEN r.id_resolucion IS NOT NULL THEN r.importe_real
  ELSE o.real_base END importe_real,
@@ -37,6 +37,13 @@ WITH origenes AS (
  FROM origenes o LEFT JOIN vehiculo v USING(id_vehiculo) LEFT JOIN chofer ch USING(id_chofer)
  LEFT JOIN costo_resolucion r ON r.estado='VIGENTE' AND
     ((o.concepto='PEAJE' AND r.id_viaje=o.id_viaje) OR (o.concepto='VIATICO' AND r.id_viatico_chofer=o.id_viatico_chofer))
+ LEFT JOIN (
+    SELECT l.id_resolucion,string_agg(DISTINCT m.numero,', ') numero,string_agg(DISTINCT m.fecha::text,', ') fecha
+    FROM costo_resolucion_legado l JOIN recibo_mechita_linea h ON h.clave='LEGADO:'||l.id_legado
+    JOIN recibo_mechita m USING(id_recibo_mechita) WHERE l.estado='REGISTRADO' GROUP BY l.id_resolucion
+ ) leg ON leg.id_resolucion=r.id_resolucion
+ LEFT JOIN mantenimiento taller ON taller.id_mantenimiento=o.id_mantenimiento
+ LEFT JOIN recibo_mechita rm ON rm.id_recibo_mechita=coalesce(r.id_recibo_mechita,taller.id_recibo_mechita)
  LEFT JOIN LATERAL (
  SELECT sum(p.monto) importe FROM mantenimiento_pago p
  WHERE p.estado='REGISTRADO' AND p.id_mantenimiento=o.id_mantenimiento
@@ -48,6 +55,7 @@ WITH origenes AS (
       WHEN concepto='COMBUSTIBLE' THEN 'CALCULADO'
       WHEN concepto='REMUNERACION' THEN 'AUTOMATICO'
       WHEN importe_real IS NULL THEN 'PENDIENTE_RESOLVER'
+      WHEN numero_recibo IS NOT NULL THEN 'RECIBO_MECHITA'
       WHEN importe_real=0 THEN 'SIN_COSTO'
       WHEN f.id_factura_proveedor IS NOT NULL AND f.total>COALESCE(f.importe_pagado_previo,0)+COALESCE(p.pagado,0)+f.importe_ajuste_cierre THEN 'PENDIENTE_PAGO'
       WHEN f.id_factura_proveedor IS NULL AND id_mantenimiento IS NOT NULL AND importe_real>desembolsado_directo THEN 'PENDIENTE_PAGO'

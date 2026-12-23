@@ -24,7 +24,7 @@ const createMantenimiento = async (req, res, next) => {
         if (req.body?.modalidad_pago === 'NUEVA' && !req.auth.permisos.includes('compras.crear')) {
             throw createHttpError('No tiene permiso para crear facturas de proveedores',403);
         }
-        const resultado = await mantenimientosService.createMantenimiento(req.body);
+        const resultado = await mantenimientosService.createMantenimiento(req.body, req.auth?.usuario?.id_usuario);
         return res.status(201).json(resultado);
     } catch (error) {
         next(error);
