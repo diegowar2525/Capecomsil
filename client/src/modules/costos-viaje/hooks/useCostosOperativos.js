@@ -1,19 +1,20 @@
-import { periodoDesdeHash } from '../../../domain/atajosResumen.js';
+import { periodoDesdeHash, periodoListado } from '../../../domain/atajosResumen.js';
 import { useEffect, useState } from 'react';
 import { cambiarVehiculoChofer } from '../../../domain/choferHabitual.js';
-import { hoy, resumirCostos } from '../domain/costos-operativos.js';
+import { resumirCostos } from '../domain/costos-operativos.js';
 import {
     consultarCostos,
     cargarCatalogosCostos
 } from '../services/costos-operativos.api.js';
 export function useCostosOperativos() {
     const periodo = periodoDesdeHash();
+    const rango = periodo ?? periodoListado('fecha');
     const aviso = new URLSearchParams(window.location.hash.split('?')[1]);
     const desde = aviso.get('desde'), hasta = aviso.get('hasta');
     const rangoAviso = /^\d{4}-\d{2}-\d{2}$/.test(desde ?? '') && /^\d{4}-\d{2}-\d{2}$/.test(hasta ?? '') && desde <= hasta;
     const [f, actualizarFiltros] = useState({
-        desde: rangoAviso ? desde : periodo?.fecha_desde ?? hoy(),
-        hasta: rangoAviso ? hasta : periodo?.fecha_hasta ?? hoy(),
+        desde: rangoAviso ? desde : rango.fecha_desde,
+        hasta: rangoAviso ? hasta : rango.fecha_hasta,
         situacion: !periodo || periodo.pendientes ? 'PENDIENTE_RESOLVER' : '',
         id_vehiculo: '',
         id_chofer: '',

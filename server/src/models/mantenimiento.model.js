@@ -2,14 +2,16 @@ const pool = require("../config/database");
 
 const fechas = `fecha_inicio::text AS fecha_inicio`;
 
-const findAll = async (client = pool) => {
+const findAll = async (client = pool, rango = [null, null]) => {
     const result = await client.query(`
         SELECT mantenimiento.*, ${fechas}, vehiculo.placa, proveedor.nombre AS nombre_proveedor
         FROM mantenimiento
         JOIN vehiculo USING (id_vehiculo)
         LEFT JOIN proveedor USING (id_proveedor)
+        WHERE ($1::date IS NULL OR mantenimiento.fecha_inicio >= $1)
+          AND ($2::date IS NULL OR mantenimiento.fecha_inicio < $2::date + 1)
         ORDER BY id_mantenimiento DESC
-    `);
+    `, rango);
 
     return result.rows;
 };

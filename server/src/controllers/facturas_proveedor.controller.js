@@ -2,7 +2,7 @@ const facturasProveedorService = require("../services/facturas_proveedor.service
 
 const getFacturasProveedor = async (req, res, next) => {
     try {
-        const resultado = await facturasProveedorService.getFacturasProveedor();
+        const resultado = await facturasProveedorService.getFacturasProveedor(req.query);
         return res.status(200).json(resultado);
     } catch (error) {
         next(error);

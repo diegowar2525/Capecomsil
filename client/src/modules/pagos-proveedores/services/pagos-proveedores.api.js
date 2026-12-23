@@ -4,7 +4,8 @@ import { cargarOpciones, listarPaginas } from '../../../services/consultas.api.j
 const path = '/api/pagos-proveedor';
 export const api = {
     ...crearCatalogoApi(path),
-    listar: signal => listarPaginas('/api/pagos-proveedor', {}, signal),
+    periodo: 'fecha',
+    listar: (signal, filtros = {}) => listarPaginas('/api/pagos-proveedor', filtros, signal),
     opciones: (signal) => cargarOpciones({"id_factura_proveedor": ["/api/facturas-proveedor", "id_factura_proveedor", "numero_factura"]}, signal),
     ejecutar: (action, id, data) => {
         const route = { annul: 'anular', finish: 'finalizar', fulfill: 'cumplimientos' }[action];

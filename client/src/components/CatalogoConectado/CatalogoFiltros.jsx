@@ -1,3 +1,4 @@
+import { mostrarFecha, mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { NumericInput } from '../NumericInput/NumericInput.jsx';
 import { numericOptions } from '../NumericInput/numeric.js';
 import { useId } from 'react';
@@ -53,6 +54,12 @@ export function CatalogoFiltros({
     orderKeyLabel = 'ID'
 }) {
     const id = useId();
+    const { fecha_desde, fecha_hasta, desde, hasta, periodo_desde, periodo_hasta } = state.values;
+    const inicio = fecha_desde ?? desde;
+    const fin = fecha_hasta ?? hasta;
+    const periodo = inicio || fin
+        ? [inicio && mostrarFecha(inicio), fin && mostrarFecha(fin)].filter(Boolean).join(' – ')
+        : mostrarPeriodoMensual(periodo_desde, periodo_hasta);
     const primary = filters.filter((filter) => filter.primary ?? filter.name === 'estado');
     const additional = filters.filter((filter) => !(filter.primary ?? filter.name === 'estado'));
     const fields = Map.groupBy(additional, filter => filter.rangeLabel ? `rango:${filter.field}` : filter.name);
@@ -113,7 +120,7 @@ export function CatalogoFiltros({
             </div>
             {additional.length > 0 && (
                 <details className="catalogo-filtros-more">
-                    <summary>Más filtros</summary>
+                    <summary>Más filtros{periodo && <small> · {periodo}</small>}</summary>
                     <div className="catalogo-filtros-grid">
                         {[...fields].map(([key, group]) => group.length === 2 ? (
                             <div key={key} className="catalogo-filtro-rango" role="group" aria-label={group[0].rangeLabel}>

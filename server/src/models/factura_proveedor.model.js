@@ -62,7 +62,7 @@ const datosCompra = `to_char(cm.periodo,'YYYY-MM') periodo_consumo, COALESCE(f.d
                     THEN 'Mantenimiento' END) categoria,
             m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo`;
 
-const findAll = async (client = pool) => {
+const findAll = async (client = pool, rango = [null, null]) => {
     const result = await client.query(
         `SELECT f.*, ${datosCompra},
             pr.nombre AS nombre_proveedor, ${camposPago}, recepcion.estado_recepcion
@@ -70,7 +70,10 @@ const findAll = async (client = pool) => {
         LEFT JOIN consumo_mechita cm ON cm.id_factura_proveedor=f.id_factura_proveedor
         LEFT JOIN descripcion_factura_historica h ON h.id_factura_proveedor=f.id_factura_proveedor
         LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
-        ${resumenPagos} ${resumenRecepcion} ORDER BY f.id_factura_proveedor DESC`
+        ${resumenPagos} ${resumenRecepcion}
+        WHERE ($1::date IS NULL OR f.fecha_emision >= $1)
+          AND ($2::date IS NULL OR f.fecha_emision <= $2)
+        ORDER BY f.id_factura_proveedor DESC`, rango
     );
 
     return result.rows;

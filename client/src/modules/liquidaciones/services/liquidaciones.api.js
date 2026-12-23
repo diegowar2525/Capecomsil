@@ -5,7 +5,8 @@ import { cargarOpciones, consultaUrl, listarPaginas } from '../../../services/co
 const path = '/api/liquidaciones';
 export const api = {
  ...crearCatalogoApi(path),
- listar: signal => listarPaginas(path, {}, signal),
+ periodo: 'mes',
+    listar: (signal, filtros = {}) => listarPaginas(path, filtros, signal),
  opciones: async signal => {
   const [catalogos, viajes] = await Promise.all([
    cargarOpciones({ id_gasolinera: ['/api/gasolineras', 'id_gasolinera', 'nombre'] }, signal),

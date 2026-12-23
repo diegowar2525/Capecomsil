@@ -106,7 +106,15 @@ const validateImagenUrl = (value) => {
     return text;
 };
 
+function validateRangoListado(query = {}) {
+    const desde = query.fecha_desde === undefined ? null : validateDate(query.fecha_desde);
+    const hasta = query.fecha_hasta === undefined ? null : validateDate(query.fecha_hasta);
+    if (desde && hasta && desde > hasta) throw createHttpError('Rango de fechas inválido', 400);
+    return [desde, hasta];
+}
+
 module.exports = {
+    validateRangoListado,
     vencimientoFactura,
     validateDateTime,
     validateImagenUrl,

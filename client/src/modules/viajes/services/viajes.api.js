@@ -6,7 +6,8 @@ export const api = {
  consultarTarifas: (data, id, signal) => requestJson(`/api/viajes${id ? `/${id}` : ''}/consultar-tarifas`, { method: 'POST', data, signal }),
  estimarCostos: (data, id, signal) => requestJson(`/api/viajes${id ? `/${id}` : ''}/estimar-costos`, { method: 'POST', data, signal }),
  ...crearCatalogoApi('/api/viajes'),
-    listar: signal => listarPaginas('/api/viajes', {}, signal),
+    periodo: 'fecha',
+    listar: (signal, filtros = {}) => listarPaginas('/api/viajes', filtros, signal),
  opciones: async (signal, action) => !['create','edit'].includes(action) ? {} : Object.fromEntries(await Promise.all(
   [['terminales','terminales'], ['gasolineras','gasolineras'], ['vehiculos','vehiculos'], ['choferes','choferes'], ['productos','productos-transportados'], ['trayectos','trayectos']].map(async ([key,path]) => [key, await requestJson(`/api/${path}`, { signal })])
  )),

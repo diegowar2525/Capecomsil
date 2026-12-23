@@ -4,7 +4,8 @@ import { cargarOpciones, listarPaginas } from '../../../services/consultas.api.j
 const path = '/api/gastos';
 export const api = {
     ...crearCatalogoApi(path),
-    listar: signal => listarPaginas(path, {}, signal),
+    periodo: 'fecha',
+    listar: (signal, filtros = {}) => listarPaginas(path, filtros, signal),
     opciones: async signal => {
         const options = await cargarOpciones({id_vehiculo:['/api/vehiculos','id_vehiculo','placa'],id_proveedor:['/api/proveedores','id_proveedor','nombre'],
             id_categoria_gasto:['/api/categorias-gasto','id_categoria_gasto','nombre']},signal);

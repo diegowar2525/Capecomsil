@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { periodoDesdeHash, filtrosMes, enlaceMes } from '../src/domain/atajosResumen.js';
+import { periodoListado, fechasConsulta, periodoDesdeHash, filtrosMes, enlaceMes } from '../src/domain/atajosResumen.js';
 import { filtrarOrdenarCatalogo } from '../src/domain/catalogoFiltros.js';
 import { filters as viajes } from '../src/modules/viajes/viajes.filters.js';
 import { filters as cobros } from '../src/modules/pagos/pagos.filters.js';
@@ -28,4 +28,14 @@ test('Viajes y cobros muestran registros vigentes del mes según su propia fecha
         const rows = filtrarOrdenarCatalogo(data, { columns: [], rowKey: 'id', filters, search: '', values: filtrosMes('#/viajes?mes=2026-11'), order: 'asc' });
         assert.deepEqual(rows.map(row => row.id), [1, 2]);
     }
+});
+
+test('Los listados usan el mes completo en Ecuador y respetan accesos y filtros vacíos', () => {
+    const hoy = new Date('2024-03-01T04:59:00Z');
+    assert.deepEqual(periodoListado('fecha', '', hoy), { fecha_desde: '2024-02-01', fecha_hasta: '2024-02-29' });
+    assert.deepEqual(periodoListado('fecha', '#/viajes?mes=2026-04', hoy), { fecha_desde: '2026-04-01', fecha_hasta: '2026-04-30' });
+    assert.deepEqual(fechasConsulta(periodoListado('mes', '', new Date('2026-12-25T12:00Z'))),
+        { periodo_desde: '2026-12-01', periodo_hasta: '2026-12-31' });
+    assert.deepEqual(fechasConsulta(null), {});
+    assert.deepEqual(fechasConsulta({fecha_desde:'',fecha_hasta:''}), {fecha_desde:'',fecha_hasta:''});
 });

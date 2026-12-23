@@ -1,3 +1,4 @@
+const { validateRangoListado } = require('../utils/validators/common.validators');
 const facturacionService = require('./mantenimiento_facturacion.service');
 const pagoMantenimientoModel = require("../models/pago_mantenimiento.model");
 const pool = require("../config/database");
@@ -13,8 +14,8 @@ const { validateId } = require("../utils/validators/common.validators");
 const { validateData } = require("../utils/validators/mantenimiento.validators");
 const { prepararTrabajo } = require("../models/tipo_trabajo_mantenimiento.model");
 
-const getMantenimientos = async () => {
-    return await mantenimientoModel.findAll();
+const getMantenimientos = async (query) => {
+    return await mantenimientoModel.findAll(undefined, validateRangoListado(query));
 };
 
 const getMantenimientoById = async (id, client = pool) => {

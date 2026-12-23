@@ -4,7 +4,8 @@ import { listarPaginas } from '../../../services/consultas.api.js';
 const path = '/api/cobros-cliente';
 export const api = {
     ...crearCatalogoApi(path),
-    listar: signal => listarPaginas(path, {}, signal),
+    periodo: 'fecha',
+    listar: (signal, filtros = {}) => listarPaginas(path, filtros, signal),
     opciones: async signal => {
         const [facturas, bancos] = await Promise.all([listarPaginas('/api/facturas-cliente', {}, signal), requestJson('/api/bancos', { signal })]);
         return { id_banco: bancos.map(row => ({ value: String(row.id_banco), label: row.nombre, registro: row })), id_factura: facturas.map(row => ({

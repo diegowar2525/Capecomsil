@@ -4,7 +4,8 @@ import { cargarOpciones, listarPaginas } from '../../../services/consultas.api.j
 const path = '/api/facturas-cliente';
 export const api = {
     ...crearCatalogoApi(path),
-    listar: signal => listarPaginas(path, {}, signal),
+    periodo: 'fecha',
+    listar: (signal, filtros = {}) => listarPaginas(path, filtros, signal),
     opciones: async signal => {
         const [liquidaciones, facturas, empresas, bancos] = await Promise.all([
             listarPaginas('/api/liquidaciones', { estado: 'CONFIRMADA' }, signal),

@@ -1,3 +1,4 @@
+const { validateRangoListado } = require('../utils/validators/common.validators');
 const { createRecepcionEnTransaccion } = require("./recepciones_compra.service");
 const detalleFacturaProveedorModel = require("../models/detalle_factura_proveedor.model");
 const proveedorModel = require("../models/proveedor.model");
@@ -11,8 +12,8 @@ const { validateMes } = require("../utils/validators/resumen.validators");
 const { validateMotivo } = require("../utils/validators/anulacion.validators");
 const { createHttpError } = require("../utils/errors/http.error");
 
-const getFacturasProveedor = async () => {
-    return await facturaProveedorModel.findAll();
+const getFacturasProveedor = async (query) => {
+    return await facturaProveedorModel.findAll(undefined, validateRangoListado(query));
 };
 
 const getFacturaProveedorById = async (id) => {

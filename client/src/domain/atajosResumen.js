@@ -1,3 +1,5 @@
+import { mesActual } from './fechas.js';
+
 export function limitesMes(mes) {
     if (!/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/.test(mes ?? '')) return null;
     const [year, month] = mes.split('-').map(Number);
@@ -18,3 +20,17 @@ export function filtrosMes(hash) {
 }
 
 export const enlaceMes = (path, mes, extra = {}) => `#${path}?${new URLSearchParams({ mes, ...extra })}`;
+
+export function periodoListado(tipo, hash = globalThis.location?.hash ?? '', hoy = new Date()) {
+    if (!tipo) return null;
+    const mes = periodoDesdeHash(hash)?.mes ?? mesActual(hoy);
+    return tipo === 'mes' ? { periodo_desde: mes, periodo_hasta: mes } : limitesMes(mes);
+}
+
+export function fechasConsulta(periodo) {
+    if (!periodo || !('periodo_desde' in periodo)) return periodo ?? {};
+    return {
+        periodo_desde: limitesMes(periodo.periodo_desde)?.fecha_desde,
+        periodo_hasta: limitesMes(periodo.periodo_hasta)?.fecha_hasta
+    };
+}

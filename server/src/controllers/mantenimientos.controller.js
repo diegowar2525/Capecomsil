@@ -3,7 +3,7 @@ const { createHttpError } = require('../utils/errors/http.error');
 
 const getMantenimientos = async (req, res, next) => {
     try {
-        const resultado = await mantenimientosService.getMantenimientos();
+        const resultado = await mantenimientosService.getMantenimientos(req.query);
         return res.status(200).json(resultado);
     } catch (error) {
         next(error);

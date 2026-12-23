@@ -1,6 +1,6 @@
 const { validateMotivo } = require('../utils/validators/anulacion.validators');
 const pool = require('../config/database');
-const { validateId, validateDate, validateOptionalText, validateDecimal } = require('../utils/validators/common.validators');
+const { validateId, validateDate, validateRangoListado, validateOptionalText, validateDecimal } = require('../utils/validators/common.validators');
 const { createHttpError } = require('../utils/errors/http.error');
 
 function movimiento(data) {
@@ -14,7 +14,7 @@ function movimiento(data) {
     return [fecha, monto, medio, cheque || null, validateOptionalText(data.descripcion,'descripción',500)];
 }
 
-async function consultar(id, client = pool) {
+async function consultar(id, client = pool, query) {
     const {rows} = await client.query(`
         SELECT p.*,p.fecha::text AS fecha, d.devoluciones, CASE WHEN p.fecha_anulacion IS NULL THEN (p.monto-d.total)::text ELSE '0.00' END saldo,
             CASE WHEN p.fecha_anulacion IS NOT NULL THEN 'ANULADO'
@@ -24,8 +24,11 @@ async function consultar(id, client = pool) {
         FROM prestamo p CROSS JOIN LATERAL (
             SELECT COALESCE(sum(monto),0) total, COALESCE(json_agg(r ORDER BY fecha,id_devolucion),'[]') devoluciones
             FROM devolucion_prestamo r WHERE r.id_prestamo=p.id_prestamo
-        ) d WHERE $1::integer IS NULL OR p.id_prestamo=$1 ORDER BY p.fecha DESC,p.id_prestamo DESC
-    `,[id == null ? null : validateId(id)]);
+        ) d WHERE ($1::integer IS NULL OR p.id_prestamo=$1)
+          AND ($2::date IS NULL OR p.fecha >= $2)
+          AND ($3::date IS NULL OR p.fecha <= $3)
+        ORDER BY p.fecha DESC,p.id_prestamo DESC
+    `,[id == null ? null : validateId(id), ...validateRangoListado(query)]);
     if (id == null) return rows;
     if (!rows.length) throw createHttpError('Préstamo no encontrado.',404);
     return rows[0];

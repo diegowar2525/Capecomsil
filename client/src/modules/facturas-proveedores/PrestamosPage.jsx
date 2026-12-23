@@ -10,6 +10,7 @@ import { seleccion, rangoFechas } from '../../domain/filtrosOperativos.js';
 const path = '/api/facturas-proveedor/prestamos';
 const api = {
     ...crearCatalogoApi(path),
+    periodo: 'fecha',
     opciones: async () => ({}),
     ejecutar: (accion,id,data) => requestJson(path + '/' + id + (accion==='annul'?'/anular':'/devoluciones'),{method:'POST',data})
 };

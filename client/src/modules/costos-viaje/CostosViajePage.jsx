@@ -1,3 +1,4 @@
+import { periodoListado } from '../../domain/atajosResumen.js';
 import { SeleccionCostosToolbar } from './components/SeleccionCostosToolbar.jsx';
 import { avisarOperacion } from '../../services/avisos-operacion.js';
 import { CostosFiltros } from './components/CostosFiltros.jsx';
@@ -53,7 +54,8 @@ export function CostosViajePage() {
     const cancelarSeleccion = () => { setSeleccion([]); setSeleccionando(false); };
     const reset = () => {
         state.reset();
-        setF({ desde: hoy(), hasta: hoy(), situacion: '', concepto: '', id_vehiculo: '', id_chofer: '' });
+        const mes = periodoListado('fecha', '');
+        setF({ desde: mes.fecha_desde, hasta: mes.fecha_hasta, situacion: '', concepto: '', id_vehiculo: '', id_chofer: '' });
     };
     const cambiarFiltro = (event) => { state.setPage(1); cambio(event); };
     const cambiarBusqueda = (value) => { cancelarSeleccion(); state.setSearch(value); };
