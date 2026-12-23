@@ -23,9 +23,15 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         // Tablas temporales en una transacción: jamás se modifican datos del usuario.
         await client.query('BEGIN');
         await client.query(`
+            CREATE TEMP TABLE gasto(id_gasto int,fecha date,estado text,monto numeric);
+            CREATE TEMP TABLE gasto_documento_origen(id_gasto int,pago_directo boolean);
+            CREATE TEMP TABLE ajuste_conciliacion_mechita(fecha date,importe numeric);
+            CREATE TEMP TABLE consumo_mechita(id_factura_proveedor int,periodo date,vigente boolean);
+            CREATE TEMP TABLE flujo_prestamo(fecha date, entrada boolean, monto numeric,id_prestamo int,movimiento text);
+            CREATE TEMP TABLE conciliacion_mechita_origen(id_gasto int,id_pago_proveedor int,id_prestamo int);
             CREATE TEMP TABLE costo_resolucion(id_gasto int,id_resolucion int,estado text,id_factura_proveedor int,importe_real numeric);
             CREATE TEMP TABLE costo_resolucion_legado(id_resolucion int,monto numeric,estado text,origen text,fecha date);
-            CREATE TEMP TABLE abastecimiento_factura(id_abastecimiento_combustible int);
+            CREATE TEMP TABLE abastecimiento_factura(id_abastecimiento_combustible int,id_factura_proveedor int);
             CREATE TEMP TABLE abastecimiento_combustible(id_abastecimiento_combustible int,id_gasto int);
             CREATE TEMP TABLE viaje(id_viaje int,fecha_inicio timestamp,estado text);
             CREATE TEMP TABLE detalle_viaje(id_viaje int,valor_transporte numeric(14,2));
@@ -36,7 +42,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             CREATE TEMP TABLE liquidacion(id_liquidacion int,id_gasolinera int);
             CREATE TEMP TABLE gasolinera(id_gasolinera int,nombre text);
             CREATE TEMP TABLE gasto_clasificado(fecha date,estado text,origen text,tipo_gasto text,monto numeric(14,2),id_pago_proveedor int);
-            CREATE TEMP TABLE mantenimiento(fecha_inicio timestamp,estado text,monto numeric(14,2));
+            CREATE TEMP TABLE mantenimiento(fecha_inicio timestamp,estado text,monto numeric(14,2),id_factura_proveedor int);
             CREATE TEMP TABLE remuneracion_chofer(id_chofer int,fecha date,total numeric(14,2),importe_adicional numeric(14,2) DEFAULT 0);
             CREATE TEMP TABLE chofer(id_chofer int,fecha_inicio_trabajo date,fecha_fin_trabajo date);
             CREATE TEMP TABLE factura_proveedor(id_factura_proveedor int,estado text,numero_factura text,fecha_vencimiento date);
@@ -122,7 +128,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(data.produccion[0].viajes,2);
         assert.equal(data.produccion[0].entregas,3);
         assert.deepEqual(data.proveedores.map(({ proveedor, importe }) => [proveedor, Number(importe)]),
-            [['Mechita · Sueldos', 30], ['Mechita · Otros préstamos', 20]]);
+            [['Mechita · Sueldos', 30], ['Mechita · Otros', 20]]);
         assert.equal(Number(data.sueldos_estimados), 60);
         assert.equal(Number(data.sueldos_pagados), 30);
         assert.equal(data.total_costos, '210.00');
@@ -143,16 +149,38 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             ['FAC-4', true, 300, 0, ['2026-11-01']]
         ]);
         assert.equal(noviembreMovimientos.facturas_cobros_mes.reduce((a, f) => a + f.cobrado_mes, 0), Number(noviembreMovimientos.cobros));
-        assert.equal(data.gastos_pagados, '110.00');
-        assert.deepEqual(data.otros_pagos, [
-            { concepto: 'MANTENIMIENTO', registros: 1, importe: 50 },
-            { concepto: 'COMBUSTIBLE', registros: 1, importe: 40 },
-            { concepto: 'ADICIONAL', registros: 1, importe: 10 }
-        ]);
-        assert.equal(data.desembolsos, '160.00'); // 30 reflejado en gasto y pago se cuenta una sola vez.
-        assert.equal(data.flujo_registrado, '-60.00');
+        assert.equal(Number(data.gastos_pagados),0);
+        assert.deepEqual(data.otros_pagos,[]);
+        assert.equal(data.consumo_mechita.pendiente_facturar,210);
+        assert.equal(Number(data.desembolsos),50);
+        assert.equal(Number(data.flujo_registrado),50);
         assert.equal(data.choferes_sin_fecha, 1);
         assert.equal(data.dias_pendientes, 1);
+        await client.query("INSERT INTO gasto VALUES(1,'2026-10-01','REGISTRADO',10); INSERT INTO gasto_documento_origen VALUES(1,true)");
+        const conDirecto = await model.mensual(validateMes({mes:'2026-10'}),client);
+        assert.equal(conDirecto.consumo_mechita.registrado,200);
+        assert.equal(Number(conDirecto.total_costos),200);
+        assert.equal(conDirecto.desembolsos,data.desembolsos);
+        assert.equal(Number(conDirecto.resultado),1500);
+        assert.equal(Number(conDirecto.costos_globales),210);
+        assert.equal(conDirecto.conceptos.length,7);
+        assert.equal(conDirecto.conceptos.reduce((s,c)=>s+Number(c.importe),0),200);
+        await client.query("INSERT INTO gasto VALUES(2,'2026-10-01','REGISTRADO',5); INSERT INTO conciliacion_mechita_origen(id_gasto) VALUES(2)");
+        const conciliado = await model.mensual(validateMes({mes:'2026-10'}),client);
+        assert.equal(conciliado.consumo_mechita.documentado,195);
+        assert.equal(conciliado.consumo_mechita.provisional,5);
+        assert.equal(conciliado.consumo_mechita.pendiente_facturar,200);
+        assert.equal(Number(conciliado.costos_globales),210);
+        assert.equal(conciliado.desembolsos,data.desembolsos);
+        await client.query("INSERT INTO ajuste_conciliacion_mechita VALUES ('2026-10-31',-25),('2026-11-30',7)");
+        const reducido = await model.mensual(validateMes({mes:'2026-10'}),client);
+        assert.equal(reducido.consumo_mechita.documentado,195);
+        assert.equal(reducido.consumo_mechita.provisional,-20);
+        assert.equal(reducido.consumo_mechita.pendiente_facturar,175);
+        assert.equal(reducido.costos_globales,conciliado.costos_globales);
+        assert.equal(reducido.desembolsos,data.desembolsos);
+        await client.query("DELETE FROM ajuste_conciliacion_mechita");
+        await client.query('DELETE FROM conciliacion_mechita_origen WHERE id_gasto=2');
         const cuentas = await model.cuentasPorCobrar(client);
         assert.equal(cuentas.total_pendiente, '800.00');
         assert.equal(cuentas.total_vencido, '600.00');
@@ -183,7 +211,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         assert.equal(Number(cierre.proveedores_inciertos), 40);
         assert.deepEqual(cierre.proveedores_al_cierre.map(({ proveedor, total, pagado, pendiente, incierto }) =>
             [proveedor, total, pagado, pendiente, incierto]), [
-            ['Mechita · Otros préstamos', 100, 20, 80, 0],
+            ['Mechita · Otros', 100, 20, 80, 0],
             ['Mechita · Sueldos', 100, 30, 30, 40]
         ]);
         const facturaProveedor = cierre.proveedores_al_cierre.find(row => row.numero_factura === 'F-002');
@@ -204,7 +232,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         const cierreConAbono = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
         assert.deepEqual(cierreConAbono.proveedores_al_cierre.map(({ proveedor, pagado, pendiente }) =>
             [proveedor, pagado, pendiente]), [
-            ['Mechita · Otros préstamos', 20, 80],
+            ['Mechita · Otros', 20, 80],
             ['Mechita · Sueldos', 60, 0]
         ]);
         assert.equal(cierreConAbono.proveedores_al_cierre.find(row => row.numero_factura === 'F-001').ultimo_pago, '2026-11-30');
@@ -252,8 +280,11 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
             INSERT INTO pago_proveedor (id_factura_proveedor,fecha_pago,monto,estado) VALUES
                 (3,'2026-10-02',75,'REGISTRADO'), (4,'2026-10-02',50,'REGISTRADO'), (5,'2026-10-02',40,'REGISTRADO');
         `);
+        const caja = await model.mensual(validateMes({mes:'2026-10'}),client);
+        assert.equal(Number(caja.pagos_proveedores),155);
+        assert.equal(Number(caja.desembolsos),155);
         const cierreMechita = await model.saldosAlCierre(validateMes({ mes: '2026-10' }), client);
-        assert.deepEqual(cierreMechita.proveedores_al_cierre.filter(row => row.proveedor === 'Mechita · Varios')
+        assert.deepEqual(cierreMechita.proveedores_al_cierre.filter(row => row.proveedor === 'Mechita · Otros')
             .map(({ numero_factura, total, pagado, pendiente }) => [numero_factura, total, pagado, pendiente]),
         [['183032', 75, 75, 0], ['MIXTA', 60, 30, 30]]);
         assert.equal(Number(cierreMechita.proveedores_total_cierre), 135 + Number(cierreAntesDeMechita.proveedores_total_cierre));

@@ -29,7 +29,12 @@ test('056: migra importes, pagos, anulaciones y evidencia; rechaza históricos s
    INSERT INTO mantenimiento(id_vehiculo,id_proveedor,fecha_inicio,tipo,clase,monto) VALUES(1,1,'2026-01-02','Reparación','CORRECTIVO',50);
    INSERT INTO gasto(origen,id_mantenimiento,id_vehiculo,id_proveedor,fecha,monto) VALUES('MANTENIMIENTO',1,1,1,'2026-01-02',50);
   `);
-  const {createFacturaEnTransaccion}=require('../src/services/facturas_proveedor.service');
+  // La migración parte del contrato anterior a las categorías de compra (085).
+  const createFacturaEnTransaccion=async (db,{numero_factura,detalles:[linea]})=>{
+    const {rows:[factura]}=await db.query("INSERT INTO factura_proveedor(id_proveedor,numero_factura,fecha_emision,subtotal,total) VALUES(1,$1,'2026-01-03',$2,$2) RETURNING id_factura_proveedor",[numero_factura,linea.precio_unitario]);
+    await db.query("INSERT INTO detalle_factura_proveedor(id_factura_proveedor,tipo_concepto,descripcion,cantidad,precio_unitario,subtotal,porcentaje_impuesto,impuesto,total_linea) VALUES($1,'SERVICIO',$2,1,$3,$3,0,0,$3)",[factura.id_factura_proveedor,linea.descripcion,linea.precio_unitario]);
+    return factura;
+  };
   const f=await createFacturaEnTransaccion(c,{id_proveedor:1,numero_factura:'MIG-RES',fecha_emision:'2026-01-03',detalles:[{tipo_concepto:'SERVICIO',descripcion:'Peaje',cantidad:1,precio_unitario:8,porcentaje_impuesto:0}]});
   const g=(await c.query("INSERT INTO gasto(origen,id_viaje,id_vehiculo,id_proveedor,fecha,monto) VALUES('PEAJE',2,1,1,'2026-01-03',8) RETURNING id_gasto")).rows[0];
   await c.query('INSERT INTO costo_resolucion(id_viaje,id_factura_proveedor,id_gasto,estimado,importe_real) VALUES(2,$1,$2,5,8)',[f.id_factura_proveedor,g.id_gasto]);

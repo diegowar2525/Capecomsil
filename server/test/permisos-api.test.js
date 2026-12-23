@@ -19,7 +19,7 @@ const mounts = {
     abastecimientos_combustible: "abastecimientos-combustible", categorias_producto: "categorias-producto",
     choferes: "choferes", configuracion_combustible: "configuraciones-combustible",
     configuracion_peaje_trayecto: "configuraciones-peaje-trayecto", configuracion_remuneracion: "configuraciones-remuneracion",
-    configuracion_viatico: "configuraciones-viatico", facturas_proveedor: "facturas-proveedor", feriado: "feriados",
+    configuracion_viatico: "configuraciones-viatico", facturas_proveedor: "facturas-proveedor", finanzas_proveedor: "facturas-proveedor", feriado: "feriados",
     gasolineras: "gasolineras", gastos: "gastos", informes: "informes", inventario: "inventario",
     mantenimientos: "mantenimientos", pagos_proveedor: "pagos-proveedor", planes_mantenimiento: "planes-mantenimiento",
     productos_transportados: "productos-transportados", productos: "productos", proveedores: "proveedores",

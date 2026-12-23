@@ -14,13 +14,106 @@ const listar = async (client = pool) => (await client.query(`SELECT v.id_vehicul
  WHERE a.id_vehiculo=v.id_vehiculo AND a.estado='REGISTRADO' AND a.fecha_hora<=${hoySQL}) a ON true
  LEFT JOIN LATERAL(SELECT consumo_galones_km FROM configuracion_combustible WHERE tsrange(vigente_desde, vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())
  ORDER BY vigente_desde DESC LIMIT 1) cf ON true ORDER BY v.placa`)).rows;
+
+const saldoParaViaje = async (client, idVehiculo, fecha, idViaje) => {
+    const { rows: [tanque] } = await client.query(`
+        SELECT v.capacidad_combustible AS capacidad_galones, c.fecha_inicio::text,
+            CASE WHEN c.fecha_inicio <= $2::date
+                THEN COALESCE(SUM(m.galones), 0)
+            END AS saldo,
+            CASE WHEN c.fecha_inicio > $2::date AND c.fecha_inicio <= ${hoySQL}
+                THEN COALESCE(SUM(m.galones), 0)
+            END AS saldo_actual
+        FROM vehiculo v JOIN combustible_control c USING (id_vehiculo)
+        LEFT JOIN combustible_movimiento m ON m.id_vehiculo = v.id_vehiculo
+            AND m.fecha <= CASE WHEN c.fecha_inicio <= $2::date THEN $2::date ELSE ${hoySQL} END
+            AND NOT (c.fecha_inicio <= $2::date AND m.tipo = 'CONSUMO ESTIMADO' AND m.referencia = $3::int
+                AND $3::int IS NOT NULL)
+        WHERE v.id_vehiculo = $1
+        GROUP BY v.capacidad_combustible, c.fecha_inicio
+    `, [idVehiculo, fecha, idViaje]);
+    return tanque ?? null;
+};
 const movimientos = async id => {
     id = validateId(id);
-    return (await pool.query(`SELECT m.*,m.fecha::text,a.saldo_anterior,a.nivel_real,a.registrado_en,u.nombre usuario,
- m.fecha>${hoySQL} futuro
- FROM combustible_movimiento m LEFT JOIN combustible_ajuste a ON m.tipo='AJUSTE' AND a.id_ajuste=m.referencia
- LEFT JOIN usuario u ON u.id_usuario=a.id_usuario WHERE m.id_vehiculo=$1 ORDER BY m.fecha DESC,m.tipo,m.referencia DESC`, [id])).rows;
+    return (await pool.query(`
+        WITH movimientos AS (
+            SELECT m.*, true AS incluido_en_saldo
+            FROM combustible_movimiento m WHERE m.id_vehiculo = $1
+            UNION ALL
+            SELECT c.id_vehiculo, c.fecha_hora, 'ABASTECIMIENTO', c.id_abastecimiento_combustible,
+                c.galones, 'Factura ' || COALESCE(c.numero_comprobante, '—'), false
+            FROM abastecimiento_combustible c
+            WHERE c.id_vehiculo = $1 AND c.estado = 'REGISTRADO'
+                AND NOT EXISTS (
+                    SELECT 1 FROM combustible_control apertura
+                    WHERE apertura.id_vehiculo = c.id_vehiculo AND apertura.fecha_inicio <= c.fecha_hora
+                )
+            UNION ALL
+            SELECT a.id_vehiculo, a.fecha, 'AJUSTE', a.id_ajuste, a.diferencia, a.motivo, false
+            FROM combustible_ajuste a JOIN combustible_control c USING (id_vehiculo)
+            WHERE a.id_vehiculo = $1 AND a.fecha < c.fecha_inicio
+        )
+        SELECT m.*, m.fecha::text, a.saldo_anterior, a.nivel_real, a.registrado_en, u.nombre AS usuario,
+            m.fecha > ${hoySQL} AS futuro
+        FROM movimientos m
+        LEFT JOIN combustible_ajuste a ON m.tipo = 'AJUSTE' AND a.id_ajuste = m.referencia
+        LEFT JOIN usuario u ON u.id_usuario = a.id_usuario
+        ORDER BY m.fecha DESC, m.tipo, m.referencia DESC
+    `, [id])).rows;
 };
+
+const validarApertura = async (client, data, capacidad) => {
+    const saldo = validateDecimal(data.saldo_inicial, 'Saldo inicial', 8, 4);
+    const fecha = validateDate(data.fecha_inicio);
+    if (Number(saldo) > Number(capacidad)) throw createHttpError('El saldo supera la capacidad', 400);
+    const { rows: [{ hoy }] } = await client.query(`SELECT ${hoySQL}::text hoy`);
+    if (fecha > hoy) throw createHttpError('La apertura no puede ser futura', 400);
+    return { saldo, fecha };
+};
+
+const corregirApertura = async (client, id, fecha, saldo) => {
+    // Las cargas y los viajes solo tienen fecha. Conserva la porción del día
+    // que ya estaba reflejada al registrar cada medición física.
+    await client.query(`
+        INSERT INTO combustible_ajuste_recalculo (id_ajuste, movimientos_previos_del_dia)
+        SELECT a.id_ajuste, a.saldo_anterior - COALESCE((
+            SELECT sum(m.galones)
+            FROM combustible_movimiento m
+            LEFT JOIN combustible_ajuste anterior ON m.tipo = 'AJUSTE' AND anterior.id_ajuste = m.referencia
+            WHERE m.id_vehiculo = a.id_vehiculo
+              AND (m.fecha < a.fecha OR (m.fecha = a.fecha AND (
+                  m.tipo = 'APERTURA' OR (anterior.registrado_en, anterior.id_ajuste) < (a.registrado_en, a.id_ajuste)
+              )))
+        ), 0)
+        FROM combustible_ajuste a
+        WHERE a.id_vehiculo = $1
+          AND NOT EXISTS (SELECT 1 FROM combustible_ajuste_recalculo r WHERE r.id_ajuste = a.id_ajuste)
+    `, [id]);
+    await client.query('UPDATE combustible_control SET fecha_inicio = $2, saldo_inicial = $3 WHERE id_vehiculo = $1',
+        [id, fecha, saldo]);
+    await client.query(`
+        WITH mediciones AS (
+            SELECT a.id_ajuste, a.fecha, a.registrado_en, a.nivel_real,
+                r.movimientos_previos_del_dia + COALESCE((
+                    SELECT sum(m.galones)
+                    FROM combustible_movimiento m
+                    WHERE m.id_vehiculo = a.id_vehiculo AND m.tipo <> 'AJUSTE'
+                      AND (m.fecha < a.fecha OR (m.fecha = a.fecha AND m.tipo = 'APERTURA'))
+                ), 0) AS saldo_base
+            FROM combustible_ajuste a JOIN combustible_ajuste_recalculo r USING (id_ajuste)
+            WHERE a.id_vehiculo = $1 AND a.fecha >= $2::date
+        ), saldos AS (
+            SELECT id_ajuste, saldo_base + COALESCE(
+                lag(nivel_real - saldo_base) OVER (ORDER BY fecha, registrado_en, id_ajuste), 0
+            ) AS saldo_anterior
+            FROM mediciones
+        )
+        UPDATE combustible_ajuste_recalculo r SET saldo_anterior = s.saldo_anterior
+        FROM saldos s WHERE r.id_ajuste = s.id_ajuste
+    `, [id, fecha]);
+};
+
 const guardar = async (id, data, usuario) => {
     id = validateId(id);
     const client = await pool.connect();
@@ -35,12 +128,15 @@ const guardar = async (id, data, usuario) => {
                 if (Number(capacidad) < Number(row.saldo)) throw createHttpError('La capacidad no puede ser menor que el saldo; registre primero el nivel real', 400);
                 await client.query('UPDATE vehiculo SET capacidad_combustible=$2 WHERE id_vehiculo=$1', [id, capacidad]);
             } else {
-                const saldo = validateDecimal(data.saldo_inicial, 'Saldo inicial', 8, 4), fecha = validateDate(data.fecha_inicio);
-                if (Number(saldo) > Number(capacidad)) throw createHttpError('El saldo supera la capacidad', 400);
-                const hoy = (await client.query(`SELECT ${hoySQL}::text hoy`)).rows[0].hoy;
-                if (fecha > hoy) throw createHttpError('La apertura no puede ser futura', 400);
+                const { fecha, saldo } = await validarApertura(client, data, capacidad);
                 await client.query('UPDATE vehiculo SET capacidad_combustible=$2 WHERE id_vehiculo=$1',[id,capacidad]);
                 await client.query('INSERT INTO combustible_control(id_vehiculo,fecha_inicio,saldo_inicial) VALUES($1,$2,$3)', [id, fecha, saldo]);
+            }
+        } else if (data.accion === 'EDITAR_APERTURA') {
+            if (row.fecha_inicio == null) throw createHttpError('Registre primero el saldo inicial', 409);
+            const { fecha, saldo } = await validarApertura(client, data, row.capacidad_galones);
+            if (fecha !== row.fecha_inicio || Number(saldo) !== Number(row.saldo_inicial)) {
+                await corregirApertura(client, id, fecha, saldo);
             }
         } else if (data.accion === 'AJUSTAR') {
             if (row.fecha_inicio == null) throw createHttpError('Configure primero el tanque', 409);
@@ -52,4 +148,4 @@ const guardar = async (id, data, usuario) => {
         return { ok: true };
     } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 };
-module.exports = { listar, movimientos, guardar };
+module.exports = { listar, movimientos, guardar, saldoParaViaje };

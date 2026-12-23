@@ -26,7 +26,8 @@ async function main() {
         process.exitCode = await new Promise((resolve, reject) => {
             const child = spawn(process.execPath, ['--test', '--test-concurrency=1', '--test-force-exit', '--test-timeout=60000', ...tests], {
                 cwd: path.join(__dirname, '..'), stdio: 'inherit',
-                env: { ...process.env, DB_NAME: database, NODE_ENV: 'test' }
+                // El pool da prioridad a DATABASE_URL sobre DB_NAME, incluso si la URL viene de .env.
+                env: { ...process.env, DATABASE_URL: '', RENDER: 'false', DB_NAME: database, NODE_ENV: 'test' }
             });
             child.once('error', reject);
             child.once('exit', code => resolve(code ?? 1));

@@ -29,6 +29,8 @@ test('055 incremental y API real: concurrencia, peaje desde recorrido y remunera
         // Aserciones SQL de las siete vigencias; el script revierte sus fixtures.
         await admin.query(fs.readFileSync(path.join(__dirname, '055_vigencias_instante.test.sql'), 'utf8'));
         pool.query = isolated.query.bind(isolated); pool.connect = isolated.connect.bind(isolated);
+        // La sesión actual también consulta el indicador incorporado en la migración 080.
+        await isolated.query('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS correo_recuperacion_habilitado boolean NOT NULL DEFAULT false');
         const jefe = await createAuthenticatedFetch(isolated), operador = await createAuthenticatedFetch(isolated, 'OPERADOR');
         await isolated.query(`INSERT INTO terminal(nombre) VALUES ('Terminal paso 4'); INSERT INTO gasolinera(nombre) VALUES ('Estación paso 4')`);
         const trayecto = (await isolated.query(`INSERT INTO trayecto(id_terminal_origen,id_gasolinera_destino,kilometros)

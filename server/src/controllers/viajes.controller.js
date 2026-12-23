@@ -1,6 +1,16 @@
 const viajesService = require("../services/viajes.service");
 const viajesEdicionService = require("../services/viajes_edicion.service");
 const { consultarConfiguracion } = require("../services/viajes_preparacion.service");
+const { estimar } = require("../services/costos_viaje.service");
+
+const estimarCostos = async (req, res, next) => {
+    try {
+        const incluirSaldo = req.auth.permisos.includes('abastecimientos.consultar');
+        return res.json(await estimar(req.body, req.params.id, incluirSaldo));
+    } catch (error) {
+        next(error);
+    }
+};
 
 const consultarTarifas = async (req, res, next) => {
     try {
@@ -74,7 +84,13 @@ const actualizarCostosAnulado = async (req, res, next) => {
 };
 
 module.exports = {
+    ultimaUbicacion: async (req, res, next) => {
+        try {
+            res.set('Cache-Control', 'no-store').json({ ubicacion: await viajesService.ultimaUbicacion(req.query) });
+        } catch (error) { next(error); }
+    },
     consultarTarifas,
+    estimarCostos,
     updateViaje,
     getHistorialViaje,
     getViajes,

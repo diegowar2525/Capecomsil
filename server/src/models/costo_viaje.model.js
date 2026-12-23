@@ -1,5 +1,9 @@
 const pool = require("../config/database");
 
+const calcularGalones = (km, factor) => `round(${km} * ${factor}::numeric, 6)`;
+const calcularImporte = (galones, precio) => `round(${galones} * ${precio}::numeric, 2)`;
+const galonesRegistrados = calcularGalones('COALESCE($5::numeric,sum(kilometros))', '$3');
+
 // El servicio selecciona la configuración vigente; NUMERIC conserva el redondeo monetario.
 const createCombustible = async (client, idViaje, config, kilometraje = null) => {
     await client.query(
@@ -19,13 +23,13 @@ const createCombustible = async (client, idViaje, config, kilometraje = null) =>
         SELECT
             $1,
             'COMBUSTIBLE',
-            round(round(COALESCE($5::numeric,sum(kilometros)) * $3::numeric, 6) * $4::numeric, 2),
+            ${calcularImporte(galonesRegistrados, '$4')},
             'Combustible estimado del recorrido',
             $2,
             COALESCE($5::numeric,sum(kilometros)),
             $3,
             $4,
-            round(COALESCE($5::numeric,sum(kilometros)) * $3::numeric, 6)
+            ${galonesRegistrados}
         FROM
             tramo_viaje
         WHERE
@@ -39,6 +43,32 @@ const createCombustible = async (client, idViaje, config, kilometraje = null) =>
             kilometraje
         ]
     );
+};
+
+const estimarRecorrido = async (client, tramos, instante, idViaje, conservarPeajes, config, viaticos) => {
+    const { rows: [estimacion] } = await client.query(`
+        WITH recorrido AS (
+            SELECT COALESCE(anterior.kilometros, t.kilometros) km,
+                CASE WHEN $4 AND anterior.id_tramo_viaje IS NOT NULL
+                    THEN anterior.peaje_aplicado ELSE p.importe END peaje
+            FROM unnest($1::int[]) WITH ORDINALITY AS seleccionado(id_trayecto, orden)
+            JOIN trayecto t USING (id_trayecto)
+            LEFT JOIN tramo_viaje anterior ON anterior.id_viaje = $3
+                AND anterior.id_trayecto = t.id_trayecto AND anterior.orden = seleccionado.orden
+            LEFT JOIN configuracion_peaje_trayecto p ON p.id_trayecto = t.id_trayecto
+                AND tsrange(p.vigente_desde, p.vigente_hasta, '[)') @> $2::timestamp
+            WHERE t.estado OR anterior.id_tramo_viaje IS NOT NULL
+        ), calculo AS (
+            SELECT count(*)::int AS tramos, sum(km) kilometros,
+                ${calcularGalones('sum(km)', '$5')} galones_estimados,
+                CASE WHEN count(peaje) = count(*) THEN sum(peaje) END peajes
+            FROM recorrido
+        ), costos AS (
+            SELECT *, ${calcularImporte('galones_estimados', '$6')} combustible FROM calculo
+        )
+        SELECT *, $7::numeric AS viaticos, combustible + peajes + $7::numeric AS total FROM costos
+    `, [tramos, instante, idViaje, conservarPeajes, config?.consumo_galones_km, config?.precio_por_galon, viaticos]);
+    return estimacion;
 };
 
 const createPeaje = async (client, idViaje, conservarCero = false) => {
@@ -147,6 +177,7 @@ const removeByViaje = async (client, id) => {
 };
 
 module.exports = {
+    estimarRecorrido,
     removeByViaje,
     createCombustible,
     createPeaje,

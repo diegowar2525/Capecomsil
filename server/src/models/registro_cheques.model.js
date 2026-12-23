@@ -12,6 +12,8 @@ async function listarMeses(client = pool) {
         FROM pago_proveedor p JOIN factura_proveedor f USING (id_factura_proveedor)
         WHERE ${chequeRegistrado} AND f.estado = 'REGISTRADA'
           AND p.fecha_pago >= DATE '2025-01-01'
+        UNION SELECT to_char(fecha,'YYYY-MM') FROM flujo_prestamo
+        WHERE numero_cheque IS NOT NULL AND NOT entrada AND fecha>=DATE '2025-01-01'
         ORDER BY mes
     `);
     return rows.map(({ mes }) => mes);
@@ -46,8 +48,9 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
         ), detalle AS (
             SELECT a.numero_cheque, a.fecha_pago, f.id_proveedor, pr.nombre proveedor,
                    f.id_factura_proveedor, f.numero_factura,
-                   to_char(COALESCE(m.mes_sueldos, f.fecha_emision), 'YYYY-MM') mes_origen,
-                   f.fecha_emision, f.total, a.importe, f.importe_pagado_previo, p.historial, c.conceptos,
+                   to_char(COALESCE(cm.periodo, m.mes_sueldos, f.periodo_sueldos, f.fecha_emision), 'YYYY-MM') mes_origen,
+                   f.fecha_emision, f.total, a.importe, f.importe_pagado_previo, p.historial, COALESCE(c.conceptos,
+                       CASE WHEN COALESCE(h.texto,f.descripcion_compra) IS NOT NULL THEN json_build_array(json_build_object('descripcion',COALESCE(h.texto,f.descripcion_compra),'total',f.total::text)) END) conceptos,
                    GREATEST(f.total - f.importe_pagado_previo - COALESCE(p.importe, 0) - f.importe_ajuste_cierre, 0) saldo,
                    f.importe_ajuste_cierre, f.fecha_ajuste_cierre, f.motivo_ajuste_cierre,
                    f.fecha_vencimiento,
@@ -57,10 +60,13 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
             JOIN proveedor pr USING (id_proveedor)
             LEFT JOIN pagos_acumulados p USING (id_factura_proveedor)
             LEFT JOIN conceptos c USING (id_factura_proveedor)
+            LEFT JOIN descripcion_factura_historica h USING (id_factura_proveedor)
+            LEFT JOIN consumo_mechita cm USING (id_factura_proveedor)
             LEFT JOIN prestamo_mechita m USING (id_factura_proveedor)
             WHERE f.estado = 'REGISTRADA'
         )
         SELECT numero_cheque, fecha_pago::text, id_proveedor, proveedor, SUM(importe)::text importe,
+               NULL::int id_prestamo,
                json_agg(json_build_object(
                    'id_factura', id_factura_proveedor, 'numero_factura', numero_factura,
                    'mes_origen', mes_origen, 'fecha_emision', fecha_emision, 'total', total::text, 'abono', importe::text,
@@ -72,6 +78,9 @@ async function listar({ fecha_desde, fecha_hasta }, client = pool) {
                ) ORDER BY mes_origen, numero_factura, id_factura_proveedor) facturas
         FROM detalle
         GROUP BY numero_cheque, fecha_pago, id_proveedor, proveedor
+        UNION ALL
+        SELECT numero_cheque,fecha::text,NULL::int,persona || ' · ' || movimiento,monto::text,id_prestamo,'[]'::json
+        FROM flujo_prestamo WHERE NOT entrada AND numero_cheque IS NOT NULL AND fecha BETWEEN $1 AND $2
         ORDER BY fecha_pago, proveedor, numero_cheque, id_proveedor
     `, [fecha_desde, fecha_hasta]);
     return rows;

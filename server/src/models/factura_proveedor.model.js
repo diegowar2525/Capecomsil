@@ -25,6 +25,8 @@ const facturasParaRendicion = async (id = null, client = pool) => (await client.
             WHERE d.id_factura_proveedor=f.id_factura_proveedor AND d.tipo_concepto='PRODUCTO')
         AND NOT EXISTS (SELECT 1 FROM mantenimiento m WHERE m.id_factura_proveedor=f.id_factura_proveedor AND m.estado='REGISTRADO')
         AND NOT EXISTS (SELECT 1 FROM abastecimiento_factura a WHERE a.id_factura_proveedor=f.id_factura_proveedor)
+        AND NOT EXISTS (SELECT 1 FROM gasto_documento_origen d WHERE d.id_factura_proveedor=f.id_factura_proveedor)
+        AND NOT EXISTS (SELECT 1 FROM consumo_mechita cm WHERE cm.id_factura_proveedor=f.id_factura_proveedor)
         AND NOT EXISTS (SELECT 1 FROM prestamo_mechita m WHERE m.id_factura_proveedor=f.id_factura_proveedor)
     ORDER BY f.fecha_emision DESC,f.id_factura_proveedor DESC`, [id])).rows;
 
@@ -51,11 +53,22 @@ const resumenRecepcion = `LEFT JOIN LATERAL (
     WHERE d.id_factura_proveedor=f.id_factura_proveedor AND d.tipo_concepto='PRODUCTO'
 ) recepcion ON true`;
 
+const datosCompra = `to_char(cm.periodo,'YYYY-MM') periodo_consumo, COALESCE(f.descripcion_compra,h.texto) descripcion_compra,
+            COALESCE(f.periodo_sueldos,m.mes_sueldos)::text periodo_sueldos,
+            COALESCE(CASE WHEN cm.periodo IS NOT NULL THEN 'Consumo mensual' END,
+                (SELECT nombre FROM categoria_compra WHERE id_categoria_compra=f.id_categoria_compra),
+                (SELECT nombre FROM categoria_compra WHERE codigo=m.tipo_prestamo_mechita),
+                CASE WHEN EXISTS(SELECT FROM mantenimiento t WHERE t.id_factura_proveedor=f.id_factura_proveedor)
+                    THEN 'Mantenimiento' END) categoria,
+            m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo`;
+
 const findAll = async (client = pool) => {
     const result = await client.query(
-        `SELECT f.*, m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo,
+        `SELECT f.*, ${datosCompra},
             pr.nombre AS nombre_proveedor, ${camposPago}, recepcion.estado_recepcion
         FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor
+        LEFT JOIN consumo_mechita cm ON cm.id_factura_proveedor=f.id_factura_proveedor
+        LEFT JOIN descripcion_factura_historica h ON h.id_factura_proveedor=f.id_factura_proveedor
         LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
         ${resumenPagos} ${resumenRecepcion} ORDER BY f.id_factura_proveedor DESC`
     );
@@ -66,7 +79,7 @@ const findAll = async (client = pool) => {
 const findById = async (id, client = pool) => {
     const result = await client.query(
         `
-        SELECT f.*, m.tipo_prestamo_mechita, m.mes_sueldos::text, m.respaldo_prestamo,
+        SELECT f.*, ${datosCompra},
             pr.nombre AS nombre_proveedor, ${camposPago}, rendicion.aplicado::text AS aplicado_costos,
             (f.total-rendicion.aplicado)::text AS saldo_por_rendir, COALESCE((
             SELECT jsonb_agg(to_jsonb(d) || jsonb_build_object(
@@ -79,6 +92,8 @@ const findById = async (id, client = pool) => {
             FROM detalle_factura_proveedor d WHERE d.id_factura_proveedor = f.id_factura_proveedor
         ), '[]'::jsonb) AS detalles
         FROM factura_proveedor f JOIN proveedor pr ON pr.id_proveedor=f.id_proveedor
+        LEFT JOIN consumo_mechita cm ON cm.id_factura_proveedor=f.id_factura_proveedor
+        LEFT JOIN descripcion_factura_historica h ON h.id_factura_proveedor=f.id_factura_proveedor
         LEFT JOIN prestamo_mechita m ON m.id_factura_proveedor=f.id_factura_proveedor
         ${resumenPagos} ${resumenRendicion} WHERE f.id_factura_proveedor = $1
     `,
@@ -102,18 +117,19 @@ const create = async (client, data) => {
                 id_proveedor,
                 numero_factura,
                 fecha_emision,
-                fecha_vencimiento,
+                fecha_vencimiento, id_categoria_compra, descripcion_compra, periodo_sueldos,
                 subtotal,
                 descuento_total,
                 impuestos,
                 total
             )
         VALUES
-            ($1, $2, $3, $4, 0, 0, 0, 0)
+            ($1, $2, $3, $4, $5, $6, $7, 0, 0, 0, 0)
         RETURNING
             *
     `,
-        [data.id_proveedor, data.numero_factura, data.fecha_emision, data.fecha_vencimiento]
+        [data.id_proveedor, data.numero_factura, data.fecha_emision, data.fecha_vencimiento,
+            data.id_categoria_compra, data.descripcion_compra, data.periodo_sueldos]
     );
 
     return result.rows[0] ?? null;

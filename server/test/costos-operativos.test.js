@@ -29,22 +29,31 @@ test('Costos: resolución, factura, pagos, cero, duplicados y combustible sin re
   const proveedor=(await pool.query("INSERT INTO proveedor(nombre) VALUES('Proveedor de prueba costos') RETURNING id_proveedor")).rows[0].id_proveedor;
   const datos={resolucion:'FACTURA',id_proveedor:proveedor,numero_factura:'TEST-COSTO',fecha:'2026-10-10',pagado:false,
    costos:[{clave:pendientes[0].clave,importe:'8.00'}]};
-  const before=await require('../src/models/resumen.model').mensual({fecha_desde:'2026-10-01',fecha_hasta:'2026-10-31'});
+  const { mensual }=require('../src/models/resumen.model');
+  const mesCosto={fecha_desde:'2026-10-01',fecha_hasta:'2026-10-31'};
+  const mesPago={fecha_desde:'2026-11-01',fecha_hasta:'2026-11-30'};
+  const before=await mensual(mesCosto);
+  const antesMesPago=await mensual(mesPago);
   const factura=await service.resolver(datos,null);
   let actual=(await service.listar(f)).rows.find(r=>r.clave===pendientes[0].clave);
   assert.equal(actual.situacion,'PENDIENTE_PAGO');assert.equal(Number(actual.importe_real),8);
-  const after=await require('../src/models/resumen.model').mensual({fecha_desde:'2026-10-01',fecha_hasta:'2026-10-31'});
+  const after=await mensual(mesCosto);
   assert.equal(Number(after.total_costos)-Number(before.total_costos),8);
   assert.equal(Number(after.desembolsos),Number(before.desembolsos),'Factura pendiente no es desembolso');
   await assert.rejects(service.resolver(datos,null),{status:409});
   const pagos=require('../src/services/pagos_proveedor.service');
   await pagos.createPago({id_factura_proveedor:factura.id_factura_proveedor,fecha_pago:'2026-10-11',monto:'3',forma_pago:'EFECTIVO'});
   actual=(await service.listar(f)).rows.find(r=>r.clave===pendientes[0].clave);assert.equal(actual.situacion,'PENDIENTE_PAGO');
-  await pagos.createPago({id_factura_proveedor:factura.id_factura_proveedor,fecha_pago:'2026-10-12',monto:'5',forma_pago:'EFECTIVO'});
+  await pagos.createPago({id_factura_proveedor:factura.id_factura_proveedor,fecha_pago:'2026-11-02',monto:'5',forma_pago:'EFECTIVO'});
   actual=(await service.listar(f)).rows.find(r=>r.clave===pendientes[0].clave);assert.equal(actual.situacion,'PAGADO');
-  const paid=await require('../src/models/resumen.model').mensual({fecha_desde:'2026-10-01',fecha_hasta:'2026-10-31'});
-  assert.equal(Number(paid.total_costos),Number(after.total_costos));
-  assert.equal(Number(paid.desembolsos)-Number(before.desembolsos),8);
+  const paid=await mensual(mesCosto);
+  const despuesMesPago=await mensual(mesPago);
+  assert.equal(paid.total_costos,after.total_costos);
+  assert.equal(despuesMesPago.total_costos,antesMesPago.total_costos);
+  // El pago que respalda un costo financiado no genera otra salida de caja.
+  assert.equal(paid.desembolsos,before.desembolsos);
+  assert.equal(despuesMesPago.desembolsos,antesMesPago.desembolsos);
+  assert.equal(despuesMesPago.flujo_registrado,antesMesPago.flujo_registrado);
   await service.resolver({resolucion:'SIN_COSTO',motivo:'No se entregó',costos:[{clave:pendientes[1].clave}]},null);
   actual=(await service.listar(f)).rows.find(r=>r.clave===pendientes[1].clave);
   assert.equal(actual.situacion,'SIN_COSTO');assert.equal(Number(actual.importe_real),0);
@@ -65,11 +74,19 @@ test('Costos: resolución, factura, pagos, cero, duplicados y combustible sin re
 
   const fuel=require('../src/services/abastecimientos_combustible.service');
   const vehiculo=(await pool.query('SELECT id_vehiculo FROM vehiculo ORDER BY id_vehiculo LIMIT 1')).rows[0].id_vehiculo;
+  const consulta={vista:'analisis',desde:mesCosto.fecha_desde,hasta:mesCosto.fecha_hasta};
+  const analisis=await service.listarConsulta(consulta);
+  assert.ok(analisis.some(x=>x.concepto==='MES' && x.mes==='2026-10'));
+  assert.ok(analisis.filter(x=>x.concepto==='REMUNERACION').every(x=>x.importe_real==null));
+  const porChofer=await service.listarConsulta({...consulta,id_chofer:String(remuneraciones[0].id_chofer)});
+  assert.ok(!porChofer.some(x=>x.concepto==='MES'||(x.concepto==='COMBUSTIBLE'&&x.importe_real!=null)));
+  const adquirido=rows=>rows.filter(x=>x.concepto==='COMBUSTIBLE').reduce((n,x)=>n+Math.round(x.importe_real*100),0);
   const carga=await fuel.createAbastecimiento({id_vehiculo:vehiculo,id_proveedor:proveedor,
    fecha_hora:'2026-10-20',kilometraje_odometro:'9000',galones:'10',monto:'30',
    tanque_lleno:true,numero_comprobante:'TEST-FUEL',pagado:false});
   const af=(await pool.query('SELECT * FROM abastecimiento_factura WHERE id_abastecimiento_combustible=$1',[carga.id_abastecimiento_combustible])).rows[0];
   assert.ok(af.id_factura_proveedor);
+  assert.equal(adquirido(await service.listarConsulta(consulta))-adquirido(analisis),3000);
   const despuesFuel=await require('../src/models/resumen.model').mensual({fecha_desde:'2026-10-01',fecha_hasta:'2026-10-31'});
   assert.equal(Math.round(Number(despuesFuel.total_costos)*100)-Math.round(Number(paid.total_costos)*100),3000);
   assert.equal(Number(despuesFuel.desembolsos),Number(paid.desembolsos));

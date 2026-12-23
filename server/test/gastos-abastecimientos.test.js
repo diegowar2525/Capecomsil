@@ -104,6 +104,29 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.deepEqual(await counts(),antes);
         const simultaneas = await Promise.all([1,2].map(() => req(ruta,"POST",{...carga,id_vehiculo:2,numero_comprobante:"F-003"})));
         assert.deepEqual(simultaneas.map(r=>r.status).sort(),[201,409]);
+        const { kilometraje_odometro, ...sinLectura } = carga;
+        const { movimientos, saldoParaViaje } = require("../src/services/control_combustible.service");
+        const verCarga = async () => (await movimientos(1)).filter(m =>
+            m.tipo === 'ABASTECIMIENTO' && m.referencia === a.body.id_abastecimiento_combustible);
+        const pendientes = await verCarga();
+        assert.equal(pendientes.length,1);
+        assert.equal(pendientes[0].incluido_en_saldo,false);
+        assert.equal(pendientes[0].galones,carga.galones);
+        assert.equal(await saldoParaViaje(isolated,1,"2026-10-03",null),null);
+        await isolated.query("UPDATE vehiculo SET capacidad_combustible=100 WHERE id_vehiculo=1; INSERT INTO combustible_control(id_vehiculo,fecha_inicio,saldo_inicial) VALUES (1,'2026-10-01',0)");
+        const contabilizadas = await verCarga();
+        assert.equal(contabilizadas.length,1);
+        assert.equal(contabilizadas[0].incluido_en_saldo,true);
+        const tanqueAntes = await saldoParaViaje(isolated,1,"2026-10-03",null);
+        const sinOdometro = await req(ruta,"POST",{...sinLectura,fecha_hora:"2026-10-03",numero_comprobante:"F-SIN-ODOMETRO"});
+        assert.equal(sinOdometro.status,201);
+        assert.equal(sinOdometro.body.kilometraje_odometro,null);
+        const documento = await isolated.query(`SELECT f.total FROM abastecimiento_factura af
+            JOIN factura_proveedor f USING (id_factura_proveedor) WHERE af.id_abastecimiento_combustible=$1`,
+            [sinOdometro.body.id_abastecimiento_combustible]);
+        assert.equal(documento.rows[0].total,carga.monto);
+        const tanqueDespues = await saldoParaViaje(isolated,1,"2026-10-03",null);
+        assert.equal((Number(tanqueDespues.saldo)-Number(tanqueAntes.saldo)).toFixed(4),carga.galones);
         assert.equal((await req(ruta+"?id_vehiculo=1&fecha_desde=2026-10-02&fecha_hasta=2026-10-02")).body.length,1);
         assert.equal((await req("/gastos?origen=VIATICO&id_viatico_chofer=1")).status,400);
         for (const q of ["?limit=201","?offset=-1","?estado=ACTIVO","?fecha_desde=2026-10-03&fecha_hasta=2026-10-01"]) {

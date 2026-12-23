@@ -22,7 +22,13 @@ const listar = async q => {
     combustible: await model.combustible(f)
   };
 };
-const listarConsulta = async q => model.listar(filtros(q));
+const listarConsulta = async q => {
+  if (q.vista !== 'analisis') return model.listar(filtros(q));
+  const adicional = ['ANTICIPO','ADICIONAL','EXTRA'].includes(q.concepto);
+  const f = filtros(adicional ? {...q,concepto:null} : q);
+  if (adicional) f.concepto = q.concepto;
+  return require('../models/consulta_costos.model').consultar(f);
+};
 const resolver = async (data, usuario) => {
   if (!data || !Array.isArray(data.costos) || !data.costos.length || data.costos.length > 10) throw createHttpError('Seleccione de 1 a 10 costos', 400);
   if (!['FACTURA', 'FACTURA_EXISTENTE', 'SIN_COSTO'].includes(data.resolucion)) throw createHttpError('Resolución inválida', 400);

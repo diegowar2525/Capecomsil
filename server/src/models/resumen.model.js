@@ -2,35 +2,141 @@ const pool = require('../config/database');
 
 const nombreProveedorResumen = `CASE
     WHEN tipo_prestamo_mechita='SUELDOS' THEN 'Mechita · Sueldos'
-    WHEN tipo_prestamo_mechita='OTROS' THEN 'Mechita · Otros préstamos'
-    WHEN upper(btrim(proveedor))='MECHITA' THEN 'Mechita · Varios'
+    WHEN tipo_prestamo_mechita='CONSUMO_MENSUAL' THEN 'Mechita · Consumo mensual'
+    WHEN tipo_prestamo_mechita='OTROS' THEN 'Mechita · Otros'
+    WHEN upper(btrim(proveedor))='MECHITA' THEN 'Mechita · Otros'
     ELSE proveedor END`;
+// Los comprobantes operativos respaldan el consumo. Solo el remanente de una factura mixta sale por separado.
 const costosFacturaMechita = `LEFT JOIN LATERAL (
-    SELECT SUM(importe_real) importe FROM costo_resolucion
-    WHERE id_factura_proveedor=f.id_factura_proveedor AND estado='VIGENTE'
-        AND upper(btrim(pr.nombre))='MECHITA' AND m.tipo_prestamo_mechita IS NULL
+    SELECT CASE
+        WHEN cm.periodo IS NOT NULL OR m.tipo_prestamo_mechita IS NOT NULL THEN 0
+        WHEN EXISTS (SELECT FROM abastecimiento_factura a WHERE a.id_factura_proveedor=f.id_factura_proveedor)
+          OR EXISTS (SELECT FROM mantenimiento t WHERE t.id_factura_proveedor=f.id_factura_proveedor AND t.estado='REGISTRADO')
+        THEN f.total
+        ELSE (SELECT sum(importe_real) FROM costo_resolucion cr
+            WHERE cr.id_factura_proveedor=f.id_factura_proveedor AND cr.estado='VIGENTE')
+        END importe
 ) r ON true`;
+
+const costosMensuales = `gastos AS (
+            -- La vista de costos usa la fecha operativa y las reubicaciones documentadas de comprobantes históricos.
+            SELECT *,tipo origen FROM costo_real_operativo
+            WHERE fecha BETWEEN $1::date AND $2::date
+        ), anticipos AS (
+            SELECT COALESCE(SUM(monto),0) importe FROM movimiento_financiero_historico
+            WHERE concepto='ANTICIPO_SUELDO' AND numero_cheque IS NULL
+                AND fecha BETWEEN $1::date AND $2::date
+        ), directos AS (
+            SELECT COALESCE(sum(g.monto),0) importe FROM gasto g
+            JOIN gasto_documento_origen d USING(id_gasto)
+            WHERE d.pago_directo AND g.estado='REGISTRADO' AND g.fecha BETWEEN $1::date AND $2::date
+        ), financiados AS (
+            SELECT p.monto, 'Flete financiado' concepto FROM pago_proveedor p
+            JOIN conciliacion_mechita_origen o USING(id_pago_proveedor)
+            WHERE p.estado='REGISTRADO' AND p.fecha_pago BETWEEN $1::date AND $2::date
+            UNION ALL
+            SELECT p.monto, 'Préstamo financiado' FROM flujo_prestamo p
+            JOIN conciliacion_mechita_origen o USING(id_prestamo)
+            WHERE p.movimiento='Préstamo' AND NOT p.entrada AND p.fecha BETWEEN $1::date AND $2::date
+        ), provisional AS (
+            SELECT COALESCE(sum(g.monto),0) importe FROM gasto g JOIN conciliacion_mechita_origen o USING(id_gasto)
+            WHERE g.estado='REGISTRADO' AND g.fecha BETWEEN $1::date AND $2::date
+        ), conceptos AS (
+            SELECT 1 orden, 'Viáticos resueltos' concepto, COALESCE(SUM(monto),0) importe FROM gastos WHERE origen='VIATICO'
+            UNION ALL SELECT 2, 'Sueldo extra', COALESCE(SUM(importe_adicional),0) FROM remuneracion_chofer
+                WHERE fecha BETWEEN $1::date AND $2::date
+            UNION ALL SELECT 3, 'Combustible adquirido', COALESCE(SUM(monto),0) FROM gastos WHERE origen='COMBUSTIBLE'
+            UNION ALL SELECT 4, 'Peajes registrados', COALESCE(SUM(monto),0) FROM gastos WHERE origen='PEAJE'
+            UNION ALL SELECT 5, 'Gastos adicionales', COALESCE(SUM(monto),0)-(SELECT importe FROM directos)-(SELECT importe FROM provisional) FROM gastos WHERE origen='OPERATIVO'
+            UNION ALL SELECT 6, 'Mantenimientos y reparaciones', COALESCE(SUM(monto),0) FROM mantenimiento
+                WHERE estado='REGISTRADO' AND fecha_inicio >= $1::date AND fecha_inicio < $2::date+1
+            UNION ALL SELECT 7, 'Anticipos de sueldo', importe FROM anticipos
+            UNION ALL SELECT 8, concepto, sum(monto) FROM financiados GROUP BY concepto
+        )`;
+
+// Caja y detalle de proveedores usan los mismos abonos, con idéntico redondeo por factura.
+const movimientosProveedor = `abonos AS (
+            SELECT p.*, SUM(p.monto) OVER orden_pago acumulado, array_agg(p.monto) OVER orden_pago historial_importes,
+                COALESCE(SUM(p.monto) FILTER (WHERE p.fecha_pago < $1::date) OVER orden_pago,0) abonos_antes_mes
+            FROM pago_proveedor p
+            WHERE p.estado='REGISTRADO' AND p.fecha_pago <= $2::date
+            WINDOW orden_pago AS (
+                PARTITION BY p.id_factura_proveedor ORDER BY p.fecha_pago,p.id_pago_proveedor
+                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+            )
+        ), documentos AS (
+            SELECT p.id_pago_proveedor, f.id_factura_proveedor, p.fecha_pago::text, NULLIF(btrim(p.numero_cheque),'') numero_cheque,
+                f.numero_factura, f.fecha_emision::text, p.monto, p.acumulado, p.historial_importes, p.abonos_antes_mes,
+                pr.nombre proveedor, f.id_proveedor,
+                CASE WHEN cm.periodo IS NOT NULL THEN 'CONSUMO_MENSUAL' ELSE m.tipo_prestamo_mechita END tipo_prestamo_mechita,
+                COALESCE(cm.periodo,m.mes_sueldos) periodo,
+                f.total valor_factura, LEAST(f.total,COALESCE(r.importe,0)) operativo,
+                CASE WHEN f.fecha_corte <= p.fecha_pago+1 THEN f.importe_pagado_previo ELSE 0 END previo,
+                CASE WHEN f.fecha_corte <= $1::date THEN f.importe_pagado_previo ELSE 0 END previo_antes_mes,
+                CASE WHEN (f.fecha_ajuste_cierre AT TIME ZONE 'America/Guayaquil')::date <= p.fecha_pago
+                     THEN f.importe_ajuste_cierre ELSE 0 END ajuste
+            FROM abonos p JOIN factura_proveedor f USING(id_factura_proveedor) JOIN proveedor pr USING(id_proveedor)
+            LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
+            LEFT JOIN consumo_mechita cm USING(id_factura_proveedor)
+            ${costosFacturaMechita}
+            WHERE p.fecha_pago >= $1::date AND f.estado<>'ANULADA'
+                AND NOT EXISTS (SELECT FROM conciliacion_mechita_origen o WHERE o.id_pago_proveedor=p.id_pago_proveedor)
+        ), desglose AS (
+            SELECT id_pago_proveedor, id_factura_proveedor, id_proveedor, COALESCE(periodo,fecha_emision::date) fecha_obligacion,
+                to_char(periodo,'YYYY-MM') periodo_correspondiente, ${nombreProveedorResumen} proveedor, numero_factura,
+                fecha_emision, numero_cheque, fecha_pago, valor_factura-operativo total,
+                valor_factura, historial_importes, previo pagado_previo, ajuste importe_ajuste_cierre,
+                GREATEST(valor_factura-previo-acumulado-ajuste,0) saldo_factura_tras_pago,
+                round(abonos_antes_mes*fraccion,2)+round(previo_antes_mes*fraccion,2) abonado_antes_mes,
+                round(acumulado*fraccion,2)-round((acumulado-monto)*fraccion,2) pagado,
+                round(ajuste*fraccion,2)+round(previo*fraccion,2)-round(previo_antes_mes*fraccion,2) ajustes_saldo,
+                GREATEST(valor_factura-operativo-round(acumulado*fraccion,2)
+                    -round(previo*fraccion,2)-round(ajuste*fraccion,2),0) saldo_tras_pago
+            FROM documentos
+            CROSS JOIN LATERAL (SELECT COALESCE((valor_factura-operativo)/NULLIF(valor_factura,0),1) fraccion) proporcion
+        )`;
+
+const conciliacionConsumo = `consumo AS (
+    SELECT f.numero_factura, f.total facturado, f.importe_ajuste_cierre ajuste,
+        f.importe_pagado_previo + COALESCE((SELECT sum(p.monto) FROM pago_proveedor p
+            WHERE p.id_factura_proveedor=f.id_factura_proveedor AND p.estado='REGISTRADO'),0) pagado
+    FROM consumo_mechita cm JOIN factura_proveedor f USING(id_factura_proveedor)
+    WHERE cm.periodo=$1::date AND cm.vigente AND f.estado='REGISTRADA'
+), conciliacion AS (
+    SELECT t.importe documentado, a.importe provisional, t.importe+a.importe registrado, c.numero_factura, c.facturado, c.pagado, c.ajuste,
+        c.facturado-t.importe-a.importe diferencia, CASE WHEN c.numero_factura IS NULL THEN t.importe+a.importe ELSE 0 END pendiente_facturar,
+        c.facturado-c.pagado-c.ajuste saldo
+    FROM (SELECT sum(importe) importe FROM conceptos) t CROSS JOIN (
+        SELECT importe + COALESCE((SELECT sum(importe) FROM ajuste_conciliacion_mechita
+            WHERE fecha BETWEEN $1::date AND $2::date),0) importe FROM provisional
+    ) a LEFT JOIN consumo c ON true
+)`;
+
+async function consumoMensual({fecha_desde,fecha_hasta},client=pool) {
+    const {rows} = await client.query(`WITH ${costosMensuales}, ${conciliacionConsumo} SELECT * FROM conciliacion c`,
+        [fecha_desde,fecha_hasta]);
+    return rows[0];
+}
 
 // Cada origen se agrega por separado: los pagos no multiplican facturas ni costos.
 const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
     const result = await client.query(`
-        WITH produccion AS (
+        WITH prestamos_mes AS (
+            SELECT COALESCE(sum(monto) FILTER(WHERE entrada),0) entradas,
+                COALESCE(sum(monto) FILTER(WHERE NOT entrada),0) salidas FROM flujo_prestamo fp
+            WHERE fecha BETWEEN $1::date AND $2::date
+                AND NOT (fp.movimiento='Préstamo' AND EXISTS (
+                    SELECT FROM conciliacion_mechita_origen o WHERE o.id_prestamo=fp.id_prestamo))
+        ), produccion AS (
             SELECT g.id_gasolinera, g.nombre gasolinera, count(DISTINCT v.id_viaje)::int viajes,
                 count(*)::int entregas, sum(d.galones) galones, sum(d.valor_transporte) ingresos
             FROM viaje v JOIN detalle_viaje d USING(id_viaje) JOIN gasolinera g USING(id_gasolinera)
             WHERE v.estado='REGISTRADO' AND v.fecha_inicio >= $1::date AND v.fecha_inicio < $2::date+1
             GROUP BY g.id_gasolinera,g.nombre
-        ), pagos_mes AS (
-            SELECT pr.id_proveedor, pr.nombre proveedor, m.tipo_prestamo_mechita, p.monto,
-                CASE WHEN m.tipo_prestamo_mechita='SUELDOS' THEN COALESCE(m.mes_sueldos,f.fecha_emision)
-                    ELSE f.fecha_emision END fecha_obligacion
-            FROM pago_proveedor p JOIN factura_proveedor f USING(id_factura_proveedor) JOIN proveedor pr USING(id_proveedor)
-            LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
-            WHERE p.estado='REGISTRADO' AND f.estado<>'ANULADA' AND p.fecha_pago BETWEEN $1::date AND $2::date
+        ), ${movimientosProveedor}, pagos_mes AS (
+            SELECT id_proveedor,proveedor,fecha_obligacion,pagado monto FROM desglose WHERE pagado>0
         ), proveedores AS (
-            SELECT id_proveedor, ${nombreProveedorResumen} proveedor,
-                SUM(monto) importe
-            FROM pagos_mes GROUP BY id_proveedor, proveedor, tipo_prestamo_mechita
+            SELECT id_proveedor,proveedor,SUM(monto) importe FROM pagos_mes GROUP BY id_proveedor,proveedor
         ), sueldos_periodo AS (
             SELECT COALESCE(SUM(f.total),0) sueldos_por_pagar,
                 COALESCE(SUM(f.importe_pagado_previo+COALESCE(p.monto,0)),0) sueldos_pagados
@@ -40,24 +146,7 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
                 WHERE id_factura_proveedor=f.id_factura_proveedor AND estado='REGISTRADO'
             ) p ON true
             WHERE f.estado='REGISTRADA' AND m.tipo_prestamo_mechita='SUELDOS' AND m.mes_sueldos=$1::date
-        ), gastos AS (
-            SELECT *,tipo origen FROM costo_real_operativo
-            WHERE fecha BETWEEN $1::date AND $2::date
-        ), anticipos AS (
-            SELECT COALESCE(SUM(monto),0) importe FROM movimiento_financiero_historico
-            WHERE concepto='ANTICIPO_SUELDO' AND numero_cheque IS NULL
-                AND fecha BETWEEN $1::date AND $2::date
-        ), conceptos AS (
-            SELECT 1 orden, 'Viáticos resueltos' concepto, COALESCE(SUM(monto),0) importe FROM gastos WHERE origen='VIATICO'
-            UNION ALL SELECT 2, 'Sueldo extra', COALESCE(SUM(importe_adicional),0) FROM remuneracion_chofer
-                WHERE fecha BETWEEN $1::date AND $2::date
-            UNION ALL SELECT 3, 'Combustible adquirido', COALESCE(SUM(monto),0) FROM gastos WHERE origen='COMBUSTIBLE'
-            UNION ALL SELECT 4, 'Peajes registrados', COALESCE(SUM(monto),0) FROM gastos WHERE origen='PEAJE'
-            UNION ALL SELECT 5, 'Gastos adicionales', COALESCE(SUM(monto),0) FROM gastos WHERE origen='OPERATIVO'
-            UNION ALL SELECT 6, 'Mantenimientos y reparaciones', COALESCE(SUM(monto),0) FROM mantenimiento
-                WHERE estado='REGISTRADO' AND fecha_inicio >= $1::date AND fecha_inicio < $2::date+1
-            UNION ALL SELECT 7, 'Anticipos de sueldo', importe FROM anticipos
-        ), ingresos AS (
+        ), ${costosMensuales}, ${conciliacionConsumo}, ingresos AS (
             SELECT COUNT(*)::int cantidad_viajes, COALESCE(SUM(d.valor),0) ingresos_viajes
             FROM viaje v
             LEFT JOIN LATERAL (
@@ -111,18 +200,9 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             SELECT to_char(fecha_obligacion, 'YYYY-MM') mes, SUM(monto) importe
             FROM pagos_mes WHERE fecha_obligacion < $1::date
             GROUP BY to_char(fecha_obligacion, 'YYYY-MM')
-        ), gastos_de_caja AS (
-            SELECT concepto, monto FROM desembolso_directo WHERE fecha BETWEEN $1::date AND $2::date
-            UNION ALL
-            SELECT CASE WHEN l.origen LIKE 'CIERRE:PEAJE:%' THEN 'PEAJE' ELSE 'VIATICO' END, l.monto
-            FROM costo_resolucion_legado l JOIN costo_resolucion r USING(id_resolucion)
-            WHERE l.estado='REGISTRADO' AND r.estado='VIGENTE' AND r.id_factura_proveedor IS NOT NULL
-                AND l.origen ~ '^CIERRE:(PEAJE|VIATICO|VIATICO-GASTO):' AND l.fecha BETWEEN $1::date AND $2::date
-        ), otros_pagos AS (
-            SELECT concepto, COUNT(*)::int registros, SUM(monto) importe FROM gastos_de_caja GROUP BY concepto
         ), caja AS (
             SELECT (SELECT COALESCE(SUM(importe),0) FROM cobros_factura) cobros,
-                (SELECT COALESCE(SUM(importe),0) FROM otros_pagos) gastos_pagados,
+                0::numeric(14,2) gastos_pagados,
                 (SELECT importe FROM anticipos) anticipos_sueldo,
                 (SELECT COALESCE(SUM(monto),0) FROM pagos_mes) pagos_proveedores
         ), cobertura AS (
@@ -139,6 +219,8 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
             COALESCE((SELECT sum(galones) FROM produccion),0) galones,
             COALESCE((SELECT json_agg(produccion ORDER BY ingresos DESC,gasolinera) FROM produccion),'[]') produccion,
             COALESCE((SELECT json_agg(proveedores ORDER BY importe DESC,proveedor) FROM proveedores),'[]') proveedores, (SELECT SUM(importe) FROM conceptos) total_costos,
+            (SELECT SUM(importe) FROM conceptos)+(SELECT importe FROM directos)+(SELECT importe FROM provisional)
+                -COALESCE((SELECT sum(monto) FROM financiados WHERE concepto='Préstamo financiado'),0) costos_globales,
             i.ingresos_viajes-(SELECT SUM(importe) FROM conceptos) resultado,
             COALESCE((SELECT json_agg(cobros_por_mes_servicio ORDER BY desde, hasta)
                 FROM cobros_por_mes_servicio),'[]') cobros_por_mes_servicio,
@@ -146,14 +228,15 @@ const mensual = async ({ fecha_desde, fecha_hasta }, client = pool) => {
                 FROM facturas_cobros_mes),'[]') facturas_cobros_mes,
             COALESCE((SELECT json_agg(pagos_por_mes_anterior ORDER BY mes)
                 FROM pagos_por_mes_anterior),'[]') pagos_por_mes_anterior,
-            COALESCE((SELECT json_agg(otros_pagos ORDER BY importe DESC,concepto)
-                FROM otros_pagos WHERE concepto NOT IN ('VIATICO','PEAJE')),'[]') otros_pagos,
-            c.gastos_pagados+c.anticipos_sueldo+c.pagos_proveedores desembolsos,
-            c.cobros-c.gastos_pagados-c.anticipos_sueldo-c.pagos_proveedores flujo_registrado,
-            (SELECT json_agg(json_build_object('concepto',concepto,'importe',importe::text) ORDER BY orden) FROM conceptos) conceptos,
+            '[]'::json otros_pagos, (SELECT row_to_json(conciliacion) FROM conciliacion) consumo_mechita,
+            -- Los gastos directos salen de caja mediante el pago a su proveedor.
+            c.pagos_proveedores+prestamos_mes.salidas desembolsos,
+            prestamos_mes.entradas entradas_prestamos, prestamos_mes.salidas salidas_prestamos,
+            c.cobros-c.pagos_proveedores+prestamos_mes.entradas-prestamos_mes.salidas flujo_registrado,
+            (SELECT json_agg(json_build_object('concepto',concepto,'importe',importe::text) ORDER BY orden,concepto) FROM conceptos) conceptos,
             to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil','YYYY-MM-DD"T"HH24:MI:SS') generado_en,
             ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date-1)::text remuneraciones_hasta
-        FROM ingresos i CROSS JOIN caja c CROSS JOIN cobertura CROSS JOIN sueldos_periodo
+        FROM ingresos i CROSS JOIN prestamos_mes CROSS JOIN caja c CROSS JOIN cobertura CROSS JOIN sueldos_periodo
     `, [fecha_desde, fecha_hasta]);
     return { fecha_desde, fecha_hasta, ...result.rows[0] };
 };
@@ -293,7 +376,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
                 AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= $2::date+1)
             UNION ALL
             SELECT 'proveedor', f.total, f.importe_pagado_previo, f.fecha_corte, COALESCE(p.importe,0),
-                f.id_proveedor, pr.nombre, m.tipo_prestamo_mechita, f.id_factura_proveedor, f.numero_factura,
+                f.id_proveedor, pr.nombre, CASE WHEN cm.periodo IS NOT NULL THEN 'CONSUMO_MENSUAL' ELSE m.tipo_prestamo_mechita END, f.id_factura_proveedor, f.numero_factura,
                 f.fecha_emision, f.fecha_vencimiento,
                 COALESCE(d.concepto, CASE m.tipo_prestamo_mechita
                     WHEN 'SUELDOS' THEN 'Sueldos de ' || to_char(m.mes_sueldos,'MM/YYYY')
@@ -305,6 +388,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
             FROM factura_proveedor f JOIN proveedor pr USING(id_proveedor)
             LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
             CROSS JOIN corte_proveedores corte
+            LEFT JOIN consumo_mechita cm USING(id_factura_proveedor)
             ${costosFacturaMechita}
             LEFT JOIN LATERAL (
                 SELECT SUM(monto) importe, MAX(fecha_pago) ultimo_pago FROM pago_proveedor
@@ -315,7 +399,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
                 SELECT string_agg(DISTINCT descripcion, ' · ' ORDER BY descripcion) concepto
                 FROM detalle_factura_proveedor WHERE id_factura_proveedor=f.id_factura_proveedor
             ) d ON true
-            WHERE CASE WHEN m.tipo_prestamo_mechita='SUELDOS' THEN COALESCE(m.mes_sueldos,f.fecha_emision)
+            WHERE CASE WHEN cm.periodo IS NOT NULL THEN cm.periodo WHEN m.tipo_prestamo_mechita='SUELDOS' THEN COALESCE(m.mes_sueldos,f.fecha_emision)
                        ELSE f.fecha_emision END BETWEEN $1::date AND $2::date
                 AND (f.estado='REGISTRADA' OR f.fecha_anulacion >= corte.fecha+1)
         ), limites_brutos AS (
@@ -357,41 +441,7 @@ async function saldosAlCierre({ fecha_desde, fecha_hasta }, client = pool) {
 
 async function pagosProveedoresDelMes({ fecha_desde, fecha_hasta }, client = pool) {
     const { rows } = await client.query(`
-        WITH abonos AS (
-            SELECT p.*, SUM(p.monto) OVER orden_pago acumulado, array_agg(p.monto) OVER orden_pago historial_importes,
-                COALESCE(SUM(p.monto) FILTER (WHERE p.fecha_pago < $1::date) OVER orden_pago,0) abonos_antes_mes
-            FROM pago_proveedor p
-            WHERE p.estado='REGISTRADO' AND p.fecha_pago <= $2::date
-            WINDOW orden_pago AS (
-                PARTITION BY p.id_factura_proveedor ORDER BY p.fecha_pago,p.id_pago_proveedor
-                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-            )
-        ), documentos AS (
-            SELECT p.id_pago_proveedor, f.id_factura_proveedor, p.fecha_pago::text, NULLIF(btrim(p.numero_cheque),'') numero_cheque,
-                f.numero_factura, f.fecha_emision::text, p.monto, p.acumulado, p.historial_importes, p.abonos_antes_mes,
-                pr.nombre proveedor, m.tipo_prestamo_mechita,
-                f.total valor_factura, LEAST(f.total,COALESCE(r.importe,0)) operativo,
-                CASE WHEN f.fecha_corte <= p.fecha_pago+1 THEN f.importe_pagado_previo ELSE 0 END previo,
-                CASE WHEN f.fecha_corte <= $1::date THEN f.importe_pagado_previo ELSE 0 END previo_antes_mes,
-                CASE WHEN (f.fecha_ajuste_cierre AT TIME ZONE 'America/Guayaquil')::date <= p.fecha_pago
-                     THEN f.importe_ajuste_cierre ELSE 0 END ajuste
-            FROM abonos p JOIN factura_proveedor f USING(id_factura_proveedor) JOIN proveedor pr USING(id_proveedor)
-            LEFT JOIN prestamo_mechita m USING(id_factura_proveedor)
-            ${costosFacturaMechita}
-            WHERE p.fecha_pago >= $1::date AND f.estado<>'ANULADA'
-        ), desglose AS (
-            SELECT id_pago_proveedor, id_factura_proveedor, ${nombreProveedorResumen} proveedor, numero_factura,
-                fecha_emision, numero_cheque, fecha_pago, valor_factura-operativo total,
-                valor_factura, historial_importes, previo pagado_previo, ajuste importe_ajuste_cierre,
-                GREATEST(valor_factura-previo-acumulado-ajuste,0) saldo_factura_tras_pago,
-                round(abonos_antes_mes*fraccion,2)+round(previo_antes_mes*fraccion,2) abonado_antes_mes,
-                round(acumulado*fraccion,2)-round((acumulado-monto)*fraccion,2) pagado,
-                round(ajuste*fraccion,2)+round(previo*fraccion,2)-round(previo_antes_mes*fraccion,2) ajustes_saldo,
-                GREATEST(valor_factura-operativo-round(acumulado*fraccion,2)
-                    -round(previo*fraccion,2)-round(ajuste*fraccion,2),0) saldo_tras_pago
-            FROM documentos
-            CROSS JOIN LATERAL (SELECT COALESCE((valor_factura-operativo)/NULLIF(valor_factura,0),1) fraccion) proporcion
-        )
+        WITH ${movimientosProveedor}
         SELECT * FROM desglose WHERE pagado>0 ORDER BY fecha_pago,id_pago_proveedor
     `, [fecha_desde, fecha_hasta]);
     return rows;
@@ -511,4 +561,4 @@ async function facturacionAlCierre({ fecha_desde, fecha_hasta }, client = pool) 
     return rows;
 }
 
-module.exports = { mensual, cuentasPorCobrar, saldosAlCierre, facturacionAlCierre, pagosProveedoresDelMes };
+module.exports = { costosMensuales, conciliacionConsumo, consumoMensual, mensual, cuentasPorCobrar, saldosAlCierre, facturacionAlCierre, pagosProveedoresDelMes };

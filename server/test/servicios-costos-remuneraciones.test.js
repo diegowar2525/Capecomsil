@@ -52,8 +52,8 @@ function setupViatico(t, diario, cantidadViajes, config) {
         calls.push({ method, args });
         return value;
     });
-    stub(viaticoModel, "findByChoferFechaForUpdate", diario);
-    t.mock.method(viaticoModel, 'calcularPorRuta', async () => null);
+    stub(viaticoModel, "findByChoferFecha", diario);
+    t.mock.method(viaticoModel, 'viajesParaViatico', async () => []);
     stub(viajeModel, "countRegistradosByChoferFecha", cantidadViajes);
     stub(configuracionViaticoModel, "findVigenteForShare", config);
     stub(viaticoModel, "create", { id_viatico_chofer: 9, importe_diario_aplicado: "12.00" });
@@ -67,7 +67,7 @@ test("Viáticos: sin día ni viajes no exige configuración ni genera registros"
     const { client, calls } = setupViatico(t, null, 0, null);
     await viaticosService.recalcular(client, 3, fecha);
     assert.deepEqual(calls.map(({ method }) => method), [
-        "findByChoferFechaForUpdate", "countRegistradosByChoferFecha"
+        "findByChoferFecha", "countRegistradosByChoferFecha"
     ]);
 });
 
@@ -104,7 +104,7 @@ test("Viáticos: configuración faltante impide crear y asignar el día", async 
     const { client, calls } = setupViatico(t, null, 1, null);
     await assert.rejects(viaticosService.recalcular(client, 3, fecha), { status: 409 });
     assert.deepEqual(calls.map(({ method }) => method), [
-        "findByChoferFechaForUpdate", "countRegistradosByChoferFecha", "findVigenteForShare"
+        "findByChoferFecha", "countRegistradosByChoferFecha", "findVigenteForShare"
     ]);
 });
 

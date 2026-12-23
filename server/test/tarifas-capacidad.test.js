@@ -63,6 +63,11 @@ test('Capacidad HTTP: migración con historial, terminal independiente, edición
         await admin.query(viaticosRuta.replace(/^BEGIN;\s*/, '').replace(/COMMIT;\s*$/, ''));
         await admin.query('COMMIT');
         pool.query=isolated.query.bind(isolated); pool.connect=isolated.connect.bind(isolated);
+        for (const name of ['067_conciliacion_factura_historica.sql', '068_periodo_fuente_factura_historica.sql', '069_conciliacion_historica_agrupada.sql']) {
+            await isolated.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', name), 'utf8'));
+        }
+        // La sesión actual también consulta el indicador incorporado en la migración 080.
+        await isolated.query('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS correo_recuperacion_habilitado boolean NOT NULL DEFAULT false');
         const jefe=await createAuthenticatedFetch(isolated), operador=await createAuthenticatedFetch(isolated,'OPERADOR');
         server=require('../src/app').listen(0,'127.0.0.1'); await new Promise(resolve=>server.once('listening',resolve));
         const base=`http://127.0.0.1:${server.address().port}/api`;

@@ -81,7 +81,7 @@ const remove = async (client, id) => {
     return result.rows[0] ?? null;
 };
 
-const findVigenteForShare = async (client, fecha) => {
+const findVigenteForShare = async (client, fecha, lock = true) => {
     const result = await client.query(
         `
         SELECT
@@ -90,7 +90,7 @@ const findVigenteForShare = async (client, fecha) => {
             configuracion_viatico
         WHERE
             tsrange(vigente_desde, vigente_hasta, '[)') @> $1::timestamp
-        FOR SHARE
+        ${lock ? 'FOR SHARE' : ''}
     `,
         [fecha]
     );

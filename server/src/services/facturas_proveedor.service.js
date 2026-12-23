@@ -32,6 +32,27 @@ const createFacturaEnTransaccion = async (client, data) => {
     if (!proveedor) {
         throw createHttpError("El proveedor indicado no existe", 400);
     }
+    if (data.periodo_consumo != null && data.id_categoria_compra == null) throw createHttpError('Selecciona Consumo mensual.',400);
+    if (data.id_categoria_compra != null || data.categoria_mantenimiento === true) {
+        const mantenimiento = data.categoria_mantenimiento === true;
+        const {rows:[categoria]} = await client.query(
+            'SELECT * FROM categoria_compra WHERE estado AND ' +
+            (mantenimiento ? "codigo='MANTENIMIENTO'" : "id_categoria_compra=$1") + " FOR SHARE",
+            mantenimiento ? [] : [validateId(data.id_categoria_compra)]);
+        if (!categoria) throw createHttpError('Selecciona una categoría activa.',400);
+        datosValidados.id_categoria_compra = categoria.id_categoria_compra;
+        datosValidados.descripcion_compra = validateOptionalText(data.descripcion_compra,'descripción',1000);
+        if (!datosValidados.descripcion_compra) throw createHttpError('Indica la descripción de la factura.',400);
+        if (categoria.codigo === 'CONSUMO_MENSUAL') {
+            if (proveedor.nombre.trim().toUpperCase() !== 'MECHITA') throw createHttpError('El consumo mensual corresponde a Mechita.',400);
+            if (datosValidados.detalles.some(d => d.id_producto != null) || datosValidados.recepcion_inicial)
+                throw createHttpError('La liquidación mensual no genera entradas de inventario.',400);
+            datosValidados.periodo_consumo = validateMes({mes:data.periodo_consumo}).fecha_desde;
+        } else if (data.periodo_consumo != null) throw createHttpError('El mes de consumo requiere la categoría Consumo mensual.',400);
+        if (categoria.codigo === 'SUELDOS') {
+            datosValidados.periodo_sueldos = validateMes({mes:data.periodo_sueldos}).fecha_desde;
+        }
+    }
     // Bloqueo en orden estable para evitar interbloqueos entre compras.
     const productos = [
         ...new Set(
@@ -52,6 +73,19 @@ const createFacturaEnTransaccion = async (client, data) => {
         }
     }
     const factura = await facturaProveedorModel.create(client, datosValidados);
+    if (datosValidados.periodo_consumo) {
+        try {
+            await client.query('INSERT INTO consumo_mechita(id_factura_proveedor,periodo) VALUES ($1,$2)',
+                [factura.id_factura_proveedor,datosValidados.periodo_consumo]);
+        } catch (error) {
+            if (error.constraint === 'consumo_mechita_mes_activo') throw createHttpError('Este mes ya tiene una factura de consumo vigente.',409);
+            throw error;
+        }
+    }
+    if (datosValidados.periodo_sueldos && proveedor.nombre?.trim().toUpperCase() === 'MECHITA') {
+        await client.query(`INSERT INTO prestamo_mechita(id_factura_proveedor,tipo_prestamo_mechita,mes_sueldos,respaldo_prestamo)
+            VALUES ($1,'SUELDOS',$2,$3)`,[factura.id_factura_proveedor,datosValidados.periodo_sueldos,datosValidados.descripcion_compra]);
+    }
     const detalles = [];
     for (const detalle of datosValidados.detalles) {
         detalles.push(
@@ -84,6 +118,8 @@ const createFacturaEnTransaccion = async (client, data) => {
 
     return {
         ...resultado,
+        categoria: resumen.categoria,
+        periodo_consumo: resumen.periodo_consumo,
         total_pagado: resumen.total_pagado,
         saldo_pendiente: resumen.saldo_pendiente,
         estado_pago: resumen.estado_pago,

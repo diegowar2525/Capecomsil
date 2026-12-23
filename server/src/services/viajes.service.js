@@ -10,7 +10,7 @@ const viajeModel = require("../models/viaje.model");
 const tramoModel = require("../models/tramo_viaje.model");
 const detalleModel = require("../models/detalle_viaje.model");
 const { validateData, validateFiltros } = require("../utils/validators/viaje.validators");
-const { validateId } = require("../utils/validators/common.validators");
+const { validateId, validateDate } = require("../utils/validators/common.validators");
 const { validateMotivo } = require("../utils/validators/anulacion.validators");
 const { createHttpError } = require("../utils/errors/http.error");
 const { validateDecimal } = require("../utils/validators/common.validators");
@@ -190,6 +190,7 @@ const anularViaje = async (id, data, idActor = null, corregir = false) => {
 };
 
 module.exports = {
+    ultimaUbicacion: ({id_vehiculo, fecha}) => viajeModel.ultimaUbicacion(validateId(id_vehiculo), fecha == null ? null : validateDate(fecha)),
     getViajes,
     getViajeById,
     anularViaje,

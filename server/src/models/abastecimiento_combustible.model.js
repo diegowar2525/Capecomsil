@@ -23,7 +23,7 @@ const findAll = async (filtros, client = pool) => {
     AND ($3::date IS NULL OR a.fecha_hora >= $3::date)
     AND ($4::date IS NULL OR a.fecha_hora < $4::date + INTERVAL '1 day')
     AND ($5::text IS NULL OR a.estado=$5)
-    ORDER BY a.fecha_hora DESC,a.kilometraje_odometro DESC,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
+    ORDER BY a.fecha_hora DESC,a.kilometraje_odometro DESC NULLS LAST,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
         [
             filtros.id_vehiculo,
             filtros.id_proveedor,

@@ -88,7 +88,7 @@ const findByIdForShare = async (client, id) => {
     const result = await client.query(
         `
         SELECT
-            id_proveedor
+            id_proveedor, nombre
         FROM
             proveedor
         WHERE

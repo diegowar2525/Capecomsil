@@ -1,4 +1,4 @@
-const findByChoferFechaForUpdate = async (client, idChofer, fecha) => {
+const findByChoferFecha = async (client, idChofer, fecha, forUpdate = false) => {
     const result = await client.query(
         `
         SELECT
@@ -8,7 +8,7 @@ const findByChoferFechaForUpdate = async (client, idChofer, fecha) => {
         WHERE
             id_chofer = $1
             AND fecha = $2
-        FOR UPDATE
+        ${forUpdate ? 'FOR UPDATE' : ''}
     `,
         [idChofer, fecha]
     );
@@ -48,33 +48,54 @@ const updateTotalPorViajes = async (client, idViaticoChofer, cantidadViajes) => 
     );
 };
 
-const calcularPorRuta = async (client, idChofer, fecha, continuarPorRuta) => {
+const viajesParaViatico = async (client, idChofer, fecha, propuesta = null) => {
     const { rows } = await client.query(`
         WITH viajes AS (
-            SELECT v.id_viaje, v.instante_configuracion, v.instante_configuracion >= p.vigente_desde AS por_ruta
-            FROM viaje v CROSS JOIN politica_viatico_ruta p
+            SELECT v.id_viaje, v.instante_configuracion, false AS propuesto
+            FROM viaje v
             WHERE v.id_chofer = $1 AND v.fecha_inicio = $2
               AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
+              AND v.id_viaje IS DISTINCT FROM $3::int
+            UNION ALL
+            SELECT $3::int, $4::timestamp, true WHERE $4::timestamp IS NOT NULL
+        ), entregas AS (
+            SELECT d.id_viaje, false AS propuesto, d.id_terminal, d.id_gasolinera
+            FROM viajes v JOIN detalle_viaje d USING(id_viaje) WHERE NOT v.propuesto
+            UNION ALL
+            SELECT $3::int, true, t.id_terminal_origen, g.id_gasolinera
+            FROM (
+                SELECT t.id_terminal_origen FROM unnest($5::int[]) WITH ORDINALITY AS u(id_trayecto,orden)
+                JOIN trayecto t USING(id_trayecto)
+                WHERE t.id_terminal_origen IS NOT NULL AND t.id_gasolinera_destino IS NOT NULL
+                ORDER BY u.orden LIMIT 1
+            ) t CROSS JOIN unnest($6::int[]) AS g(id_gasolinera)
         )
-        SELECT v.*, tarifa.id_configuracion_viatico_trayecto, tarifa.importe,
+        SELECT v.id_viaje, v.propuesto, v.instante_configuracion::text,
+            v.instante_configuracion >= p.vigente_desde AS por_ruta,
+            tarifa.id_configuracion_viatico_trayecto, tarifa.importe,
             (SELECT bool_and(upper(o.nombre) = 'LA TRONCAL' AND upper(g.nombre) IN
                 ('MECHITA','KM. 48','ROCIO','ROCÍO','RIO VERDE','RÍO VERDE','SAN JACINTO','CECILIA'))
-             FROM detalle_viaje d JOIN terminal o USING(id_terminal) JOIN gasolinera g USING(id_gasolinera)
-             WHERE d.id_viaje = v.id_viaje) AS corto
-        FROM viajes v
+             FROM entregas d JOIN terminal o USING(id_terminal) JOIN gasolinera g USING(id_gasolinera)
+             WHERE d.propuesto = v.propuesto AND d.id_viaje IS NOT DISTINCT FROM v.id_viaje) AS corto
+        FROM viajes v CROSS JOIN politica_viatico_ruta p
         LEFT JOIN LATERAL (
             SELECT c.id_configuracion_viatico_trayecto, c.importe
-            FROM detalle_viaje d JOIN trayecto t ON t.id_terminal_origen = d.id_terminal
+            FROM entregas d JOIN trayecto t ON t.id_terminal_origen = d.id_terminal
                 AND t.id_gasolinera_destino = d.id_gasolinera
             JOIN configuracion_viatico_trayecto c USING(id_trayecto)
-            WHERE d.id_viaje = v.id_viaje AND v.por_ruta AND c.importe > 0
+            WHERE d.propuesto = v.propuesto AND d.id_viaje IS NOT DISTINCT FROM v.id_viaje
+                AND v.instante_configuracion >= p.vigente_desde AND c.importe > 0
                 AND tsrange(c.vigente_desde,c.vigente_hasta,'[)') @> v.instante_configuracion
             ORDER BY c.importe DESC, c.id_configuracion_viatico_trayecto
             LIMIT 1
         ) tarifa ON true
         WHERE current_setting('capecomsil.carga_historica',true) IS DISTINCT FROM 'on'
-        ORDER BY v.instante_configuracion NULLS FIRST, v.id_viaje
-    `, [idChofer, fecha]);
+        ORDER BY v.instante_configuracion NULLS FIRST, v.id_viaje NULLS LAST
+    `, [idChofer, fecha, propuesta?.idViaje, propuesta?.instante, propuesta?.tramos, propuesta?.gasolineras]);
+    return rows;
+};
+
+const asignacionesPorRuta = (rows, continuarPorRuta) => {
     if (!continuarPorRuta && (!rows.length || rows.some(v => !v.por_ruta))) return null;
     const viajesNuevos = rows.filter(v => v.por_ruta);
     const programados = viajesNuevos.filter(v => v.id_configuracion_viatico_trayecto);
@@ -124,9 +145,10 @@ const aplicarPorRuta = async (client, idChofer, fecha, diario, asignaciones) => 
 };
 
 module.exports = {
-    findByChoferFechaForUpdate,
+    findByChoferFecha,
     create,
     updateTotalPorViajes,
-    calcularPorRuta,
+    viajesParaViatico,
+    asignacionesPorRuta,
     aplicarPorRuta
 };

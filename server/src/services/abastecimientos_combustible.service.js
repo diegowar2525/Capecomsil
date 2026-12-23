@@ -30,7 +30,8 @@ const createAbastecimiento = async (data) => {
         await client.query("BEGIN");
         await lock(client);
         await validarReferencias(client, datosValidados);
-        if (await abastecimientoCombustibleModel.validarOdometro(client, datosValidados)) {
+        if (datosValidados.kilometraje_odometro !== null
+            && await abastecimientoCombustibleModel.validarOdometro(client, datosValidados)) {
             throw createHttpError(
                 "La lectura del odómetro contradice otra carga o ya existe una carga del mismo día con ese odómetro",
                 409

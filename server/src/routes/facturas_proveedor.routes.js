@@ -13,6 +13,7 @@ const {
 } = require("../controllers/facturas_proveedor.controller");
 
 const router = express.Router();
+router.use(require('./finanzas_proveedor.routes'));
 router.get("/:id/pagos", exigirPermiso("pagos_proveedor.consultar"), getPagosByFactura);
 router.get("/", exigirPermiso("compras.consultar"), getFacturasProveedor);
 router.get("/:id", exigirPermiso("compras.consultar"), getFacturaProveedorById);

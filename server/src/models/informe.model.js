@@ -176,6 +176,11 @@ const combustible = async (filtros, client = pool) => {
                     t.galones_estimados_viajes,
                     t.viajes_completos,
                     t.viajes_sin_estimacion,
+                    EXISTS (
+                        SELECT 1 FROM cargas c
+                        WHERE c.id_vehiculo = a.id_vehiculo AND c.kilometraje_odometro IS NULL
+                            AND c.fecha_hora IN (a.inicio, a.fecha_hora)
+                    ) AS cargas_sin_orden,
                     (
                         SELECT
                             count(*)::int
@@ -199,7 +204,7 @@ const combustible = async (filtros, client = pool) => {
                             c.id_vehiculo = a.id_vehiculo
                             AND (c.fecha_hora, c.kilometraje_odometro, c.id_abastecimiento_combustible) > (a.inicio, a.odometro_inicio, a.id_inicio)
                             AND (c.fecha_hora, c.kilometraje_odometro, c.id_abastecimiento_combustible) <= (a.fecha_hora, a.kilometraje_odometro, a.id_abastecimiento_combustible)
-                    ) s ON true
+                    ) s ON a.odometro_inicio IS NOT NULL AND a.kilometraje_odometro IS NOT NULL
                     LEFT JOIN LATERAL (
                         SELECT
                             sum(c.kilometros_aplicados) kilometros_viajes,
@@ -226,10 +231,11 @@ const combustible = async (filtros, client = pool) => {
                 SELECT
                     *,
                     CASE
-                        WHEN kilometros_odometro > 0 THEN galones_consumidos / kilometros_odometro
+                        WHEN kilometros_odometro > 0 AND NOT cargas_sin_orden THEN galones_consumidos / kilometros_odometro
                     END AS consumo_real,
                     CASE
                         WHEN kilometros_odometro > 0
+                        AND NOT cargas_sin_orden
                         AND viajes_cruzan_limites = 0
                         AND viajes_sin_estimacion = 0 THEN galones_estimados_viajes / NULLIF(kilometros_viajes, 0)
                     END AS consumo_referencia
@@ -246,9 +252,9 @@ const combustible = async (filtros, client = pool) => {
             odometro_inicio::text,
             kilometraje_odometro::text AS odometro_fin,
             kilometros_odometro::text,
-            galones_consumidos::text,
-            importe_cargas::text AS importe_comprado_intervalo,
-            cantidad_cargas,
+            CASE WHEN NOT cargas_sin_orden THEN galones_consumidos::text END AS galones_consumidos,
+            CASE WHEN NOT cargas_sin_orden THEN importe_cargas::text END AS importe_comprado_intervalo,
+            CASE WHEN NOT cargas_sin_orden THEN cantidad_cargas END AS cantidad_cargas,
             kilometros_viajes::text,
             galones_estimados_viajes::text,
             viajes_completos,
@@ -266,6 +272,8 @@ const combustible = async (filtros, client = pool) => {
             END AS supera_referencia,
             CASE
                 WHEN id_inicio IS NULL THEN 'SIN_CARGA_INICIAL'
+                WHEN kilometros_odometro IS NULL THEN 'SIN_ODOMETRO'
+                WHEN cargas_sin_orden THEN 'CARGAS_SIN_ORDEN'
                 WHEN kilometros_odometro <= 0 THEN 'ODOMETRO_SIN_AVANCE'
                 WHEN viajes_cruzan_limites > 0 THEN 'VIAJES_CRUZAN_LIMITES'
                 WHEN consumo_referencia IS NULL THEN 'SIN_REFERENCIA_VIAJES'

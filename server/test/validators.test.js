@@ -35,6 +35,12 @@ for (const [entity, serviceName, suffix, data] of cases) {
                 return value;
             };
 
+            if (entity === 'chofer') {
+                let stored;
+                model.findById = async () => stored;
+                model.create = async value => (stored = { ...value, id_chofer: 1, periodos_adicionales: [] });
+                model.update = async (id, value) => (stored = { ...stored, ...value });
+            }
             if (entity === 'gasolinera') {
                 let stored;
                 t.mock.method(require('../src/models/empresa.model'), 'findById', async () => ({ id_empresa: 1, ruc: '123' }));

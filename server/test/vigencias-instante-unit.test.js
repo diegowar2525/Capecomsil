@@ -63,7 +63,7 @@ test('instante conserva microsegundos',async()=>{
 });
 test('viático diario existente no consulta ni reemplaza configuración',async(t)=>{
     const diario={id_viatico_chofer:7,id_configuracion_viatico:2,importe_diario_aplicado:'12.00'};
-    t.mock.method(viaticoModel,'findByChoferFechaForUpdate',async()=>diario);
+    t.mock.method(viaticoModel,'findByChoferFecha',async()=>diario);
     t.mock.method(viajeModel,'countRegistradosByChoferFecha',async()=>2);
     t.mock.method(viaticoModel,'updateTotalPorViajes',async()=>{});
     t.mock.method(costoModel,'removeViaticosDeViajesAnulados',async()=>{});

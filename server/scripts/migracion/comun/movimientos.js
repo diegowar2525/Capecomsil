@@ -144,7 +144,7 @@ async function crear(c, m, mapa, p) {
             const viaticos = require('../../../src/models/viatico_chofer.model');
             const configuraciones = require('../../../src/models/configuracion_viatico.model');
             assert.equal(Number(await viajes.countRegistradosByChoferFecha(c, idChofer, fecha)), 0, 'Use la referencia al viático automático del día con viajes');
-            let diario = await viaticos.findByChoferFechaForUpdate(c, idChofer, fecha);
+            let diario = await viaticos.findByChoferFecha(c, idChofer, fecha, true);
             if (!diario) {
                 const { rows: [{ instante }] } = await c.query('SELECT instante_para_fecha($1::date)::text instante', [fecha]);
                 const config = await configuraciones.findVigenteForShare(c, instante);

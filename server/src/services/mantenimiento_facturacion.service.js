@@ -22,12 +22,14 @@ const prepararFactura = async (client,data) => {
         }
         const [servicio,...adicionales] = data.factura.detalles;
         factura = await createFacturaEnTransaccion(client,{
-            ...data.factura,id_proveedor:data.id_proveedor,
+            ...data.factura,id_proveedor:data.id_proveedor, categoria_mantenimiento:true, descripcion_compra:data.tipo.trim(),
             detalles:[{...servicio,tipo_concepto:'SERVICIO',id_producto:null,descripcion:data.tipo.trim()},...adicionales]
         });
     } else {
         if (data.factura) throw createHttpError('No se puede crear y vincular una factura existente a la vez',400);
         factura = await facturaModel.findByIdForUpdate(client,validateId(data.id_factura_proveedor));
+        if ((await client.query('SELECT 1 FROM consumo_mechita WHERE id_factura_proveedor=$1',[data.id_factura_proveedor])).rowCount)
+            throw createHttpError('El consumo mensual ya incluye los mantenimientos.',409);
     }
     if (!factura || factura.estado !== 'REGISTRADA') throw createHttpError('Seleccione una factura vigente',409);
     if (factura.id_proveedor !== validateId(data.id_proveedor)) throw createHttpError('La factura no corresponde al proveedor',400);

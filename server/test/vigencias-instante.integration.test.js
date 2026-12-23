@@ -165,16 +165,24 @@ test('Vigencias 055: altas intradía, costos diarios y selección de tarifas por
             detalles: destinos.map(id_gasolinera => ({ id_gasolinera, id_terminal: terminal,
                 id_producto_transportado: 1, galones: '100' }))
         });
+        const estimar = async (id_chofer, id_gasolineras, ids) => (await require('../src/services/costos_viaje.service').estimar({
+            id_vehiculo: 1, id_chofer, id_gasolineras, fecha_inicio: hoy.fecha,
+            tramos: ids.map((id_trayecto, i) => ({ id_trayecto, orden: i + 1 }))
+        }, null, false)).recorrido;
+        assert.equal(Number((await estimar(3, [2], [2])).viaticos), 0);
         const corto = await nuevo(3,2,[2],[2]);
         assert.equal(getCosto(corto,'VIATICO'), undefined);
         assert.equal(getCosto(corto,'PEAJE'), undefined);
+        assert.equal(Number((await estimar(3, [2], [2])).viaticos), 5);
         const corto2 = await nuevo(3,2,[2],[2]);
         assert.equal(getCosto(corto2,'VIATICO').valor, '5.00');
         const ida = await nuevo(3,2,[3],[3]);
         assert.equal(getCosto(ida,'VIATICO').valor, '12.00');
         assert.equal(getCosto(await viajes.getViajeById(corto2.id_viaje),'VIATICO'), undefined);
+        assert.equal(Number((await estimar(3, [3], [3, 7])).viaticos), 12);
         const idaVuelta = await nuevo(3,2,[3],[3,7]);
         assert.equal(getCosto(idaVuelta,'VIATICO').valor, '12.00');
+        assert.equal(Number((await estimar(4, [4, 3], [5, 6])).viaticos), 15);
         const mixto = await nuevo(4,3,[4,3],[5,6]);
         assert.equal(getCosto(mixto,'VIATICO').valor, '15.00');
         assert.deepEqual((await client.query(

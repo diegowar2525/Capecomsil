@@ -88,6 +88,12 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
         await admin.query("COMMIT");
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);
+        for (const name of ['067_conciliacion_factura_historica.sql', '068_periodo_fuente_factura_historica.sql', '069_conciliacion_historica_agrupada.sql',
+            '071_representante_legal_empresa.sql', '072_ajuste_cierre_factura_cliente.sql']) {
+            await isolated.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', name), 'utf8'));
+        }
+        // La sesión actual también consulta el indicador incorporado en la migración 080.
+        await isolated.query('ALTER TABLE usuario ADD COLUMN IF NOT EXISTS correo_recuperacion_habilitado boolean NOT NULL DEFAULT false');
         const jefe = await createAuthenticatedFetch(isolated);
         const operador = await createAuthenticatedFetch(isolated, "OPERADOR");
         server = require("../src/app").listen(0, "127.0.0.1");

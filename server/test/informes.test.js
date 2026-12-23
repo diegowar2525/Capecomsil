@@ -160,6 +160,16 @@ test("Informes: agregación sin duplicados, datos pendientes e intervalos de tan
         const cruzado = (await req("/informes/consumo-combustible"+base+"&id_vehiculo=1")).find(r=>r.fecha_fin==="2026-10-02");
         assert.equal(cruzado.estado_comparacion,"VIAJES_CRUZAN_LIMITES");
         assert.equal(cruzado.desviacion_porcentaje,null);
+        await carga("04",null,2,false,{id_vehiculo:2,kilometraje_odometro:null});
+        await carga("05",200,3,true,{id_vehiculo:2});
+        const mediciones = () => req("/informes/consumo-combustible"+base+"&id_vehiculo=2");
+        assert.equal((await mediciones()).find(r=>r.fecha_fin==="2026-10-05").galones_consumidos,"5.0000");
+        await carga("05",null,1,false,{id_vehiculo:2,kilometraje_odometro:null});
+        const ambiguo = (await mediciones()).find(r=>r.fecha_fin==="2026-10-05");
+        assert.equal(ambiguo.estado_comparacion,"CARGAS_SIN_ORDEN");
+        assert.equal(ambiguo.consumo_real_galones_km,null);
+        await carga("06",null,3,true,{id_vehiculo:2,kilometraje_odometro:null});
+        assert.equal((await mediciones()).find(r=>r.fecha_fin==="2026-10-06").estado_comparacion,"SIN_ODOMETRO");
     } finally {
         if (server) await new Promise(resolve => server.close(resolve));
         pool.connect = connect; pool.query = query;

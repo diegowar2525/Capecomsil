@@ -59,7 +59,7 @@ const consulta = `
             LEFT JOIN LATERAL (
                 SELECT tr.id_terminal_origen, true AS registrado
                 FROM tramo_viaje tv JOIN trayecto tr USING (id_trayecto)
-                WHERE tv.id_viaje=v.id_viaje
+                WHERE tv.id_viaje=v.id_viaje AND tr.id_terminal_origen IS NOT NULL AND tr.id_gasolinera_destino IS NOT NULL
                 ORDER BY tv.orden LIMIT 1
             ) inicio ON true
             LEFT JOIN terminal partida ON partida.id_terminal=CASE
@@ -218,7 +218,30 @@ const hasGastos = async (client, id) => {
     return result.rows[0].existe;
 };
 
+// La fecha operativa no tiene hora. El registro más reciente desempata viajes del mismo día.
+async function ultimaUbicacion(idVehiculo, fecha, client = pool) {
+    const { rows } = await client.query(`
+        SELECT v.id_viaje, v.fecha_inicio::text AS fecha,
+               t.id_terminal_destino, t.id_gasolinera_destino,
+               COALESCE(te.nombre, g.nombre) AS nombre
+        FROM (
+            SELECT id_viaje, fecha_inicio FROM viaje
+            WHERE id_vehiculo=$1 AND fecha_inicio <= COALESCE($2::date, 'infinity'::date) AND estado='REGISTRADO'
+            ORDER BY fecha_inicio DESC, id_viaje DESC LIMIT 1
+        ) v
+        JOIN LATERAL (
+            SELECT id_trayecto FROM tramo_viaje WHERE id_viaje=v.id_viaje
+            ORDER BY orden DESC LIMIT 1
+        ) u ON true
+        JOIN trayecto t USING(id_trayecto)
+        LEFT JOIN terminal te ON te.id_terminal=t.id_terminal_destino
+        LEFT JOIN gasolinera g ON g.id_gasolinera=t.id_gasolinera_destino
+    `, [idVehiculo, fecha]);
+    return rows[0] ?? null;
+}
+
 module.exports = {
+    ultimaUbicacion,
     update,
     hasGastos,
     countRegistradosByChoferFecha,

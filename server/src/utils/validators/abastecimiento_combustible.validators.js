@@ -22,12 +22,14 @@ const validateData = (data) => {
     if ([galones, monto].some((v) => /^0+(\.0+)?$/.test(v))) {
         throw createHttpError("Galones y total deben ser mayores que cero", 400);
     }
+    const odometro = data.kilometraje_odometro;
+    const sinLectura = odometro == null || (typeof odometro === "string" && !odometro.trim());
     return {
         id_vehiculo: validateId(data.id_vehiculo),
         id_proveedor: data.id_proveedor == null ? null : validateId(data.id_proveedor),
         fecha_hora: validateDate(data.fecha_hora),
-        kilometraje_odometro: validateDecimal(
-            data.kilometraje_odometro,
+        kilometraje_odometro: sinLectura ? null : validateDecimal(
+            odometro,
             "kilometraje_odometro",
             10,
             2
