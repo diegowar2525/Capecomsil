@@ -17,13 +17,24 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
     const { terminales = [], gasolineras = [], vehiculos = [], choferes = [], productos = [], trayectos = [] } = catalogos;
     const [initial] = useState(() => inicializarViaje(initialViaje));
     const [cabecera, setCabecera] = useState(initial.cabecera);
-    const [origen, setOrigen] = useState(initial.origen);
+    const [terminalElegido, setOrigen] = useState(initial.partida === initial.origen ? null : initial.origen || null);
     const [paradas, setParadas] = useState(() => initial.paradas.length ? initial.paradas : [nuevaParada()]);
     const [agregarFinal, setAgregarFinal] = useState(Boolean(initial.destinoFinal));
     const [destinoFinal, setDestinoFinal] = useState(initial.destinoFinal);
     const [seleccion, setSeleccion] = useState(initial.seleccion);
     const [error, setError] = useState(null);
-    const salida = usePartida(cabecera, initial.partida === initial.origen ? null : initial.partida, Boolean(initialViaje?.id_viaje || initialViaje?.tramos?.length));
+    const ubicacion = usePartida(cabecera, initial.partida || initial.origen, Boolean(initialViaje?.id_viaje || initialViaje?.tramos?.length));
+    const desdeTerminal = ubicacion.partida.startsWith('terminal:');
+    const origen = terminalElegido ?? (desdeTerminal ? ubicacion.partida : '');
+    const salida = {
+        ...ubicacion,
+        desdeTerminal,
+        elegirCarga: terminalElegido !== null,
+        setPartida(value) {
+            ubicacion.setPartida(value);
+            setOrigen(null);
+        }
+    };
     const recorrido = construirRecorrido({ partida: salida.partida, origen, paradas, destinoFinal: agregarFinal ? destinoFinal || 'pendiente:' : '', trayectos, seleccion });
     const lugares = [
         ...opciones(terminales, 'id_terminal').map(item => ({ ...item, value: punto('terminal', item.value) })),
@@ -65,7 +76,7 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
     const preparar = async () => {
         try {
             if (salida.cargando) throw new Error('Espera a que termine la consulta del último viaje.');
-            if (salida.requierePartida && !salida.partida) throw new Error('Indica el punto de partida.');
+            if (!salida.partida) throw new Error('Indica el punto de partida.');
             const data = prepararViaje({ cabecera, origen, paradas, recorrido });
             setError(null);
             await onPrepare?.(data);

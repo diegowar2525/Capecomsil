@@ -28,7 +28,6 @@ export function usePartida({ id_vehiculo, fecha_inicio }, inicial, editando) {
     const aviso = cargando ? 'Consultando el último viaje…'
         : actual?.error ? 'No se pudo consultar el último viaje. Indica el punto de partida.'
         : ultima ? `Viaje ${ultima.id_viaje} del ${ultima.fecha.split('-').reverse().join('/')}. Último destino: ${ultima.nombre}. ${fecha_inicio ? 'Puedes cambiar la salida para este viaje.' : 'Al elegir la fecha se comprobará la salida.'}`
-        : clave ? 'Sin viajes anteriores. Si salió de otro lugar, selecciona el punto de partida.' : '';
-    return { partida: manual ?? sugerida, setPartida: setManual, cargando, aviso,
-        requierePartida: Boolean(actual?.error) };
+        : clave ? 'Sin viajes anteriores. Selecciona el punto de partida.' : '';
+    return { partida: manual ?? sugerida, setPartida: setManual, cargando, aviso };
 }

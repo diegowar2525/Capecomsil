@@ -1,3 +1,6 @@
+import { createElement, useState } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lugarConTipo, construirRecorrido, prepararViaje } from '../src/modules/viajes/domain/recorrido.js';
@@ -6,6 +9,34 @@ import { inicializarViaje } from '../src/modules/viajes/domain/edicion.js';
 test('La partida y el destino distinguen los tipos incluso con nombres únicos', () => {
     assert.equal(lugarConTipo({ value: 'terminal:1', label: 'LA TRONCAL' }).label, 'LA TRONCAL (terminal)');
     assert.equal(lugarConTipo({ value: 'gasolinera:2', label: 'MECHITA' }).label, 'MECHITA (gasolinera)');
+});
+
+test('La cabecera reutiliza la partida y permite una carga diferente', async () => {
+    const vite = await createServer({ server: { middlewareMode: true, watch: null, hmr: false }, appType: 'custom' });
+    try {
+        const { useViajeForm } = await vite.ssrLoadModule('/src/modules/viajes/hooks/useViajeForm.js');
+        const { ViajeCabecera } = await vite.ssrLoadModule('/src/modules/viajes/components/ViajeCabecera.jsx');
+        function Formulario({ partida, otro }) {
+            const form = useViajeForm();
+            const [paso, avanzar] = useState(0);
+            if (!paso) {
+                form.salida.setPartida(partida);
+                avanzar(1);
+            } else if (paso === 1 && otro) {
+                form.setOrigen(otro);
+                avanzar(2);
+            } else {
+                assert.equal(form.origen, otro ?? (partida.startsWith('terminal:') ? partida : ''));
+            }
+            return createElement(ViajeCabecera, form);
+        }
+        const mostrar = (partida, otro) => renderToStaticMarkup(createElement(Formulario, { partida, otro }));
+        assert.doesNotMatch(mostrar('terminal:1'), /Terminal de carga/);
+        assert.match(mostrar('terminal:1', 'terminal:2'), /Terminal de carga/);
+        assert.match(mostrar('gasolinera:9'), /Terminal de carga/);
+    } finally {
+        await vite.close();
+    }
 });
 
 const trayectos = [

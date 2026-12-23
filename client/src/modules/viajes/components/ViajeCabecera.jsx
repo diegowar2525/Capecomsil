@@ -15,11 +15,19 @@ export function ViajeCabecera({ cabecera, salida, origen, lugares, opcionesVehic
                 {salida && (
                     <FormField name="partida" label="Punto de partida del vehículo" type="select"
                         options={lugares.map(lugarConTipo)}
-                        value={salida.cargando ? '' : salida.partida || (salida.requierePartida ? '' : origen)}
-                        disabled={salida.cargando} required={salida.requierePartida}
+                        value={salida.cargando ? '' : salida.partida}
+                        disabled={salida.cargando} required
                         onChange={event => salida.setPartida(event.target.value)} />
                 )}
-                <FormField name="origen" label="Terminal de carga" type="select" options={lugares.filter((item) => item.value.startsWith('terminal:'))} required value={origen} onChange={(event) => onOrigen(event.target.value)} />
+                {salida.desdeTerminal && (
+                    <label style={{ gridColumn: '1 / -1' }}>
+                        <input type="checkbox" checked={salida.elegirCarga}
+                            onChange={event => onOrigen(event.target.checked ? '' : null)} /> Cargar en otro terminal
+                    </label>
+                )}
+                {salida.partida && (!salida.desdeTerminal || salida.elegirCarga) && (
+                    <FormField name="origen" label="Terminal de carga" type="select" options={lugares.filter(item => item.value.startsWith('terminal:') && item.value !== salida.partida)} required value={origen} onChange={(event) => onOrigen(event.target.value)} />
+                )}
                 {salida?.aviso && <div role="status" style={{ gridColumn: '1 / -1' }}>
                     {salida.partida && origen && salida.partida !== origen && (
                         <strong>Antes de cargar: {lugares.find(l => l.value === salida.partida)?.label} → {lugares.find(l => l.value === origen)?.label}</strong>
