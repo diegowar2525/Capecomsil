@@ -13,7 +13,7 @@ import { columns } from './facturas-proveedores.columns.js';
 import { page } from './facturas-proveedores.config.js';
 import { actions as declaredActions } from './facturas-proveedores.actions.js';
 import { api } from './services/facturas-proveedores.api.js';
-import { prepare } from './domain/facturas-proveedores.js';
+import { FacturaForm, camposCompra, prepararCompra } from './FacturaForm.jsx';
 import { useFacturasProveedores } from './hooks/useFacturasProveedores.js';
 const permissions = {
     annul: 'compras.anular',
@@ -29,20 +29,24 @@ const actions = declaredActions.map((action) => ({
     permission: permissions[action.id] ?? action.permission
 }));
 const definition = {
-    detailFields: row => [{name:'importe_final_sin_desglose',label:'Total final registrado sin desglose de impuestos'}, ...fields,
+    detailFields: row => [{name:'importe_final_sin_desglose',label:'Total final registrado sin desglose de impuestos'}, {name:'categoria',label:'Categoría'}, {name:'descripcion_compra',label:'Descripción'},
+        ...(row.periodo_consumo ? [{name:'periodo_consumo',label:'Mes de consumo'}] : []),
+        ...(row.periodo_sueldos ? [{name:'periodo_sueldos',label:'Mes de sueldos',renderDetail:r=>r.periodo_sueldos.slice(0,7)}] : []),
+        ...(row.respaldo_prestamo ? [{name:'respaldo_prestamo',label:'Respaldo histórico'}] : []), ...fields.slice(1,4),
         ...(Number(row.aplicado_costos) > 0 ? [
             { name: 'aplicado_costos', label: 'Aplicado a viáticos y peajes', renderDetail: r => dinero(r.aplicado_costos) },
             { name: 'saldo_por_rendir', label: 'Saldo por rendir', renderDetail: r => dinero(r.saldo_por_rendir) }
         ] : []),
         ...(row.historico ? camposDocumentoHistorico : [])],
     filters,
-    fields: fields.filter(field => !['incluir_recepcion_inicial', 'recepcion_inicial'].includes(field.name)),
+    fields: camposCompra,
+    renderForm: props => <FacturaForm {...props} />,
     columns,
     page,
     actions,
     api,
     successMessages: { pay: 'Pago registrado.' },
-    prepare,
+    prepare: prepararCompra,
     rowKey: page.rowKey,
     permissionResource: 'compras'
 };

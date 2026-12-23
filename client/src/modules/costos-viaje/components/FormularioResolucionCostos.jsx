@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
+import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { dinero } from '../../../domain/dinero.js';
 import { consultarFacturasRendicion } from '../services/costos-operativos.api.js';
 
@@ -25,6 +26,8 @@ export function FormularioResolucionCostos({ fields, form, saving, rows }) {
     const factura = existente && facturas?.find(f => String(f.id_factura_proveedor) === String(form.values.id_factura_proveedor));
     const lote = rows.reduce((suma, _, i) => suma + Math.round(Number(form.values[`importe_${i}`] || 0) * 100), 0) / 100;
     return <>
+        {form.values.resolucion !== 'SIN_COSTO' && <NotasDetalle
+            texto="El costo se reconoce en el mes del viaje o del viático. El desembolso aparece en el mes del pago registrado." />}
         {existente && (!facturas || !facturas.length) && <p role={error ? 'alert' : 'status'}>
             {error || (facturas ? 'No hay facturas disponibles con saldo por rendir.' : 'Cargando facturas…')}
         </p>}

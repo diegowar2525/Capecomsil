@@ -22,7 +22,7 @@ export const fields = [
     { name: 'fecha_vencimiento', label: 'Vencimiento', type: 'date', unMesDespuesDe: 'fecha_emision' },
     {
         "name": "detalles",
-        "label": "Conceptos",
+        "label": "Detalle de factura",
         "type": "rows",
         "fields": [
             {

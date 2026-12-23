@@ -36,10 +36,17 @@ test('Consultas y operaciones secundarias siguen accesibles dentro del detalle',
  for (const source of [compras,mantenimiento]) {
   const actions=organizarAcciones(source);
   for(const action of actions.filter(action=>!['detail','edit','delete','annul'].includes(action.id))) {
-   if (action.id==='receive') assert.equal(action.placement,'row');
+   if (source===compras && action.id==='pay') assert.equal(action.placement,'row');
+   else if (source===compras && action.id==='ajuste-cierre') assert.equal(action.placement,'detail');
    else assert.equal(action.parent,'detail');
   }
  }
+ const factura={estado:'REGISTRADA',total:'100',saldo_pendiente:'0.01'};
+ const visibles=(permisos,dentroDelDetalle)=>accionesDeFila(organizarAcciones(compras,'compras'),factura,permisos,{dentroDelDetalle})
+  .filter(a=>!a.disabled).map(a=>a.id);
+ assert.deepEqual(visibles(['pagos_proveedor.crear'],false),['pay']);
+ assert.deepEqual(visibles(['pagos_proveedor.crear'],true),['ajuste-cierre','pay']);
+ assert.deepEqual(visibles([],true),[]);
  const actions=organizarAcciones(gasolineras);
  assert.equal(actions.find(action=>action.id==='change-modality').parent,'edit');
  assert.equal(actions.find(action=>action.id==='change-modality').permission,'tarifas.editar');

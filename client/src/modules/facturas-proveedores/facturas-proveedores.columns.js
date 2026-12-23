@@ -10,6 +10,8 @@ export const columns = [
         "label": "Proveedor",
         table: true
     },
+    {key:'categoria',label:'Categoría',table:true},
+    {key:'descripcion_compra',label:'Descripción',table:false},
     {
         "key": "total",
         "label": "Total",

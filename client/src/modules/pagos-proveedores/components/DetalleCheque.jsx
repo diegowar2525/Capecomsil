@@ -15,6 +15,7 @@ export function mostrarPorcentaje(porcentaje) {
 }
 
 export function DetalleCheque({ cheque, retrospectivo = false, alAjustar, abrirAbono }) {
+    if (cheque.id_prestamo) return <a href={`#/prestamos?detalle=${cheque.id_prestamo}`}>Consultar en Préstamos</a>;
     return <div className="cheque-detalle">{cheque.facturas.map(factura =>
         <DetalleFactura key={factura.id_factura} factura={factura} cheque={cheque} retrospectivo={retrospectivo}
             alAjustar={alAjustar} abrirAbono={abrirAbono} />

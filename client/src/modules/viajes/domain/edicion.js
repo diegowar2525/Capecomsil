@@ -21,9 +21,11 @@ export function inicializarViaje(viaje) {
         }
     }
     const primero = tramos[0];
+    const carga = tramos.find(t => t.id_terminal_origen && t.id_gasolinera_destino);
     const ultimo = tramos.at(-1);
     const final = ultimo ? punto(ultimo.id_terminal_destino ? 'terminal' : 'gasolinera', ultimo.id_terminal_destino ?? ultimo.id_gasolinera_destino) : '';
     return { cabecera, paradas, seleccion,
-        origen: primero ? punto(primero.id_terminal_origen ? 'terminal' : 'gasolinera', primero.id_terminal_origen ?? primero.id_gasolinera_origen) : '',
+        origen: punto('terminal', carga?.id_terminal_origen ?? entregas[0]?.id_terminal),
+        partida: primero ? punto(primero.id_terminal_origen ? 'terminal' : 'gasolinera', primero.id_terminal_origen ?? primero.id_gasolinera_origen) : '',
         destinoFinal: final === punto('gasolinera', paradas.at(-1)?.id_gasolinera) ? '' : final };
 }

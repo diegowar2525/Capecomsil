@@ -1,5 +1,6 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
+import { compararOpciones } from '../../../domain/catalogoFiltros.js';
 import { fields } from '../facturacion.fields.js';
 import { RenglonesFactura, renglonVacio } from './RenglonesFactura.jsx';
 
@@ -36,7 +37,7 @@ export function FacturaClienteForm({ form, catalogos, saving }) {
                         <button type="button" className="btn btn-outline" disabled={saving} onClick={() => set(disponibles.map(o => o.value))}>Seleccionar todas</button>
                         <button type="button" className="btn btn-outline" disabled={saving} onClick={() => set([])}>Limpiar selección</button>
                     </div>
-                    <div className="selector-entregas__lista">{disponibles.map(option => <label key={option.value}
+                    <div className="selector-entregas__lista">{[...disponibles].sort(compararOpciones).map(option => <label key={option.value}
                         className={`selector-entregas__item${seleccion.has(option.value) ? ' is-selected' : ''}`}>
                         <input type="checkbox" disabled={saving} checked={seleccion.has(option.value)}
                             onChange={event => set(event.target.checked ? [...seleccion, option.value] : [...seleccion].filter(id => id !== option.value))} />

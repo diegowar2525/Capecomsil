@@ -1,5 +1,10 @@
 export const normalizar = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
+const ordenEtiquetas = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+export const compararOpciones = (a, b) =>
+    ordenEtiquetas.compare(a.etiquetaOrden ?? a.label, b.etiquetaOrden ?? b.label)
+    || ordenEtiquetas.compare(a.label, b.label);
+
 export const filtroEstado = {
     name: 'estado', label: 'Estado', type: 'select',
     options: [{ value: 'true', label: 'Activo' }, { value: 'false', label: 'Inactivo' }]
@@ -14,7 +19,7 @@ export function opcionesFiltro(filter, data) {
         opciones.set(String(value), String(row[filter.labelKey] ?? value));
     }
     return [...opciones].map(([value, label]) => ({ value, label }))
-        .sort((a, b) => a.label.localeCompare(b.label, 'es', { numeric: true, sensitivity: 'base' }));
+        .sort(compararOpciones);
 }
 
 export function filtrarOrdenarCatalogo(data, { columns, rowKey, filters = [], search = '', values = {}, order = 'desc', compare }) {

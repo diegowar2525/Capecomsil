@@ -14,3 +14,46 @@
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+.factura-lineas {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  min-width: 0;
+  grid-column: 1 / -1;
+}
+
+.factura-lineas .form-item-header,
+.factura-lineas-pie {
+  flex-wrap: wrap;
+}
+
+.factura-lineas .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.factura-lineas .factura-quitar {
+  color: var(--status-danger-text);
+  border-color: var(--status-danger-border);
+}
+
+.factura-lineas .factura-quitar:hover:not(:disabled) {
+  background: var(--status-danger-bg);
+}
+
+.factura-lineas-pie {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.factura-lineas-pie strong { margin-left: auto; }
+
+@media (max-width: 480px) {
+  .factura-lineas .btn { width: 100%; }
+}

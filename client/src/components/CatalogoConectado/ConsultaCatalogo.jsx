@@ -72,6 +72,7 @@ export function ConsultaCatalogo({ definition, fields }) {
         for (const name of ['fecha_desde', 'fecha_hasta']) {
             if (Object.hasOwn(values, name)) values[name] = mes;
         }
+        if (definition.initialFilters) Object.assign(values,definition.initialFilters());
         return values;
     });
     const [options, setOptions] = useState({});

@@ -30,6 +30,9 @@ export function EntregaForm({
 }) {
     const titleId = useId();
     const destino = opcionesGasolineras.find(item => String(item.value) === String(parada.id_gasolinera))?.label;
+    const destinos = opcionesGasolineras.map(opcion => ({
+        ...opcion, etiquetaOrden: opcion.label.replace(/^\d+[\s.-]*(?=\p{L})/u, '')
+    }));
     return (
         <section className="viaje-card viaje-entrega" aria-labelledby={titleId}>
             <header className="viaje-card-header"><MapPin size={19} aria-hidden="true" /><h3 id={titleId}>Entrega {index + 1}</h3>{destino && <span className="viaje-card-badge">{destino}</span>}</header>
@@ -49,7 +52,7 @@ export function EntregaForm({
                     name={`destino-${parada.key}`}
                     label="Gasolinera de destino"
                     type="select"
-                    options={opcionesGasolineras}
+                    options={destinos}
                     required
                     value={parada.id_gasolinera}
                     onChange={(event) =>

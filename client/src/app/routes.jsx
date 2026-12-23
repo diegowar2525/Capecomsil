@@ -58,7 +58,7 @@ export const routes = [
     { path: '/facturacion', label: "Facturación Clientes", section: "Finanzas y Facturación", Component: FacturacionPage },
     { path: '/pagos', label: "Cobros a clientes", section: "Finanzas y Facturación", Component: PagosPage },
     { path: '/facturas-proveedores', label: "Facturas Proveedores", section: "Finanzas y Facturación", conservarAlCambiarConsulta: true, Component: FacturasProveedoresPage },
-    { path: '/prestamos-mechita', label: 'Préstamos a Mechita', section: 'Finanzas y Facturación', Component: PrestamosMechitaPage },
+    { path: '/prestamos', label: 'Préstamos', section: 'Finanzas y Facturación', Component: PrestamosPage },
     { path: '/pagos-proveedores', label: "Pagos a proveedores", section: "Finanzas y Facturación", Component: PagosProveedoresPage },
     { path: '/registro-cheques', label: 'Registro de cheques', Component: RedireccionRegistroCheques },
     { path: '/gastos', label: "Gastos adicionales", section: "Finanzas y Facturación", Component: GastosPage },
@@ -90,4 +90,4 @@ export const routes = [
     { path: '/consulta-costos-operativos', label: 'Consulta de costos operativos', section: 'Consultas e informes', Component: ConsultaCostosOperativosPage },
     { path: '/consulta-combustible', label: 'Consumo de combustible', section: 'Consultas e informes', Component: ConsultaCombustiblePage },
 ];
-import { PrestamosMechitaPage } from '../modules/facturas-proveedores/PrestamosMechitaPage.jsx';
+import { PrestamosPage } from '../modules/facturas-proveedores/PrestamosPage.jsx';

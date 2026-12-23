@@ -36,7 +36,7 @@ const groups = {
     ],
     liquidaciones: ['liquidaciones'],
     mantenimientos: ['mantenimiento'],
-    compras: ['facturas-proveedores', 'prestamos-mechita'],
+    compras: ['facturas-proveedores', 'prestamos'],
     pagos_proveedor: ['pagos-proveedores', 'registro-cheques'],
     gastos: ['gastos', 'costos-viaje'],
     planes_mantenimiento: ['planes-mantenimiento'],

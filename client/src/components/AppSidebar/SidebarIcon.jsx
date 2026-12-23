@@ -18,7 +18,7 @@ const icons = {
     '/mantenimiento': Wrench, '/planes-mantenimiento': CalendarCheck,
     '/abastecimientos-combustible': Fuel, '/facturacion': Receipt, '/pagos': Wallet,
     '/facturas-proveedores': FileText, '/pagos-proveedores': CreditCard,
-    '/prestamos-mechita': Wallet,
+    '/prestamos': Wallet,
     '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
     '/tarifas': Calculator, '/tarifas-capacidad': Gauge,
     '/configuraciones-viatico': Utensils, '/configuraciones-remuneracion': CircleDollarSign,

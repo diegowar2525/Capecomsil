@@ -1,17 +1,24 @@
 export const punto = (tipo, id) => id ? `${tipo}:${id}` : '';
 
-export function construirRecorrido({ origen, paradas, destinoFinal, trayectos = [], seleccion = {} }) {
+export function lugarConTipo(lugar) {
+    const tipo = lugar.value.startsWith('terminal:') ? 'terminal' : 'gasolinera';
+    return { ...lugar, label: `${lugar.label} (${tipo})` };
+}
+
+export function construirRecorrido({ partida, origen, paradas, destinoFinal, trayectos = [], seleccion = {} }) {
     const destinos = paradas.map((parada) => punto('gasolinera', parada.id_gasolinera));
+    const previo = Boolean(partida && origen && partida !== origen);
+    if (previo) destinos.unshift(origen);
     if (destinoFinal) destinos.push(destinoFinal);
     return destinos.map((destino, index) => {
-        const desde = index === 0 ? origen : destinos[index - 1];
+        const desde = index === 0 ? (previo ? partida : origen) : destinos[index - 1];
         const clave = `${desde}>${destino}`;
         const opciones = trayectos.filter((trayecto) => trayecto.estado !== false
             && punto(trayecto.id_terminal_origen ? 'terminal' : 'gasolinera', trayecto.id_terminal_origen ?? trayecto.id_gasolinera_origen) === desde
             && punto(trayecto.id_terminal_destino ? 'terminal' : 'gasolinera', trayecto.id_terminal_destino ?? trayecto.id_gasolinera_destino) === destino);
         const elegido = opciones.length === 1 ? opciones[0] : opciones.find((item) => String(item.id_trayecto) === String(seleccion[clave]));
         return {
-            orden: index + 1, origen: desde, destino, clave, opciones, id_trayecto: elegido?.id_trayecto,
+            previo: previo && index === 0, orden: index + 1, origen: desde, destino, clave, opciones, id_trayecto: elegido?.id_trayecto,
             error: !desde || !destino || destino === 'pendiente:' || desde === 'pendiente:' ? 'Seleccione origen y destino.' : desde === destino
                 ? 'Agrupe los productos en una misma entrega; origen y destino no pueden coincidir.'
                 : opciones.length === 0 ? 'No hay un trayecto disponible para esta conexión.'

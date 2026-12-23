@@ -6,6 +6,8 @@ const estados = {
     PENDIENTE_RESOLVER: 'Pendiente de resolver', SIN_COSTO: 'Sin costo',
     SIN_GASTOS_REGISTRADOS: 'Sin desembolso', REGISTRADO: 'Registrado', COMPARABLE: 'Comparable',
     SIN_CARGA_INICIAL: 'Sin carga inicial', ODOMETRO_SIN_AVANCE: 'Odómetro sin avance',
+    SIN_ODOMETRO: 'Sin lectura de odómetro',
+    CARGAS_SIN_ORDEN: 'Cargas del mismo día sin lectura de odómetro',
     VIAJES_CRUZAN_LIMITES: 'Viajes en días de carga: sin horario para comparar', SIN_REFERENCIA_VIAJES: 'Sin referencia de viajes'
 };
 export const formatearColumnaInforme = column => {

@@ -4,6 +4,8 @@ import { useRecorridoCatalogos } from '../hooks/useRecorridoCatalogos.js';
 import { RecorridoRegistro } from './RecorridoRegistro.jsx';
 import { AvisoConfiguracionTarifa, ConfiguracionTarifaViaje } from './ConfiguracionTarifaViaje.jsx';
 import { useConfiguracionTarifas } from '../hooks/useConfiguracionTarifas.js';
+import { useEstimacionViaje } from '../hooks/useEstimacionViaje.js';
+import { EstimacionViaje } from './EstimacionViaje.jsx';
 
 import { Plus } from 'lucide-react';
 
@@ -38,6 +40,7 @@ export function ViajeForm({
         ? 'Selecciona el chofer para este viaje.'
         : 'Registra un chofer activo para poder seleccionarlo.');
     const tarifas = useConfiguracionTarifas(form, initialViaje?.id_viaje);
+    const estimacion = useEstimacionViaje(form, initialViaje?.id_viaje);
     const [dialog, setDialog] = useState(null);
     const cerrarConfiguracion = useCallback(() => {
         onSavingConfig?.(false);
@@ -64,6 +67,7 @@ export function ViajeForm({
             >
                 <ViajeCabecera
                     cabecera={form.cabecera}
+                    salida={form.salida}
                     origen={form.origen}
                     lugares={form.lugares}
                     opcionesVehiculos={form.opcionesVehiculos}
@@ -84,7 +88,7 @@ export function ViajeForm({
                         index={index}
                         totalEntregas={form.paradas.length}
                         origenTramo={form.nombre(
-                            form.recorrido[index].origen
+                            form.recorrido[index + (form.recorrido[0]?.previo ? 1 : 0)].origen
                         )}
                         terminalCarga={form.nombre(form.origen)}
                         opcionesGasolineras={form.opcionesGasolineras}
@@ -157,6 +161,9 @@ export function ViajeForm({
                         onConfigurar={datos => setDialog({ tipo: 'tarifa', datos })} />
                 )}
 
+                <EstimacionViaje {...estimacion} puedeConsultarSaldo={permisos.includes('abastecimientos.consultar')}
+                    choferSeleccionado={Boolean(form.cabecera.id_chofer)} />
+
                 {children}
 
                 {onPrepare && !externalSubmit && (
@@ -176,7 +183,7 @@ export function ViajeForm({
         {dialog && dialog.tipo !== 'tarifa' && <RecorridoRegistro dialog={dialog} onClose={cerrarConfiguracion}
             busy={savingConfig} onBusy={onSavingConfig}
             onTrayecto={(row, clave) => { recursos.agregarTrayecto(row); form.seleccionarTrayecto(clave, String(row.id_trayecto)); }}
-            onPeaje={recursos.agregarPeaje} />}
+            onPeaje={() => { recursos.agregarPeaje(); estimacion.reconsultar(); }} />}
         </>
     );
 }

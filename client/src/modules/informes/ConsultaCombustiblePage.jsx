@@ -62,6 +62,13 @@ const fields = [
     { name: 'id_vehiculo', label: 'Vehículo', type: 'select', source: 'id_vehiculo' }
 ];
 const definition = {
+    initialFilters() {
+        const query = new URLSearchParams(window.location.hash.split('?')[1]);
+        const values = {};
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(query.get('hasta'))) values.fecha_hasta=query.get('hasta');
+        if (/^[1-9]\d*$/.test(query.get('vehiculo'))) values.id_vehiculo=query.get('vehiculo');
+        return values;
+    },
     page: { title, subtitle }, rowKey: 'clave', fields: [], columns: [], filters: [], actions: [],
     showList: false, permissionResource: 'informes', Summary: Resumen,
     api: {

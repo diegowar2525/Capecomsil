@@ -1,6 +1,6 @@
 import { seleccion, rangoFechas, rangoImporte, estadoOperacion } from '../../domain/filtrosOperativos.js';
 export const filters = [estadoOperacion(true), ...rangoFechas('fecha_emision'), seleccion('id_proveedor','Proveedor','nombre_proveedor'),
-    seleccion('numero_factura','Número de factura'), seleccion('estado_pago','Estado de pago'),
+    seleccion('categoria','Categoría'), seleccion('numero_factura','Número de factura'), seleccion('estado_pago','Estado de pago'),
     { ...seleccion('estado_recepcion', 'Estado de recepción'), options: [
         { value: 'PENDIENTE', label: 'Pendiente' }, { value: 'PARCIAL', label: 'Parcial' },
         { value: 'COMPLETA', label: 'Completa' }, { value: 'NO_APLICA', label: 'No aplica' }

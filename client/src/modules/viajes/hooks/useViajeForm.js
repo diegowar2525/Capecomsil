@@ -1,4 +1,5 @@
 import {cambiarVehiculoChofer} from '../../../domain/choferHabitual.js';
+import { usePartida } from './usePartida.js';
 import { useState } from 'react';
 import { inicializarViaje } from '../domain/edicion.js';
 import { construirRecorrido, prepararViaje, punto } from '../domain/recorrido.js';
@@ -22,7 +23,8 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
     const [destinoFinal, setDestinoFinal] = useState(initial.destinoFinal);
     const [seleccion, setSeleccion] = useState(initial.seleccion);
     const [error, setError] = useState(null);
-    const recorrido = construirRecorrido({ origen, paradas, destinoFinal: agregarFinal ? destinoFinal || 'pendiente:' : '', trayectos, seleccion });
+    const salida = usePartida(cabecera, initial.partida === initial.origen ? null : initial.partida, Boolean(initialViaje?.id_viaje || initialViaje?.tramos?.length));
+    const recorrido = construirRecorrido({ partida: salida.partida, origen, paradas, destinoFinal: agregarFinal ? destinoFinal || 'pendiente:' : '', trayectos, seleccion });
     const lugares = [
         ...opciones(terminales, 'id_terminal').map(item => ({ ...item, value: punto('terminal', item.value) })),
         ...opciones(gasolineras, 'id_gasolinera').map(item => ({ ...item, value: punto('gasolinera', item.value) }))
@@ -53,17 +55,24 @@ export function useViajeForm(catalogos = {}, onPrepare, initialViaje) {
         [copia[index], copia[index + direccion]] = [copia[index + direccion], copia[index]];
         return copia;
     });
-    const cambiarCabecera = (campo, value) => setCabecera(actual => cambiarVehiculoChofer(actual,campo,value,vehiculos,choferes));
+    const cambiarCabecera = (campo, value) => {
+        if (!initialViaje?.tramos?.length && ['fecha_inicio', 'id_vehiculo'].includes(campo)) {
+            salida.setPartida(null);
+        }
+        setCabecera(actual => cambiarVehiculoChofer(actual,campo,value,vehiculos,choferes));
+    };
     const seleccionarTrayecto = (clave, value) => setSeleccion((actual) => ({ ...actual, [clave]: value }));
     const preparar = async () => {
         try {
+            if (salida.cargando) throw new Error('Espera a que termine la consulta del último viaje.');
+            if (salida.requierePartida && !salida.partida) throw new Error('Indica el punto de partida.');
             const data = prepararViaje({ cabecera, origen, paradas, recorrido });
             setError(null);
             await onPrepare?.(data);
         } catch (failure) { setError(failure); }
     };
     return {
-        cabecera, origen, paradas, agregarFinal, destinoFinal, error, limpiarError: () => setError(null), recorrido, lugares, nombre,
+        salida, cabecera, origen, paradas, agregarFinal, destinoFinal, error, limpiarError: () => setError(null), recorrido, lugares, nombre,
         sinTerminales: !terminales.length,
         opcionesVehiculos: opciones(vehiculos, 'id_vehiculo', 'placa'), opcionesChoferes: opciones(choferes, 'id_chofer'),
         opcionesGasolineras: opciones(gasolineras, 'id_gasolinera'), opcionesProductos: opciones(productos, 'id_producto_transportado'),

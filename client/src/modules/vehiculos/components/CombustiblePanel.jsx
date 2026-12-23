@@ -35,12 +35,18 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
         onSaved();
     };
     const inicial = row.saldo == null;
-    const { definition: ajusteDefinition, action: ajusteAction } = crearAjuste(row);
+    const puedeAjustar = permisos.includes('configuraciones.editar');
+    const editarApertura = vista === 'editar-apertura';
+    const { definition: ajusteDefinition, action: ajusteAction } = crearAjuste(row, editarApertura);
+    const titulo = vista === 'abastecer' ? 'Registrar abastecimiento'
+        : editarApertura ? 'Editar saldo inicial'
+        : vista === 'ajustar' ? (inicial ? 'Registrar saldo inicial' : 'Registrar nivel real')
+        : 'Combustible';
     return (
         <Modal
             isOpen
-            className={`fuel-modal fuel-modal--${vista}`}
-            title={`${vista === 'abastecer' ? 'Registrar abastecimiento' : vista === 'ajustar' ? (inicial ? 'Registrar saldo inicial' : 'Registrar nivel real') : 'Combustible'} · ${row.placa}`}
+            className={`fuel-modal fuel-modal--${editarApertura ? 'ajustar' : vista}`}
+            title={`${titulo} · ${row.placa}`}
             onBack={vista !== 'resumen' ? () => { if (!busy) setVista('resumen'); } : undefined}
             backLabel="Volver al combustible"
             backDisabled={busy}
@@ -79,13 +85,15 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                         onSaved={saved}
                     />
                 </div>
-            ) : vista === 'ajustar' ? (
+            ) : vista === 'ajustar' || editarApertura ? (
                 <div className="fuel-form">
                     <NotasDetalle items={[<>
-                        {inicial ? 'Define el saldo inicial del tanque.' : 'Registra los galones comprobados en el tanque.'}
+                        {inicial || editarApertura ? 'Indica los galones que había al inicio de la fecha elegida, antes de los abastecimientos y viajes de ese día.' : 'Registra los galones comprobados en el tanque.'}
                         {row.capacidad_galones != null && ` Capacidad: ${n(row.capacidad_galones)} gal.`}
                     </>]} />
+                    {editarApertura && <NotasDetalle texto="El saldo se recalculará desde la fecha elegida con los movimientos correspondientes." />}
                     <CatalogoModal
+                        key={vista}
                         embedded
                         definition={ajusteDefinition}
                         action={ajusteAction}
@@ -127,7 +135,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                                 Registrar abastecimiento
                             </button>
                         )}
-                        {permisos.includes('configuraciones.editar') && (
+                        {puedeAjustar && (
                             <button
                                 type="button"
                                 className="btn btn-outline"
@@ -139,10 +147,17 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                                     : 'Registrar nivel real'}
                             </button>
                         )}
+                        {puedeAjustar && row.fecha_inicio && (
+                            <button type="button" className="btn btn-outline" onClick={() => setVista('editar-apertura')}>
+                                Editar saldo inicial
+                            </button>
+                        )}
                     </div>
-                    {row.capacidad_galones == null && (
-                        <NotasDetalle texto="Define la capacidad de combustible en la edición del vehículo para registrar su nivel inicial." />
-                    )}
+                    {inicial && <NotasDetalle texto={puedeAjustar
+                        ? (row.capacidad_galones == null
+                            ? 'Define la capacidad de combustible del vehículo y registra el saldo inicial para calcular el nivel del tanque.'
+                            : 'Registra el saldo inicial para calcular el nivel del tanque. Los abastecimientos ya guardados aparecen en la tabla.')
+                        : 'El jefe debe registrar el saldo inicial para calcular el nivel del tanque. Los abastecimientos ya guardados aparecen en la tabla.'} />}
 
                     <h3>Movimientos de combustible</h3>
                     <DataTable

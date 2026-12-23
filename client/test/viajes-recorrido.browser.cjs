@@ -41,7 +41,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Fecha del viaje', { exact: true }).fill('2026-11-26');
         await dialog.getByLabel('Vehículo', { exact: true }).selectOption('1');
-        await dialog.getByLabel('Origen inicial / terminal de carga').selectOption('terminal:1');
+        await dialog.getByLabel('Terminal de carga').selectOption('terminal:1');
         assert.equal(await dialog.getByRole('button', { name: 'Crear trayecto', exact: true }).count(), 0);
         await dialog.getByLabel('Gasolinera de destino', { exact: true }).selectOption('2');
         await dialog.getByRole('button', { name: 'Crear trayecto', exact: true }).click();

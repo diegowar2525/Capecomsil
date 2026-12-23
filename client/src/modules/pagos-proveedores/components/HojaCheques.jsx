@@ -17,7 +17,7 @@ export function HojaCheques({ cheques, periodo, total }) {
             <tbody>{cheques.length ? cheques.map((cheque, indice) => {
                 const abierto = expandido === indice;
                 const detalleId = 'cheque-detalle-' + indice;
-                return <Fragment key={JSON.stringify([cheque.fecha_pago, cheque.id_proveedor, cheque.numero_cheque])}>
+                return <Fragment key={JSON.stringify([cheque.fecha_pago, cheque.id_proveedor, cheque.id_prestamo, cheque.numero_cheque])}>
                     <tr className="registro-cheques-fila" data-expandido={abierto}>
                         <td><button type="button" className="registro-cheques-expandir" aria-expanded={abierto}
                             aria-controls={abierto ? detalleId : undefined} aria-label={'Detalle del cheque ' + cheque.numero_cheque + ' de ' + cheque.proveedor}
@@ -25,7 +25,7 @@ export function HojaCheques({ cheques, periodo, total }) {
                             <ChevronRight size={18} aria-hidden="true" />
                         </button></td>
                         <td>{mostrarFecha(cheque.fecha_pago)}</td><th scope="row">{cheque.numero_cheque}</th>
-                        <td>{cheque.proveedor}</td><td>{cheque.facturas.map(f => f.numero_factura).join(', ')}</td>
+                        <td>{cheque.proveedor}</td><td>{cheque.id_prestamo ? 'Sin factura' : cheque.facturas.map(f => f.numero_factura).join(', ')}</td>
                         <td className="importe">{dinero(cheque.importe)}</td>
                         <td><span className="registro-cheques-estado">Registrado</span></td>
                     </tr>

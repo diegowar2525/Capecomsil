@@ -1,3 +1,4 @@
+import { dinero } from '../../../domain/dinero.js';
 import { importeFactura, ingresoVisual } from '../../../domain/importeVisual.js';
 import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
 import { columnasConceptos, ingresosPorEmpresa, ordenFactura, totalesFacturacionMensual, totalesFacturasCobrosMes, totalesPagosProveedores } from '../domain/resumen.js';
@@ -37,7 +38,7 @@ const columnasFacturasClientes = compact => [
 const gruposFacturasClientes = [
     { label: 'Cliente', span: 2, tone: 'actividad' },
     { label: 'Factura', span: 5, tone: 'operacion' },
-    { label: 'Cobros y saldos', span: 4, tone: 'saldos' }
+    { label: 'Cobros y saldos por cobrar', span: 4, tone: 'saldos' }
 ];
 
 function Comprobantes({ items = [], compact }) {
@@ -70,6 +71,7 @@ function cuotaProveedor(pago) {
 
 const columnasProveedores = [
     { key: 'proveedor', label: 'Proveedor' },
+    { key: 'periodo_correspondiente', label: 'Mes correspondiente', format: mes => mes ? nombreMes(mes) : '—' },
     { key: 'numero_factura', label: 'N.º factura' },
     { key: 'fecha_emision', label: 'Emisión', format: fechaFactura },
     { key: 'total', label: 'Valor factura', numeric: true, format: importeFactura('morado') },
@@ -98,10 +100,11 @@ export function MensualContenido({ data, compact = false, encabezado }) {
     const hayAjustes = proveedores.some(fila => Number(fila.ajustes_saldo ?? 0) !== 0);
     const columnasPagos = columnasProveedores.filter(columna => hayAjustes || columna.key !== 'ajustes_saldo');
     const gruposProveedores = [
-        { label: 'Proveedor', span: 1, tone: 'actividad' },
+        { label: 'Proveedor', span: 2, tone: 'actividad' },
         { label: 'Factura', span: 3, tone: 'lavanda' },
-        { label: 'Pagos del mes', span: columnasPagos.length - 4, tone: 'movimientos' }
+        { label: 'Pagos del mes', span: columnasPagos.length - 5, tone: 'movimientos' }
     ];
+    const consumo = data.consumo_mechita;
     const facturacionCostos = <>
             <section className="resumen-panel resumen-facturacion resumen-tabla-tono" data-tono="actividad">
                 <h2>Ingresos de servicios de {nombreMes(data.mes)}</h2>
@@ -116,6 +119,19 @@ export function MensualContenido({ data, compact = false, encabezado }) {
                         porcentaje: Number(data.total_costos) ? Number(row.importe) * 100 / Number(data.total_costos) : 0
                     }))}
                     totals={{ importe: data.total_costos }} />
+                {consumo && (consumo.numero_factura || Number(consumo.registrado)>0) && <div className="resumen-consumo">
+                    <strong>Mechita · Consumo mensual</strong>
+                    {Number(consumo.provisional)!==0 && <>
+                        <div>Consumo documentado {dinero(consumo.documentado)}</div>
+                        <div>Ajuste provisional · Diferencia de Mechita con Capecomsil {dinero(consumo.provisional)}</div>
+                    </>}
+                    {consumo.numero_factura ? <>
+                        <div>Factura {consumo.numero_factura} · {dinero(consumo.facturado)}
+                            {Number(consumo.registrado) ? ' · Diferencia '+dinero(consumo.diferencia) : ' · Sin desglose operativo'}</div>
+                        <div>Pagado {dinero(consumo.pagado)}
+                            {Number(consumo.ajuste)!==0 && ' · Ajuste '+dinero(consumo.ajuste)} · Saldo actual {dinero(consumo.saldo)}</div>
+                    </> : <div>Pendiente de facturar {dinero(consumo.pendiente_facturar)}</div>}
+                </div>}
             </section>
     </>;
     const cobrosClientes = <section className="resumen-panel resumen-facturacion resumen-cobros-clientes">
@@ -131,6 +147,12 @@ export function MensualContenido({ data, compact = false, encabezado }) {
             totals={totalesProveedores} empty="No hay pagos a proveedores en este mes." />
     </section>;
 
+    const prestamos = (Number(data.entradas_prestamos)>0 || Number(data.salidas_prestamos)>0) &&
+        <section className="resumen-panel">
+            <h2>Préstamos y devoluciones</h2>
+            <p>Entradas {dinero(data.entradas_prestamos)} · Salidas {dinero(data.salidas_prestamos)}</p>
+            <p>Incluidos en el flujo de caja. El resultado operativo se conserva.</p>
+        </section>;
     if (compact) return <>
         <section className="resumen-parte-impresa">
             {encabezado}
@@ -138,8 +160,8 @@ export function MensualContenido({ data, compact = false, encabezado }) {
         </section>
         <section className="resumen-parte-impresa resumen-continuacion-impresa">
             <h2 className="resumen-mes-titulo">{nombreMes(data.mes)} · continuación</h2>
-            <div className="resumen-tablas-mes resumen-tablas-facturacion">{cobrosClientes}{pagosProveedores}</div>
+            <div className="resumen-tablas-mes resumen-tablas-facturacion">{cobrosClientes}{pagosProveedores}{prestamos}</div>
         </section>
     </>;
-    return <div className="resumen-tablas-mes resumen-tablas-facturacion">{facturacionCostos}{cobrosClientes}{pagosProveedores}</div>;
+    return <div className="resumen-tablas-mes resumen-tablas-facturacion">{facturacionCostos}{cobrosClientes}{pagosProveedores}{prestamos}</div>;
 }

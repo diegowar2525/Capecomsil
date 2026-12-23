@@ -2,7 +2,9 @@ import { listarPaginas } from '../../../services/consultas.api.js';
 import { crearCatalogoApi } from '../../../services/catalogo.api.js';
 import { requestJson } from '../../../services/http.js';
 export const api = {
+ ultimaUbicacion: (id_vehiculo, fecha, signal) => requestJson(`/api/viajes/ultima-ubicacion?${new URLSearchParams(fecha ? {id_vehiculo, fecha} : {id_vehiculo})}`, { signal }),
  consultarTarifas: (data, id, signal) => requestJson(`/api/viajes${id ? `/${id}` : ''}/consultar-tarifas`, { method: 'POST', data, signal }),
+ estimarCostos: (data, id, signal) => requestJson(`/api/viajes${id ? `/${id}` : ''}/estimar-costos`, { method: 'POST', data, signal }),
  ...crearCatalogoApi('/api/viajes'),
     listar: signal => listarPaginas('/api/viajes', {}, signal),
  opciones: async (signal, action) => !['create','edit'].includes(action) ? {} : Object.fromEntries(await Promise.all(

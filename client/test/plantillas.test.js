@@ -16,10 +16,19 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
     try {
         const { routes } = await server.ssrLoadModule('/src/app/routes.jsx');
         assert.equal(new Set(routes.map((route) => route.path)).size, routes.length);
-        assert.ok(!routes.some((route) => /(?:^|\/)(?:usuarios|auth|roles|permisos|cuenta)(?:\/|$)/.test(route.path)));
+        const { puedeVerRuta } = await server.ssrLoadModule('/src/app/routePermissions.js');
+        assert.ok(!routes.some(route => /(?:^|\/)(?:auth|roles|permisos|cuenta)(?:\/|$)/.test(route.path)));
+        for (const path of ['/usuarios','/invitaciones']) {
+            const route = routes.find(item => item.path === path);
+            assert.ok(route, path);
+            assert.equal(puedeVerRuta(route, ['usuarios.consultar'], {rol:'OPERADOR'}), false);
+            assert.equal(puedeVerRuta(route, [], {rol:'JEFE'}), false);
+            assert.equal(puedeVerRuta(route, ['usuarios.consultar'], {rol:'JEFE'}), true);
+        }
         for (const route of routes) {
             const html = renderToStaticMarkup(createElement(route.Component));
-            assert.match(html, /<h1/, route.path);
+            if (route.path === '/registro-cheques') assert.equal(html, '', route.path);
+            else assert.match(html, /<h1/, route.path);
         }
         const { CatalogoForm } = await server.ssrLoadModule('/src/components/CatalogoConectado/CatalogoForm.jsx');
         const { valoresIniciales } = await server.ssrLoadModule('/src/domain/catalogo.js');

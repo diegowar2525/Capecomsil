@@ -7,7 +7,7 @@ import { CaminoRecorrido } from './CaminoRecorrido.jsx';
 export function RecorridoPreview({ recorrido, nombre, onSeleccionar, fecha, peajes = [], peajesLoaded = false, peajesError = '', puedeConsultarPeajes = false, onCrearTrayecto, onCrearPeaje, children }) {
     const tramos = recorrido.map(tramo => ({
         ...tramo,
-        etiqueta: 'Tramo ' + tramo.orden,
+        etiqueta: tramo.previo ? 'Tramo 1 · Hasta el terminal de carga' : 'Tramo ' + tramo.orden,
         nombreOrigen: nombre(tramo.origen),
         nombreDestino: nombre(tramo.destino),
         ruta: tramo.opciones.find(item => item.id_trayecto === tramo.id_trayecto)

@@ -1,6 +1,7 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
 import { CatalogosInlineForm } from '../../../components/CatalogoConectado/CatalogosInlineForm.jsx';
+import { compararOpciones } from '../../../domain/catalogoFiltros.js';
 import { FacturaMantenimientoForm } from './FacturaMantenimientoForm.jsx';
 import { servicioInicial } from '../domain/formulario.js';
 import { tiposTrabajoApi } from '../services/mantenimiento.api.js';
@@ -17,7 +18,7 @@ export function MantenimientoForm({ form, registro, catalogos, saving, fields, a
     const permitePlanes = trabajo?.clase === 'PREVENTIVO';
     const vinculados = new Set((registro?.cumplimientos ?? []).map(row => String(row.id_plan_mantenimiento_vehiculo)));
     const opciones = (catalogos.planes_cumplidos ?? []).filter(({ registro: plan, value }) =>
-        plan.estado && String(plan.id_vehiculo) === String(trabajo?.id_vehiculo) && !vinculados.has(String(value)));
+        plan.estado && String(plan.id_vehiculo) === String(trabajo?.id_vehiculo) && !vinculados.has(String(value))).sort(compararOpciones);
     const seleccion = form.values.planes_cumplidos ?? [];
     const nombreTrabajo = form.values.tipo ?? registro?.tipo;
     const trabajoHeredado = form.values.tipo === undefined && !registro?.id_tipo_trabajo_mantenimiento && registro?.tipo

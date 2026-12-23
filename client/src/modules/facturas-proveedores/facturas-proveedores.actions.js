@@ -15,7 +15,7 @@ export const actions = [
             ]},
             {
                 "name": "detalles",
-                "label": "Conceptos",
+                "label": "Detalle de la factura",
                 "columns": [
                     {
                         "key": "descripcion",

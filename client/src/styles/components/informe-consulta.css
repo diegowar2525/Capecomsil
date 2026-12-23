@@ -125,3 +125,22 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+.consulta-costos-resumen .conciliacion-costos {
+    margin-top: .75rem;
+}
+.consulta-costos-resumen .resumen-panel p {
+    margin: .6rem .85rem;
+    font-size: .875rem;
+}
+.consulta-costos-resumen .resumen-panel {
+    min-width: 0;
+}
+
+.consulta-costos-combustible {
+    display: inline-block;
+    margin-inline-start: .5rem;
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}

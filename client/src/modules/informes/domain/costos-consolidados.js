@@ -7,11 +7,14 @@ export const conceptosCosto = {
     VIATICO: 'Viáticos',
     REMUNERACION: 'Remuneración',
     MANTENIMIENTO: 'Mantenimiento',
-    REPARACION: 'Reparaciones'
+    REPARACION: 'Reparaciones',
+    ADICIONAL: 'Gastos adicionales',
+    ANTICIPO: 'Anticipos de sueldo',
+    EXTRA: 'Sueldo extra'
 };
 
-const directos = ['COMBUSTIBLE', 'PEAJE', 'MANTENIMIENTO', 'REPARACION'];
-const diarios = ['VIATICO', 'REMUNERACION'];
+const directos = ['COMBUSTIBLE', 'PEAJE', 'MANTENIMIENTO', 'REPARACION', 'ADICIONAL'];
+const diarios = ['VIATICO', 'REMUNERACION', 'ANTICIPO', 'EXTRA'];
 const acumulador = () => ({ centavos: 0, conocidos: 0, desconocidos: 0 });
 const acumular = (a, value) => {
     if (value == null || value === '' || !Number.isFinite(Number(value))) {
@@ -80,7 +83,7 @@ export function consolidarCostos(rows) {
     const choferes = rows.filter(r => diarios.includes(r.concepto));
     return {
         conceptos: { rows: conceptoRows, totals: resumir(rows) },
-        vehiculos: matriz(vehiculos, directos, 'id_vehiculo', 'placa', 'Sin vehículo asignado'),
+        vehiculos: matriz(vehiculos, directos, 'id_vehiculo', 'placa', 'Oficina / Sin vehículo asignado'),
         choferes: matriz(choferes, diarios, 'id_chofer', 'chofer', 'Sin chofer asignado'),
         otros: rows.length - vehiculos.length - choferes.length
     };

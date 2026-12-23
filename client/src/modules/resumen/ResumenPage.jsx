@@ -20,7 +20,6 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
     const data = monthly ? resumen : filtrarCuentas(resumen, cliente.id, estado);
     const opciones = new Map((resumen?.clientes ?? []).map(row => [String(row.id_empresa), row.empresa]));
     if (cliente.id && !opciones.has(cliente.id)) opciones.set(cliente.id, cliente.nombre);
-    const clientes = [...opciones].sort((a, b) => a[1].localeCompare(b[1], 'es'));
     const title = monthly ? (consolidado ? 'Consolidado' : 'Resumen por período') : 'Cuentas por cobrar';
     const periodo = mostrarPeriodoMensual(desde, hasta);
     const subtitle = monthly ? periodo : `Período del servicio: ${periodo} · ${cliente.nombre || 'Todos los clientes'} · ${estadosCobro[estado]}`;
@@ -35,14 +34,14 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
                 <div className="resumen-mes">
                     <label htmlFor={`${id}-cliente`}>Cliente</label>
                     <SelectField id={`${id}-cliente`} label="Cliente" searchable emptyLabel="Todos los clientes"
-                        options={clientes.map(([value, label]) => ({ value, label }))} value={cliente.id}
+                        options={Array.from(opciones, ([value, label]) => ({ value, label }))} value={cliente.id}
                         onChange={event => onCliente({ id: event.target.value, nombre: opciones.get(event.target.value) ?? '' })} />
                 </div>
                 <div className="resumen-mes">
                     <label htmlFor={`${id}-estado`}>Estado de cobro</label>
-                    <SelectField id={`${id}-estado`} label="Estado de cobro" searchable
-                        options={Object.entries(estadosCobro).map(([value, label]) => ({ value, label }))} value={estado}
-                        onChange={event => onEstado(event.target.value)} />
+                    <SelectField id={`${id}-estado`} label="Estado de cobro" searchable emptyLabel={estadosCobro.todas}
+                        options={Object.entries(estadosCobro).filter(([value]) => value !== 'todas').map(([value, label]) => ({ value, label }))}
+                        value={estado === 'todas' ? '' : estado} onChange={event => onEstado(event.target.value || 'todas')} />
                 </div>
             </div>}
             <div className="resumen-toolbar-actions">

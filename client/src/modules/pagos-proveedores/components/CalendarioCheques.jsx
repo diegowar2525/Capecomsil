@@ -24,7 +24,7 @@ export function CalendarioCheques({ mes, cheques, chequeAbierto, alAjustar }) {
                         const fecha = mes + '-' + String(dia).padStart(2, '0');
                         return <td key={nombre}><time dateTime={fecha}>{dia}</time>
                             {(porFecha.get(fecha) ?? []).map(cheque => <button type="button"
-                                key={JSON.stringify([cheque.id_proveedor, cheque.numero_cheque])}
+                                key={JSON.stringify([cheque.id_proveedor, cheque.id_prestamo, cheque.numero_cheque])}
                                 aria-label={'Cheque ' + cheque.numero_cheque + ', ' + cheque.proveedor + ', ' + dinero(cheque.importe)}
                                 onClick={() => seleccionar(cheque)}>
                                 <span className="cheques-calendario-proveedor">{cheque.proveedor}</span>

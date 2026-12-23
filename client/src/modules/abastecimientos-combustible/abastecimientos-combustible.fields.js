@@ -24,7 +24,6 @@ export const fields = [
         numeric: { unit: 'km', decimals: 2 },
         "label": "Odómetro",
         "type": "number",
-        "required": true,
         "min": 0,
         "step": 0.01
     },

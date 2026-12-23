@@ -1,0 +1,132 @@
+.viaje-estimacion {
+    display: grid;
+    gap: 16px;
+}
+
+.viaje-estimacion .viaje-recorrido-title {
+    margin-bottom: 0;
+}
+
+.viaje-tanque {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 22px 12px 14px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+}
+
+.viaje-tanque-cuerpo {
+    position: relative;
+    width: min(100%, 360px);
+    margin-top: 8px;
+    padding: 7px;
+    border: 3px solid var(--text-secondary);
+    border-radius: 36px;
+    background: var(--bg-primary);
+}
+
+.viaje-tanque-cuerpo::before {
+    position: absolute;
+    content: '';
+    left: 21%;
+    top: -13px;
+    width: 38px;
+    height: 10px;
+    border: 3px solid var(--text-secondary);
+    border-bottom: 0;
+    border-radius: 5px 5px 0 0;
+    background: var(--bg-primary);
+}
+
+.viaje-tanque-niveles {
+    position: absolute;
+    inset: 7px;
+    overflow: hidden;
+    border-radius: 25px;
+    background: var(--fuel-track);
+}
+
+.viaje-tanque-niveles::before,
+.viaje-tanque-niveles::after {
+    position: absolute;
+    content: '';
+    inset: 0 auto 0 0;
+}
+
+.viaje-tanque-niveles::before {
+    width: var(--tanque-saldo);
+    background: repeating-linear-gradient(135deg, #ffc66f 0 7px, #f5b34f 7px 14px);
+}
+
+.viaje-tanque-niveles::after {
+    width: var(--tanque-restante);
+    background: #85cfa1;
+}
+
+.viaje-tanque-valores {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 0;
+    padding: 8px 12px;
+    text-align: center;
+}
+
+.viaje-tanque-valores > div {
+    padding: 3px 6px;
+    border-radius: 9px;
+    background: rgb(255 255 255 / 88%);
+    color: #242626;
+}
+
+.viaje-tanque-valores dt { font-size: .75rem; }
+.viaje-tanque-valores dd { margin: 0; font-weight: 700; }
+
+.viaje-tanque figcaption {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    text-align: center;
+}
+
+.viaje-tanque figcaption strong {
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.viaje-tanque > .viaje-estimacion-nota { text-align: center; }
+
+.viaje-tanque figcaption span,
+.viaje-estimacion-nota {
+    color: var(--text-secondary);
+    font-size: .875rem;
+}
+
+.viaje-estimacion-nota { margin: 0; }
+
+.viaje-estimacion-costos {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.viaje-estimacion-costos caption {
+    padding-bottom: 8px;
+    text-align: left;
+    font-weight: 700;
+}
+
+.viaje-estimacion-costos th,
+.viaje-estimacion-costos td {
+    border-top: 1px solid var(--border-color);
+    padding: 8px 0;
+}
+
+.viaje-estimacion-costos th { text-align: left; font-weight: inherit; }
+.viaje-estimacion-costos td { text-align: right; white-space: nowrap; padding-left: 12px; }
+.viaje-estimacion-costos tfoot { font-weight: 700; }

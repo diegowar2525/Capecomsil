@@ -106,6 +106,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                         field: _field,
                         operator: _operator,
                         rangeLabel: _rangeLabel,
+                        primary: _primary,
                         ...props
                     } = field;
                     const required = Boolean(

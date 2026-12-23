@@ -4,18 +4,20 @@ export const fechaCombustible = value => mostrarFecha(value, 'Sin registrar');
 export const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
 const ajusteApi = {};
 
-export function crearAjuste(row) {
+export function crearAjuste(row, editarApertura = false) {
     const inicial = row.saldo == null;
     const definition = {
         api: ajusteApi,
-        initial: () => ({ fecha_inicio: hoy() }),
+        initial: () => editarApertura
+            ? { fecha_inicio: row.fecha_inicio, saldo_inicial: row.saldo_inicial }
+            : { fecha_inicio: hoy() },
         prepareAction: (_action, values) => values
     };
     const action = {
         panel: true,
-        id: inicial ? 'CONFIGURAR' : 'AJUSTAR',
-        label: inicial ? 'Guardar saldo inicial' : 'Guardar nivel real',
-        fields: inicial
+        id: editarApertura ? 'EDITAR_APERTURA' : inicial ? 'CONFIGURAR' : 'AJUSTAR',
+        label: editarApertura ? 'Guardar apertura' : inicial ? 'Guardar saldo inicial' : 'Guardar nivel real',
+        fields: inicial || editarApertura
             ? [
                   {
                       name: 'saldo_inicial',
@@ -62,7 +64,9 @@ export function crearAjuste(row) {
 
 export const columnasCombustible = [
     { key: 'fecha', label: 'Fecha', render: (r) => fechaCombustible(r.fecha) },
-    { key: 'tipo', label: 'Movimiento' },
+    { key: 'tipo', label: 'Movimiento', render: r => r.incluido_en_saldo === false
+        ? (r.tipo === 'AJUSTE' ? 'Medición fuera del saldo' : 'Abastecimiento fuera del saldo')
+        : r.tipo },
     {
         key: 'descripcion',
         label: 'Referencia / motivo'

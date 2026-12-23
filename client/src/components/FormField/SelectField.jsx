@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { normalizar } from '../../domain/catalogoFiltros.js';
+import { compararOpciones, normalizar } from '../../domain/catalogoFiltros.js';
 
 function NativeSelect({ options, emptyLabel, ...props }) {
     return <select {...(props.value === undefined ? { defaultValue: '' } : {})} {...props}>
@@ -9,10 +9,11 @@ function NativeSelect({ options, emptyLabel, ...props }) {
     </select>;
 }
 
-export function SelectField({ searchable = false, label, className = 'form-select', ...props }) {
+export function SelectField({ searchable = false, label, options, className = 'form-select', ...props }) {
+    const ordenadas = useMemo(() => [...options].sort(compararOpciones), [options]);
     return searchable && !props.multiple
-        ? <SearchableSelect {...props} className={className} label={label} />
-        : <NativeSelect {...props} className={className} />;
+        ? <SearchableSelect {...props} options={ordenadas} className={className} label={label} />
+        : <NativeSelect {...props} options={ordenadas} className={className} />;
 }
 
 function SearchableSelect({ id, label, options, emptyLabel, value, defaultValue = '', className, onChange, onInvalid, ...props }) {

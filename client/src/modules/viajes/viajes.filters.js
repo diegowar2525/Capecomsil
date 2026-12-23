@@ -11,7 +11,7 @@ export const filters = [
     ...rangoFechas('fecha_inicio'),
     seleccion('id_vehiculo', 'Vehículo', 'placa'),
     seleccion('id_chofer', 'Chofer', 'nombre_chofer'),
-    seleccion('id_terminal_partida', 'Terminal de partida', 'nombre_terminal_partida'),
+    seleccion('id_terminal_partida', 'Terminal de carga', 'nombre_terminal_partida'),
     { ...seleccion('id_gasolinera_destino', 'Gasolinera incluída'),
         matches: (viaje, id) => Object.hasOwn(viaje.gasolineras_destino ?? {}, id) },
     { ...seleccion('estado_liquidacion', 'Estado de liquidación'), options: [

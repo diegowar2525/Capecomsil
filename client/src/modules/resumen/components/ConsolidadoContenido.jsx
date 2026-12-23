@@ -8,7 +8,7 @@ import { resultadoOperaciones, sumarImportes, totalesFacturacionMensual, totales
 const columnasPeriodo = [
     { key: 'mes', label: 'Mes', format: nombreMes },
     { key: 'cantidad_viajes', label: 'Viajes', numeric: true },
-    ...[['ingresos', 'Ingresos'], ['total_costos', 'Costos y gastos'],
+    ...[['ingresos', 'Ingresos'], ['total_costos', 'Costos globales'],
     ['resultado', 'Resultado'], ['cobros', 'Cobrado en el mes'], ['desembolsos', 'Desembolsos'], ['flujo_registrado', 'Flujo neto']]
         .map(([key, label]) => ({ key, label, numeric: true, format: ['total_costos', 'desembolsos'].includes(key) ? salidaVisual : importeVisual })),
     { key: 'valor_factura', label: 'Valor emitido', numeric: true, format: importeFactura('verde') },
@@ -32,10 +32,11 @@ export function ConsolidadoContenido({ data, onVerMes }) {
     const filas = meses.map(mes => {
         const facturacion = totalesFacturacionMensual(mes);
         const ingresos = facturacion.total_cobrable;
+        const costos = mes.costos_globales ?? mes.total_costos;
         return { ...mes, ...totalesFacturasCobrosMes(mes.facturas_cobros_mes),
-            ingresos, resultado: resultadoOperaciones(ingresos, mes.total_costos) };
+            ingresos, total_costos: costos, resultado: resultadoOperaciones(ingresos, costos) };
     });
-    const totalesResumen = sumarImportes(filas, ['ingresos', 'resultado', 'valor_factura', 'retencion', 'valor_neto']);
+    const totalesResumen = sumarImportes(filas, ['total_costos', 'ingresos', 'resultado', 'valor_factura', 'retencion', 'valor_neto']);
     const columnas = columnasPeriodo.map(column => column.key === 'mes' && onVerMes
         ? { ...column, format: mes => <button type="button" className="resumen-enlace-mes"
             onClick={() => onVerMes(mes)}><span>{nombreMes(mes)}</span></button> }
@@ -47,7 +48,7 @@ export function ConsolidadoContenido({ data, onVerMes }) {
             'Flujo neto': { color: signo(totales.flujo_registrado) }
         }} items={[
             ['Ingresos', ingresoVisual(totalesResumen.ingresos)],
-            ['Costos y gastos', salidaVisual(totales.total_costos)],
+            ['Costos globales', salidaVisual(totalesResumen.total_costos)],
             ['Resultado del período', importeVisual(totalesResumen.resultado)],
             ['Flujo neto', importeVisual(totales.flujo_registrado)]
         ]} />

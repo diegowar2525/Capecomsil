@@ -40,7 +40,7 @@ test('Conserva costos sin asociación y conceptos nuevos en total general', () =
         { concepto: 'PEAJE', estimado: 1, importe_real: 1 },
         { concepto: 'OTRO', estimado: 2, importe_real: 2 }
     ]);
-    assert.equal(r.vehiculos.rows[0].etiqueta, 'Sin vehículo asignado');
+    assert.equal(r.vehiculos.rows[0].etiqueta, 'Oficina / Sin vehículo asignado');
     assert.equal(r.conceptos.totals.importe_real.valor, 3);
     assert.equal(r.otros, 1);
     assert.equal(consolidarCostos([]).conceptos.totals.registros, 0);

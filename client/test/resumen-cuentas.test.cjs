@@ -12,20 +12,21 @@ const assert = require('node:assert/strict');
             clientes:[{id_empresa:1,empresa:'MAXFUEL',cantidad_facturas:1,saldo:90,vencido:90,cobrado:10,
                 facturas:[{id_factura:133,numero_factura:'133',valor_neto:100,cobrado:10,saldo:90,
                     fecha_emision:'2025-12-31',historico:false,importe_pagado_previo:0,
-                    cobros:[{fecha:'2026-01-15',importe:10,estado:'REGISTRADO',comprobante:'ABC'}],
-                    liquidaciones:[{id_liquidacion:1,gasolinera:'Jipijapa',desde:'2025-12-01',hasta:'2025-12-31',total:100}]}]}] };
+                    mes_servicio_desde:'2025-12',mes_servicio_hasta:'2025-12',valor_factura:105,retencion:5,
+                    fecha_ultimo_cobro:'2026-01-15',vencida:true}]}] };
         for (const print of [false,true]) {
-            const html = renderToStaticMarkup(React.createElement(CuentasContenido,{data,print}));
-            for (const text of ['MAXFUEL','Jipijapa','ABC','Empresas con deuda','Liquidaciones por gasolinera','Total']) assert.ok(html.includes(text),text);
+            const html = renderToStaticMarkup(React.createElement(CuentasContenido,{data,periodo:print ? undefined : 'Diciembre 2025'}));
+            for (const text of ['MAXFUEL','>133<','15/01/2026','Empresas con deuda','Cobros y saldos por factura','Neto cobrable','Vencida','Total']) assert.ok(html.includes(text),text);
             assert.match(html, /importe-visual--rojo[^>]*>\+/);
             assert.match(html, /importe-visual--verde[^>]*>\+/);
-            if (print) assert.ok(!html.includes('<details'));
+            assert.equal(html.includes('resumen-mes-titulo'), !print);
         }
         data.clientes[0].facturas[0] = {...data.clientes[0].facturas[0],historico:true,archivo_origen:'ENERO.xlsm',hoja_origen:'FACTURAS',fila_origen:12,importe_pagado_previo:10,liquidaciones:[]};
         const html = renderToStaticMarkup(React.createElement(CuentasContenido,{data,print:true}));
-        assert.ok(html.includes('ENERO.xlsm'));
-        assert.ok(html.includes('Pagado antes del período migrado'));
-        assert.ok(!html.includes('Liquidaciones por gasolinera'));
+        assert.match(html, /MAXFUEL[\s\S]*>133<[\s\S]*31\/12\/2025/);
+        assert.doesNotMatch(html, /ENERO\.xlsm|Liquidaciones por gasolinera/);
+        assert.match(html, /importe-visual--verde[^>]*>[^<]*10,00/);
+        assert.match(html, /importe-visual--rojo[^>]*>[^<]*90,00/);
 
         const { filtrarCuentas } = await server.ssrLoadModule('/src/modules/resumen/domain/resumen.js');
         const { mesesPeriodo, totalesPeriodo } = await server.ssrLoadModule('/src/domain/resumen-periodo.js');
@@ -65,9 +66,16 @@ const assert = require('node:assert/strict');
                     total_cobrado: 5, fecha_ultimo_cobro: '2026-03-23' },
                 { id_factura: 246, numero_factura: '246', total_cobrado: 0 }
             ],
-            proveedores_al_cierre: [
-                { proveedor: 'Taller Norte', total: 120, pagado: 60, pendiente: 60, incierto: 0 },
-                { proveedor: 'Mechita · Sueldos', tipo_prestamo_mechita: 'SUELDOS', total: 80, pagado: 30, pendiente: 50, incierto: 0 }
+            facturas_cobros_mes: [
+                {numero_factura:'245',empresa:'MAXFUEL',fecha_emision:'2026-03-07',fecha_ultimo_cobro:'2026-03-23',
+                    cobros:[{comprobante:'ABC'}],cobrado_mes:5,pendiente:95},
+                {numero_factura:'246',empresa:'MAXFUEL',cobros:[],cobrado_mes:0,pendiente:10}
+            ],
+            entradas_prestamos: i===1 ? 4000 : 0, salidas_prestamos: i===1 ? 4000 : 0,
+            consumo_mechita: {registrado:100,pendiente_facturar:100},
+            pagos_proveedores_mes: [
+                { id_factura_proveedor:1, proveedor:'Taller Norte',numero_cheque:'123',fecha_pago:'2026-01-20',total:120,pagado:60,saldo_tras_pago:60 },
+                { id_factura_proveedor:2, proveedor:'Mechita · Sueldos',numero_cheque:'124',fecha_pago:'2026-01-21',total:80,pagado:30,saldo_tras_pago:50 }
             ]
         }));
         const totales = totalesPeriodo(meses);
@@ -80,30 +88,28 @@ const assert = require('node:assert/strict');
                 assert.ok(html.includes(label), label);
             assert.doesNotMatch(html, /Totales del período/);
             assert.equal((html.match(/<details/g) ?? []).length, print ? 0 : 3);
-            assert.match(html, /Facturación y cobros por gasolinera[\s\S]*Costos y gastos del mes[\s\S]*Pagos a proveedores/);
-            assert.match(html, /Pagos a proveedores<\/h2>[\s\S]*Total a pagar<\/th>[\s\S]*Pagado<\/th>[\s\S]*Pendiente<\/th>[\s\S]*Taller Norte[\s\S]*>Mechita · Sueldos<\/td>/);
+            assert.match(html, /Mechita · Consumo mensual.*Pendiente de facturar/);
+            assert.match(html, /Ingresos de servicios de[\s\S]*Costos y gastos del mes[\s\S]*Pagos a proveedores/);
+            assert.match(html, /Pagos a proveedores<\/h2>[\s\S]*Valor factura<\/th>[\s\S]*Pagado<\/th>[\s\S]*Pendiente<\/th>[\s\S]*Taller Norte[\s\S]*>Mechita · Sueldos<\/td>/);
             assert.doesNotMatch(html, /Mechita · Sueldos del período<\/h2>/);
             assert.match(html, />Viajes<\/th>/);
             assert.match(html, />Galones<\/th>/);
             assert.doesNotMatch(html, />Empresa dueña<\/th>/);
             assert.match(html, />Emisión<\/th>/);
-            assert.match(html, />Último cobro<\/th>/);
+            assert.match(html, />Último cobro del mes<\/th>/);
             assert.match(html, /<time[^>]*>23\/03\/2026<\/time><\/td><\/tr>/);
-            assert.match(html, />246<\/td>(?:<td[^>]*>(?:(?!<\/td>)[\s\S])*<\/td>){4}<td[^>]*>—<\/td><\/tr>/);
-            assert.match(html, /<\/td><td[^>]*><time[^>]*>07\/03\/2026<\/time><\/td>/);
-            assert.match(html, /Otros pagos de enero 2026<\/h2>[\s\S]*<th scope="col"[^>]*>Pagos<\/th><\/tr>[\s\S]*Otros egresos registrados[\s\S]*Total de salidas/);
-            assert.doesNotMatch(html, /Total de cobros|Otros movimientos de dinero/);
-            assert.doesNotMatch(html, /combustible histórico|Diferencia entre cobros y pagos/);
-            assert.doesNotMatch(html, /Total cobrado a clientes/);
-            assert.match(html, />Por cobrar<[\s\S]*>Total a pagar a proveedores<[\s\S]*>Pagado a proveedores<[\s\S]*>Por pagar</);
-            assert.doesNotMatch(html, /al cierre|El cierre considera las facturas|Remuneraciones automáticas|resumen-kpi-estado/);
+            assert.match(html, />246<(?:(?!<\/tr>)[\s\S])*?<td[^>]*>—<\/td><\/tr>/);
+            assert.match(html, /Facturas emitidas y cobros del mes[\s\S]*07\/03\/2026[\s\S]*ABC/);
+            assert.equal((html.match(/Préstamos y devoluciones/g) ?? []).length, 1);
+            assert.doesNotMatch(html, /NaN|undefined/);
         }
         const consolidado = renderToStaticMarkup(React.createElement(ConsolidadoContenido, {data: { meses, totales }}));
-        for (const texto of ['Totales del período', 'Operación', 'Movimientos de dinero', 'Flujo neto', 'Saldos'])
+        for (const texto of ['Totales del período', 'Operación', 'Movimientos de dinero', 'Flujo neto', 'Facturas emitidas y cobros del mes', 'Proveedores'])
             assert.ok(consolidado.includes(texto), texto);
-        assert.match(consolidado, /<td class="importe">—<\/td><td class="importe">—<\/td><\/tr><\/tfoot>/);
+        assert.match(consolidado, /<tfoot[^>]*><tr><td[^>]*>Total<\/td><td[^>]*>3<\/td>[\s\S]*<\/tfoot>/);
+        assert.doesNotMatch(consolidado, /NaN|undefined/);
         const filtrado = renderToStaticMarkup(React.createElement(CuentasContenido, {data}));
         assert.doesNotMatch(filtrado, /Saldo actual de las facturas vigentes/);
-        console.log('Resumen: pantalla e impresión, desglose y documentos históricos correctos.');
+        console.log('Resumen: pantalla, impresión, saldos por factura y movimientos del mes correctos.');
     } finally { await server.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });
