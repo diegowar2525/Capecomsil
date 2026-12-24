@@ -12,7 +12,7 @@ function FilterField({ filter, data, state, id, symbol }) {
             <label className="form-label" htmlFor={id} aria-label={symbol ? filter.label : undefined}>{symbol ?? filter.label}</label>
             {filter.type === 'number' ? (
                 <NumericInput id={id} name={filter.name}
-                    {...numericOptions({ ...filter, step: filter.step ?? 'any' })}
+                    {...numericOptions(filter)}
                     min={filter.min} max={filter.max} step={filter.step ?? 'any'}
                     value={state.values[filter.name] ?? ''}
                     onChange={event => state.change(filter.name, event.target.value)} />

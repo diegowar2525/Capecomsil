@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseNumeric, numericError, formatNumeric, numericOptions } from '../src/components/NumericInput/numeric.js';
+import { filters as filtrosAbastecimientos } from '../src/modules/abastecimientos-combustible/abastecimientos-combustible.filters.js';
+import { filters as filtrosCombustible } from '../src/modules/configuraciones-combustible/configuraciones-combustible.filters.js';
+import { filters as filtrosInventario } from '../src/modules/inventario/inventario.filters.js';
+import { filters as filtrosTarifas } from '../src/modules/tarifas/tarifas.filters.js';
 
 test('Los campos con miles por punto aceptan cantidades agrupadas y conservan los decimales', () => {
     const opciones = { dotThousands: true };
@@ -15,6 +19,7 @@ test('Los campos con miles por punto aceptan cantidades agrupadas y conservan lo
     assert.match(numericError(parseNumeric('5,000', opciones), { decimals: 2 }), /máximo 2 decimales/);
     assert.equal(formatNumeric(parseNumeric('5.000', opciones), 2, false), '5.000');
     assert.equal(formatNumeric(parseNumeric('$ 1.250,50', opciones), 2, true), '1.250,50');
+    assert.equal(parseNumeric('0.125', opciones), '0.125');
 });
 
 test('accepts decimal separators and validates pasted grouping', () => {
@@ -55,4 +60,24 @@ test('shared settings preserve module precision, units and integer identifiers',
     assert.equal(formatNumeric('12.123456', 20, true), '12,123456');
     assert.equal(numericOptions({name: 'cantidad', numeric: {unit: 'kg', decimals: 3}}).unit, 'kg');
     assert.equal(numericError('-3', {step: .01, decimals: 2}), '');
+});
+
+test('Los filtros de catálogos usan la unidad y precisión del dato', () => {
+    const filtros = [...filtrosAbastecimientos, ...filtrosCombustible, ...filtrosInventario, ...filtrosTarifas];
+    for (const [name, money, unit, decimals] of [
+        ['galones_min', false, 'gal', 4],
+        ['monto_min', true, undefined, 2],
+        ['consumo_galones_km_min', false, 'gal/km', 6],
+        ['precio_por_galon_min', true, undefined, 4],
+        ['stock_actual_min', false, undefined, 2],
+        ['valor_por_galon_min', true, undefined, 4]
+    ]) {
+        const options = numericOptions(filtros.find(filtro => filtro.name === name));
+        assert.deepEqual([options.money, options.unit, options.decimals], [money, unit, decimals]);
+        assert.equal(options.dotThousands, decimals <= 2);
+    }
+    const opciones = numericOptions({ name: 'valor_por_galon', step: .0001 });
+    assert.equal(parseNumeric('1.234', opciones), '1.234');
+    assert.equal(parseNumeric(formatNumeric('5000', opciones.decimals, false), opciones), '5000.0');
+    assert.equal(numericOptions({name:'numero_detalle', step:1}).dotThousands, false);
 });

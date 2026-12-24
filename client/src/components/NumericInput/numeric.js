@@ -11,7 +11,7 @@ export function parseNumeric(text, { dotThousands = false } = {}) {
         const parts = whole.split(group);
         if (extra !== undefined || !/^-?\d{1,3}$/.test(parts[0]) || parts.slice(1).some(p => !/^\d{3}$/.test(p)) || !/^\d+$/.test(fraction)) return null;
         normalized = parts.join('') + '.' + fraction;
-    } else if (dotThousands && /^-?\d{1,3}(?:\.\d{3})+$/.test(raw)) {
+    } else if (dotThousands && /^-?[1-9]\d{0,2}(?:\.\d{3})+$/.test(raw)) {
         normalized = raw.replaceAll('.', '');
     } else normalized = raw.replace(',', '.');
     return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) && Number.isFinite(Number(normalized)) ? normalized : null;
@@ -36,7 +36,8 @@ export function formatNumeric(value, decimals, money, grouping = true) {
     const [whole, fraction = ''] = String(value).split('.');
     const grouped = grouping ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : whole;
     const digits = money ? fraction.padEnd(decimals === 20 ? 2 : decimals, '0') : fraction.replace(/0+$/, '');
-    return grouped + (digits ? ',' + digits : '');
+    // En campos de alta precisión, exponer el separador decimal al agrupar enteros.
+    return grouped + (digits ? ',' + digits : decimals > 2 && grouped !== whole ? ',0' : '');
 }
 
 // Shared field semantics; explicit numeric options can override these defaults.
@@ -55,5 +56,6 @@ export function numericOptions({ name = '', step, numeric } = {}) {
         const [mantissa, exponent = '0'] = String(step).toLowerCase().split('e');
         decimals = Math.max(0, (mantissa.split('.')[1] || '').length - Number(exponent));
     }
-    return { money, unit, decimals, grouping: !integer, ...numeric };
+    const options = { money, unit, decimals, grouping: !integer, ...numeric };
+    return { dotThousands: options.grouping && options.decimals <= 2, ...options };
 }

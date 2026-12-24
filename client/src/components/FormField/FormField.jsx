@@ -12,8 +12,10 @@ export function FormField({ name, label, type = 'text', options = [], searchable
             {type === 'select' ? (
                 <SelectField id={id} name={name} label={label} options={options} searchable={searchable}
                     emptyLabel="Seleccionar…" {...props} />
-            ) : type === 'number' ? (
-                <NumericInput id={id} name={name} {...numericOptions({ name, step: props.step, numeric })} {...props} />
+            ) : type === 'number' || type === 'money' ? (
+                <NumericInput id={id} name={name}
+                    {...numericOptions({ name, step: props.step, numeric: type === 'money' ? { ...numeric, money: true } : numeric })}
+                    {...props} />
             ) : type === 'textarea' ? (
                 <textarea id={id} name={name} className="form-control" placeholder={ejemploCampo(name, type)} {...props} />
             ) : (

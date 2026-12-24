@@ -49,8 +49,8 @@ export function AltaHistorica({ ruta, saving, onBusy, onSaved }) {
                 </select></label>
                 <label className="form-group"><span className="form-label">Desde (hora de Ecuador)</span>
                     <input className="form-control" name="desde" form={formId} type="datetime-local" required /></label>
-                <FormField name="importe" label="Importe en USD" form={formId} type="number"
-                    numeric={{ money: true, dotThousands: true }} min="0" step="0.01" required
+                <FormField name="importe" label="Importe en USD" form={formId} type="money"
+                    min="0" step="0.01" required
                     value={importe} onChange={event => setImporte(event.target.value)} />
                 <label className="form-group"><span className="form-label">Motivo</span>
                     <input className="form-control" name="motivo" form={formId} required maxLength={500} /></label>
