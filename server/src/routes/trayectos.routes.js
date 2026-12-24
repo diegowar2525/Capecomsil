@@ -7,7 +7,8 @@ const peajes = require('../services/configuracion_peaje_trayecto.service');
 const { validateId } = require('../utils/validators/common.validators');
 const trayectoModel = require('../models/trayecto.model');
 
-router.post('/:id/historico', exigirPermiso('configuraciones.crear'), exigirJefe, async (req, res, next) => {
+router.post('/:id/historico', exigirPermiso('configuraciones.crear'), exigirJefe,
+    (req, res, next) => req.body?.corregir === true ? exigirPermiso('configuraciones.editar')(req, res, next) : next(), async (req, res, next) => {
     try {
         const { completar } = require('../services/historico_trayecto.service');
         res.status(201).json(await completar(req.params.id, req.body, req.auth.usuario.id_usuario));

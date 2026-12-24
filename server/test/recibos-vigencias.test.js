@@ -34,7 +34,20 @@ test('Recibos sin facturas ni pagos y altas históricas sin solapamiento', async
         assert.equal(Number((await vigente(db,id,'2026-12-02 23:59:59')).importe),0);
         assert.equal(Number((await vigente(db,id,alta.hasta)).importe),5);
         const ida = await first("SELECT id_trayecto FROM trayecto WHERE estado AND id_terminal_origen IS NOT NULL AND id_gasolinera_destino IS NOT NULL LIMIT 1");
-        await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2010-01-01T00:00',importe:'12'},user);
+        const inicialViatico = await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2010-01-01T00:00',importe:'12'},user);
+        await db.query(`UPDATE configuracion_viatico_trayecto SET vigente_hasta='2020-01-01'
+            WHERE id_configuracion_viatico_trayecto=$1`, [inicialViatico.id]);
+        const posterior = await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2020-01-01T00:00',importe:'15'},user);
+        const corregido = await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2019-12-02T00:00',corregir:true},user);
+        assert.equal(corregido.hasta,'2020-01-01 00:00:00');
+        const buscarViatico = async instante => (await db.query(`
+            SELECT id_configuracion_viatico_trayecto id, importe FROM configuracion_viatico_trayecto
+            WHERE id_trayecto=$1 AND tsrange(vigente_desde,vigente_hasta,'[)') @> $2::timestamp
+        `, [ida.id_trayecto, instante])).rows[0];
+        assert.deepEqual(await buscarViatico('2019-12-01 23:59:59'),{id:inicialViatico.id,importe:'12.00'});
+        assert.deepEqual(await buscarViatico('2019-12-02 23:59:59'),{id:corregido.id,importe:'0.00'});
+        assert.deepEqual(await buscarViatico('2020-01-01 00:00:00'),{id:posterior.id,importe:'15.00'});
+        await assert.rejects(completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2019-12-02T00:00',corregir:true},user), /vigencia cerrada/);
         await assert.rejects(completar(id, {...datos,desde:'2020-12-02T00:00'}, user), /Ya existe/);
         await assert.rejects(completar(id, {...datos,concepto:'viatico',desde:'2020-12-02T00:00'}, user), /gasolinera/);
         const totals = 'SELECT (SELECT count(*) FROM factura_proveedor) facturas,(SELECT count(*) FROM pago_proveedor) pagos';

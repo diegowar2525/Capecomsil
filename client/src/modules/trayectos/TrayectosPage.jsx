@@ -49,19 +49,19 @@ function FormularioCombinado(props) {
     const permiso = actual == null ? 'configuraciones.crear' : 'configuraciones.editar';
     const viaticoField = { ...campoViatico, disabled: !permisos.includes(permiso) &&
         !(actual != null && permisos.includes('configuraciones.eliminar')) };
-    const vigenciaHistorica = index => {
-        const ruta = props.registro?.sentidos?.[index];
-        return props.action.id === 'edit' && ruta && <AltaHistorica ruta={ruta}
+    const vigenciaHistorica = (ruta, concepto) => {
+        return props.action.id === 'edit' && ruta && <AltaHistorica ruta={ruta} concepto={concepto}
             saving={props.saving} onBusy={props.onBusy} onSaved={alta => props.onSaved('historico', alta)} />;
     };
     return <>
-        <TrayectoForm {...props} title="Ida">{vigenciaHistorica(0)}</TrayectoForm>
+        <TrayectoForm {...props} title="Ida">{vigenciaHistorica(props.registro?.sentidos?.[0], 'peaje')}</TrayectoForm>
         {(ida_vuelta || puedeIncluirVuelta) && <TrayectoForm {...props} title="Vuelta" reverse
-            formFields={vueltaFields} vueltaDeshabilitada={!puedeIncluirVuelta}>{vigenciaHistorica(1)}</TrayectoForm>}
+            formFields={vueltaFields} vueltaDeshabilitada={!puedeIncluirVuelta}>{vigenciaHistorica(props.registro?.sentidos?.[1], 'peaje')}</TrayectoForm>}
         <p><strong>Peaje total: {totalPeajes(props.form.values.ida_vuelta ? [props.form.values.peaje, props.form.values.peaje_vuelta] : [props.form.values.peaje])}</strong></p>
         {admiteViatico && <CatalogoPanel enabled title="Viático del trayecto">
             <CatalogoForm fields={[viaticoField]} values={props.form.values} change={props.form.change} saving={props.saving} />
             <NotasDetalle texto="Se aplica una vez por viaje y cubre el regreso. Usa cero para desactivar el viático programado." />
+            {vigenciaHistorica(salida(props.registro ?? {}), 'viatico')}
         </CatalogoPanel>}
         {tipo_origen && tipo_destino && !admiteViatico &&
             <NotasDetalle className="recorrido-aviso-advertencia trayecto-aviso-viatico"
