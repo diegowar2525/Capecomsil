@@ -1,0 +1,78 @@
+name: Capecomsil CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend · Node tests + PostgreSQL 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: capecomsil_test
+          POSTGRES_PASSWORD: capecomsil_test
+          POSTGRES_DB: capecomsil_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U capecomsil_test -d capecomsil_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_NAME: capecomsil_test
+      DB_USER: capecomsil_test
+      DB_PASSWORD: capecomsil_test
+      NODE_ENV: test
+      TZ: America/Guayaquil
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Run tests sequentially to avoid shared-database races
+        run: node --test --test-concurrency=1 test/*.test.js
+
+  frontend:
+    name: Frontend · lint + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
