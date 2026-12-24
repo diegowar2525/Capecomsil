@@ -190,6 +190,12 @@ export function AccionCatalogo({
                     registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado
                 }} />
             )}
+            {action.id === 'edit' && definition.renderEditFooter?.({
+                registro,
+                saving: busy,
+                onBusy: setChildBusy,
+                onSaved
+            })}
             <AccionesRelacionadas
                 {...{
                     embedded,

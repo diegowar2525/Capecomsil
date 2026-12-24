@@ -91,7 +91,14 @@ const definition = {
     },
     renderForm: props => <FormularioCombinado {...props} />,
     detailFields: [],
-    renderDetailFooter: ({ registro, onBusy }) => <div className="trayecto-sentidos-detalle">
+    detailActions: () => [],
+    successMessages: { historico: 'Vigencia histórica guardada.' },
+    renderEditFooter: ({ registro, saving, onBusy, onSaved }) => registro.sentidos.map((ruta, index) =>
+        <AltaHistorica key={ruta.id_trayecto} ruta={ruta}
+            sentido={registro.sentidos.length > 1 ? (index ? 'vuelta' : 'ida') : undefined}
+            saving={saving} onBusy={onBusy} onSaved={alta => onSaved('historico', alta)} />
+    ),
+    renderDetailFooter: ({ registro }) => <div className="trayecto-sentidos-detalle">
         {registro.sentidos.map((r, index) => <RecorridoDetalle key={r.id_trayecto} rows={[{ ...r, orden: 1 }]}
             title={index ? 'Vuelta' : 'Ida'} tramoLabel={index ? 'Vuelta' : 'Ida'} showTotal={false}>
             <dl className="trayecto-sentido-datos">
@@ -103,7 +110,6 @@ const definition = {
                     {r.viatico_vigente_desde && <div><dt>Vigencia del viático</dt><dd>Desde {mostrarInstante(r.viatico_vigente_desde)} · {r.viatico_vigente_hasta ? `Hasta ${mostrarInstante(r.viatico_vigente_hasta)}` : 'Indefinida'}</dd></div>}
                 </>}
             </dl>
-            <AltaHistorica ruta={r} onBusy={onBusy} />
             <CatalogoDetalle registro={r} fields={[{ name: 'observacion', label: 'Observación', type: 'textarea' }]} />
         </RecorridoDetalle>)}
         <CatalogoPanel enabled title="Resumen del trayecto">
