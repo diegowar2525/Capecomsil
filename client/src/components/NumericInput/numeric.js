@@ -1,5 +1,6 @@
-// A single separator is decimal; with both separators, the last one is decimal.
-export function parseNumeric(text) {
+// Por defecto un separador único es decimal. Los campos que usan miles con punto
+// reconocen grupos completos de tres dígitos.
+export function parseNumeric(text, { dotThousands = false } = {}) {
     const raw = String(text).trim().replace(/^\$\s*/, '');
     if (!raw) return '';
     let normalized = raw;
@@ -10,6 +11,8 @@ export function parseNumeric(text) {
         const parts = whole.split(group);
         if (extra !== undefined || !/^-?\d{1,3}$/.test(parts[0]) || parts.slice(1).some(p => !/^\d{3}$/.test(p)) || !/^\d+$/.test(fraction)) return null;
         normalized = parts.join('') + '.' + fraction;
+    } else if (dotThousands && /^-?\d{1,3}(?:\.\d{3})+$/.test(raw)) {
+        normalized = raw.replaceAll('.', '');
     } else normalized = raw.replace(',', '.');
     return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(normalized) && Number.isFinite(Number(normalized)) ? normalized : null;
 }

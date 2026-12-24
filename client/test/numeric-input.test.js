@@ -2,6 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseNumeric, numericError, formatNumeric, numericOptions } from '../src/components/NumericInput/numeric.js';
 
+test('Los campos con miles por punto aceptan cantidades agrupadas y conservan los decimales', () => {
+    const opciones = { dotThousands: true };
+    for (const [input, esperado] of [
+        ['5.000', '5000'], ['5.000,25', '5000.25'], ['125.000.000', '125000000'],
+        ['12.50', '12.50'], ['12,50', '12.50'], ['$ 1.250,50', '1250.50']
+    ]) {
+        const valor = parseNumeric(input, opciones);
+        assert.equal(valor, esperado);
+        assert.equal(numericError(valor, { decimals: 2, step: '0.01' }), '');
+    }
+    assert.match(numericError(parseNumeric('5,000', opciones), { decimals: 2 }), /máximo 2 decimales/);
+    assert.equal(formatNumeric(parseNumeric('5.000', opciones), 2, false), '5.000');
+    assert.equal(formatNumeric(parseNumeric('$ 1.250,50', opciones), 2, true), '1.250,50');
+});
+
 test('accepts decimal separators and validates pasted grouping', () => {
     for (const [input, expected] of [['', ''], ['0', '0'], ['12,50', '12.50'], ['12.50', '12.50'], ['$ 1.250,50', '1250.50'], ['1,250.50', '1250.50'], ['1.234', '1.234']]) assert.equal(parseNumeric(input), expected);
     for (const input of ['1.25,50', '1,2,3', 'abc', '1e3', '12 gal']) assert.equal(parseNumeric(input), null);

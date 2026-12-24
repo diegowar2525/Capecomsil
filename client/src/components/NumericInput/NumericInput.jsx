@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatNumeric, numericError, parseNumeric } from './numeric.js';
 
-export function NumericInput({ id, name, value = '', onChange, unit, money = false, grouping = true, decimals = 2, min, max, step, required, onBlur, onFocus, ...props }) {
+export function NumericInput({ id, name, value = '', onChange, unit, money = false, grouping = true, dotThousands = false, decimals = 2, min, max, step, required, onBlur, onFocus, ...props }) {
     const input = useRef(null);
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState('');
@@ -13,7 +13,7 @@ export function NumericInput({ id, name, value = '', onChange, unit, money = fal
         if (!editing) { setInvalidDraft(false); setTouched(false); }
     }
     const raw = editing || invalidDraft ? draft : String(value ?? '');
-    const parsed = parseNumeric(raw);
+    const parsed = parseNumeric(raw, { dotThousands: dotThousands && (editing || invalidDraft) });
     const error = numericError(parsed, { min, max, step, required, decimals });
     useEffect(() => { input.current?.setCustomValidity(error); }, [error]);
     const description = [props['aria-describedby'], unit ? `${id}-unit` : '', touched && error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined;
@@ -26,7 +26,7 @@ export function NumericInput({ id, name, value = '', onChange, unit, money = fal
                 onFocus={event => { setDraft(invalidDraft ? draft : String(value ?? '').replace('.', ',')); setEditing(true); onFocus?.(event); }}
                 onChange={event => {
                     const next = event.target.value;
-                    const parsedNext = parseNumeric(next);
+                    const parsedNext = parseNumeric(next, { dotThousands });
                     const nextError = numericError(parsedNext, { min, max, step, required, decimals });
                     setDraft(next);
                     setInvalidDraft(!!nextError);

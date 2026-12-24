@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
+import { FormField } from '../../components/FormField/FormField.jsx';
 import { useAuth } from '../auth/hooks/useAuth.js';
 import { requestJson } from '../../services/http.js';
 import './AltaHistorica.css';
@@ -9,6 +10,7 @@ export function AltaHistorica({ ruta, saving, onBusy, onSaved }) {
     const { usuario, permisos } = useAuth();
     const formId = useId();
     const [aviso, setAviso] = useState('');
+    const [importe, setImporte] = useState('');
     const [guardando, setGuardando] = useState(false);
     if (usuario?.rol !== 'JEFE' || !permisos.includes('configuraciones.crear') || !ruta.estado) return null;
 
@@ -18,6 +20,7 @@ export function AltaHistorica({ ruta, saving, onBusy, onSaved }) {
         if (saving || guardando) return;
         const form = event.currentTarget;
         const data = Object.fromEntries(new FormData(form));
+        data.importe = importe;
         setGuardando(true);
         onBusy?.(true);
         setAviso('');
@@ -46,8 +49,9 @@ export function AltaHistorica({ ruta, saving, onBusy, onSaved }) {
                 </select></label>
                 <label className="form-group"><span className="form-label">Desde (hora de Ecuador)</span>
                     <input className="form-control" name="desde" form={formId} type="datetime-local" required /></label>
-                <label className="form-group"><span className="form-label">Importe en USD</span>
-                    <input className="form-control" name="importe" form={formId} type="number" min="0" step="0.01" required /></label>
+                <FormField name="importe" label="Importe en USD" form={formId} type="number"
+                    numeric={{ money: true, dotThousands: true }} min="0" step="0.01" required
+                    value={importe} onChange={event => setImporte(event.target.value)} />
                 <label className="form-group"><span className="form-label">Motivo</span>
                     <input className="form-control" name="motivo" form={formId} required maxLength={500} /></label>
         </fieldset>
