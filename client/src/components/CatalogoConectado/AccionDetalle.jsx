@@ -39,12 +39,14 @@ export function AccionDetalle({
                     <h3>{table.label}</h3>
                     <DataTable
                         columns={table.columns}
+                        totals={table.totals?.(source)}
                         data={
                             table.transform
                                 ? table.transform(
                                       extra?.[table.name] ??
                                           registro?.[table.name] ??
-                                          []
+                                          [],
+                                      source
                                   )
                                 : (extra?.[table.name] ??
                                   registro?.[table.name] ??

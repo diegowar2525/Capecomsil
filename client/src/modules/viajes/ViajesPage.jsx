@@ -32,13 +32,13 @@ const definition = {
     actions,
     api,
     fields: [],
-    detailFields: [
+    detailFields: viaje => viaje.estado === 'ANULADO' ? [
         {
             name: 'motivo_anulacion',
             label: 'Motivo de anulación',
             type: 'textarea'
         }
-    ],
+    ] : [],
     rowKey: 'id_viaje',
     permissionResource: 'viajes',
     Form: ViajeOperacionForm

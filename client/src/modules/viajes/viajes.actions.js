@@ -1,4 +1,8 @@
 import { resumirRecorrido } from './domain/resumen-recorrido.js';
+import { dinero } from '../../domain/dinero.js';
+
+const galones = new Intl.NumberFormat('es-EC', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const estadosLiquidacion = { CONFIRMADA: 'Liquidada', BORRADOR: 'Borrador', PREPARADA: 'Preparada', NO_APLICA: 'No aplica' };
 
 export const actions = [
     {
@@ -9,6 +13,14 @@ export const actions = [
             {
                 "name": "detalles",
                 "label": "Entregas",
+                rowKey: 'id_detalle_viaje',
+                transform: (rows, viaje) => viaje.estado === 'ANULADO'
+                    ? rows.map(row => ({ ...row, estado_liquidacion: 'NO_APLICA' }))
+                    : rows,
+                totals: viaje => viaje.detalles?.length ? {
+                    galones: viaje.total_galones,
+                    valor_transporte: viaje.valor_transporte
+                } : null,
                 "columns": [
                     {
                         "key": "id_detalle_viaje",
@@ -24,7 +36,8 @@ export const actions = [
                     },
                     {
                         "key": "galones",
-                        "label": "Galones"
+                        "label": "Galones",
+                        render: row => galones.format(row.galones)
                     },
                     {
                         "key": "tarifa_aplicada",
@@ -32,7 +45,13 @@ export const actions = [
                     },
                     {
                         "key": "valor_transporte",
-                        "label": "Importe"
+                        "label": "Importe",
+                        render: row => dinero(row.valor_transporte)
+                    },
+                    {
+                        key: 'estado_liquidacion',
+                        label: 'Liquidación',
+                        render: row => estadosLiquidacion[row.estado_liquidacion] ?? 'Pendiente'
                     }
                 ]
             },

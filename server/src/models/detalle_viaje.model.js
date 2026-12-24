@@ -9,7 +9,7 @@ const findByViaje = async (id, client = pool) => {
     const result = await client.query(
         `
         SELECT 
-            d.*, ${liquidacionVigente},
+            d.*, vigente.id_liquidacion, vigente.estado AS estado_liquidacion,
 
             g.nombre AS nombre_gasolinera, 
             te.nombre AS nombre_terminal,
@@ -18,6 +18,11 @@ const findByViaje = async (id, client = pool) => {
         FROM detalle_viaje d
         JOIN gasolinera g USING (id_gasolinera) JOIN terminal te USING (id_terminal)
         JOIN producto_transportado p USING (id_producto_transportado)
+        LEFT JOIN LATERAL (
+            SELECT l.id_liquidacion, l.estado
+            FROM detalle_liquidacion dl JOIN liquidacion l USING (id_liquidacion)
+            WHERE dl.id_detalle_viaje=d.id_detalle_viaje AND l.estado<>'ANULADA'
+        ) vigente ON true
         WHERE d.id_viaje=$1 ORDER BY d.id_detalle_viaje`,
         [id]
     );
