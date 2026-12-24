@@ -31,6 +31,14 @@ En Resumen → Recibos de Mechita se pueden registrar anticipos y vincular compr
 
 Los ajustes provisionales de conciliación no son recibos. Revisar las líneas con importe modificado, las referencias dudosas y los pendientes sin comprobante. El ticket 2453 solo tiene 15 asignados a noviembre. Conservar los 99 restantes para la conciliación de diciembre.
 
+## Ajuste de viáticos desde el 1 de diciembre de 2026
+
+Durante la ventana de despliegue, con la conexión de destino configurada en el entorno del servidor, ejecutar `node scripts/ajustar-viaticos-diciembre-2026.js` desde `server`. El ensayo revierte la transacción. Revisar los importes y, con autorización para producción, repetir con `--aplicar`.
+
+El ajuste conserva las referencias existentes de las tarifas y agrega los intervalos iniciales que faltan. Recalcula los viáticos diarios pendientes afectados por el cambio de vigencia. Los registros con resolución se conservan.
+
+El ensayo sobre el respaldo de Render en PostgreSQL 18.7 redujo los cuatro estimados del 1 de diciembre de $48,00 a $27,00. Guerrero quedó en $0,00, Ortega en $0,00, Pérez en $15,00 y Vicuña en $12,00.
+
 ## Ensayo local en PostgreSQL 18.7
 
 Se verificaron las 105 tablas del respaldo 090 y se aplicaron 091 y 092. Quedaron 1151 recibos con 1543 líneas. Al aplicar 092 sobre la copia local con 091 quedaron 1152 recibos con 1544 líneas y una reclasificación. En ambas copias se conservaron los totales de los 12 meses y quedaron cinco pendientes sin comprobante.
