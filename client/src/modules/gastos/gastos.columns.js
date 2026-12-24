@@ -1,6 +1,8 @@
 import { dinero } from '../../domain/dinero.js';
 export const columns = [
     { key: 'numero_recibo', label: 'Recibo de Mechita', table: true, render: r => r.numero_recibo ?? '—' },
+    { key: 'pagado_por', label: 'Quién cubrió el gasto', table: false,
+        render: r => r.pagado_por === 'CAPECOMSIL' ? 'Capecomsil' : 'Mechita' },
     { key: 'nombre_categoria_gasto', label: 'Categoría', table: true },
     {
         "key": "fecha",

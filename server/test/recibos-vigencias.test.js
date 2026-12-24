@@ -56,6 +56,14 @@ test('Recibos sin facturas ni pagos y altas históricas sin solapamiento', async
         await require('../src/services/abastecimientos_combustible.service').createAbastecimiento(carga,user);
         const gasto = {recibo_mechita:true,fecha,numero_comprobante:'A3',descripcion:'Agua',monto:'3'};
         const gastos = require('../src/services/gastos.service');
+        const antesDeGastoDirecto = await consumoMensual(mes);
+        const directo = {pagado_por:'CAPECOMSIL',fecha,numero_comprobante:'DIRECTO',descripcion:'Agua',monto:'7'};
+        const guardado = await gastos.createGasto(directo,user);
+        assert.equal(guardado.pagado_por,'CAPECOMSIL');
+        assert.equal(guardado.numero_recibo,null);
+        assert.deepEqual(await consumoMensual(mes),antesDeGastoDirecto);
+        assert.equal((await first(`SELECT monto FROM costo_real_operativo WHERE tipo='OPERATIVO' AND monto=7`)).monto,'7.00');
+        await assert.rejects(gastos.createGasto({...directo,recibo_mechita:true},user),/no admite un recibo/);
         await gastos.createGasto(gasto,user);
         await assert.rejects(gastos.createGasto(gasto,user),/ya se registró/);
         assert.equal(Number((await first('SELECT sum(monto) total FROM detalle_recibo_mechita')).total),25);

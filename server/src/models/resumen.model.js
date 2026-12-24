@@ -30,6 +30,11 @@ const costosMensuales = `gastos AS (
             SELECT COALESCE(sum(g.monto),0) importe FROM gasto g
             JOIN gasto_documento_origen d USING(id_gasto)
             WHERE d.pago_directo AND g.estado='REGISTRADO' AND g.fecha BETWEEN $1::date AND $2::date
+        ), gastos_capecomsil AS (
+            SELECT COALESCE(sum(g.monto),0) importe FROM gasto g
+            WHERE g.pagado_por='CAPECOMSIL' AND g.estado='REGISTRADO' AND g.fecha BETWEEN $1::date AND $2::date
+                AND NOT EXISTS (SELECT FROM gasto_documento_origen d WHERE d.id_gasto=g.id_gasto AND d.pago_directo)
+                AND NOT EXISTS (SELECT FROM conciliacion_mechita_origen o WHERE o.id_gasto=g.id_gasto)
         ), financiados AS (
             SELECT p.monto, 'Flete financiado' concepto FROM pago_proveedor p
             JOIN conciliacion_mechita_origen o USING(id_pago_proveedor)
@@ -114,7 +119,7 @@ const conciliacionConsumo = `consumo AS (
         ) d) recibos, t.importe documentado, a.importe provisional, t.importe+a.importe registrado, c.numero_factura, c.facturado, c.pagado, c.ajuste,
         c.facturado-t.importe-a.importe diferencia, CASE WHEN c.numero_factura IS NULL THEN t.importe+a.importe ELSE 0 END pendiente_facturar,
         c.facturado-c.pagado-c.ajuste saldo
-    FROM (SELECT sum(importe) importe FROM conceptos) t CROSS JOIN (
+    FROM (SELECT sum(importe)-(SELECT importe FROM gastos_capecomsil) importe FROM conceptos) t CROSS JOIN (
         SELECT importe + COALESCE((SELECT sum(importe) FROM ajuste_conciliacion_mechita
             WHERE fecha BETWEEN $1::date AND $2::date),0) importe FROM provisional
     ) a LEFT JOIN consumo c ON true

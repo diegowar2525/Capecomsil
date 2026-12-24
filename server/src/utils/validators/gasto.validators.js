@@ -24,7 +24,13 @@ const validateData = (data) => {
     if (!descripcion) throw createHttpError('Describa el gasto adicional',400);
     const monto = validateDecimal(data.monto,'monto',12,2);
     if (Number(monto)<=0) throw createHttpError('El monto debe ser mayor que cero',400);
+    const pagado_por = data.pagado_por === undefined ? 'MECHITA' : data.pagado_por;
+    if (!['MECHITA', 'CAPECOMSIL'].includes(pagado_por)) throw createHttpError('Indique quién cubrió el gasto', 400);
+    if (pagado_por === 'CAPECOMSIL' && data.recibo_mechita === true) {
+        throw createHttpError('Un gasto pagado por Capecomsil no admite un recibo de Mechita', 400);
+    }
     return {
+        pagado_por,
         id_categoria_gasto: optionalId(data.id_categoria_gasto),
         id_vehiculo: optionalId(data.id_vehiculo),
         id_proveedor: optionalId(data.id_proveedor),

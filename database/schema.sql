@@ -4781,6 +4781,10 @@ INSERT INTO respaldo_extra_mechita VALUES
 ('2026-11-30','PEREZ',55,'2451','2026-11-29');
 
 -- Una línea por aplicación, no una copia de su importe en otro gasto.
+ALTER TABLE gasto ADD COLUMN pagado_por text NOT NULL DEFAULT 'MECHITA'
+    CHECK (pagado_por IN ('MECHITA','CAPECOMSIL')),
+    ADD CHECK (pagado_por = 'MECHITA' OR id_recibo_mechita IS NULL);
+
 CREATE VIEW origen_recibo_mechita AS
 WITH legado AS (
     SELECT l.*,f.fecha reconocimiento FROM costo_resolucion_legado l
@@ -4810,7 +4814,7 @@ WITH legado AS (
     FROM abastecimiento_combustible WHERE estado='REGISTRADO'
     UNION ALL
     SELECT 'GASTO:'||g.id_gasto,g.fecha,'GASTO',g.id_gasto,g.monto,g.numero_comprobante,g.fecha,g.id_recibo_mechita
-    FROM gasto g WHERE g.estado='REGISTRADO'
+    FROM gasto g WHERE g.estado='REGISTRADO' AND g.pagado_por='MECHITA'
         AND NOT EXISTS(SELECT FROM gasto_documento_origen d WHERE d.id_gasto=g.id_gasto AND d.pago_directo)
         AND NOT EXISTS(SELECT FROM conciliacion_mechita_origen o WHERE o.id_gasto=g.id_gasto)
     UNION ALL

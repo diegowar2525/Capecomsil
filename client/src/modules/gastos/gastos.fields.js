@@ -1,5 +1,10 @@
 export const fields = [
-    { name: 'recibo_mechita', label: 'Recibo de Mechita · incluir en la factura mensual', type: 'checkbox' },
+    { name: 'pagado_por', label: '¿Quién cubrió el gasto?', type: 'select', required: true, options: [
+        { value: 'MECHITA', label: 'Financiado por Mechita' },
+        { value: 'CAPECOMSIL', label: 'Pagado por Capecomsil' }
+    ] },
+    { name: 'recibo_mechita', label: 'Tengo recibo de Mechita', type: 'checkbox',
+        when: { field: 'pagado_por', value: 'MECHITA' } },
     { name: 'id_categoria_gasto', label: 'Categoría', type: 'select', source: 'id_categoria_gasto' },
     {
         "name": "fecha",

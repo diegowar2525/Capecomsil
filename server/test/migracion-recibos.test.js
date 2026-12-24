@@ -22,6 +22,9 @@ test('091 y 092 conservan el origen de tickets compartidos, pendientes y anulado
             UPDATE gasto SET estado='ANULADO',fecha_anulacion=now(),motivo_anulacion='Anulado para ensayo' WHERE monto=4`);
         await client.query(sql('migrations/091_recibos_mechita_vigencias.sql'));
         await client.query(sql('migrations/092_recibos_mechita_integral.sql'));
+        await client.query(sql('migrations/093_gastos_pagados_por_capecomsil.sql'));
+        await client.query(`INSERT INTO gasto(fecha,monto,descripcion,pagado_por)
+            VALUES ('2026-02-06',6,'Compra directa','CAPECOMSIL')`);
         await client.query(sql('revision_092.sql'));
         const {rows:[r]} = await client.query(`SELECT count(*)::int lineas,count(distinct id_recibo_mechita)::int recibos,
             sum(monto) total,sum(monto) FILTER(WHERE numero IS NULL) pendiente FROM estado_recibo_mechita`);

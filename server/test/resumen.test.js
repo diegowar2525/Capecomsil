@@ -23,7 +23,7 @@ test('Resumen SQL: abonos, anulaciones, períodos y pagos reflejados no duplican
         // Tablas temporales en una transacción: jamás se modifican datos del usuario.
         await client.query('BEGIN');
         await client.query(`
-            CREATE TEMP TABLE gasto(id_gasto int,fecha date,estado text,monto numeric,descripcion text);
+            CREATE TEMP TABLE gasto(id_gasto int,fecha date,estado text,monto numeric,descripcion text,pagado_por text DEFAULT 'MECHITA');
             CREATE TEMP TABLE estado_recibo_mechita(fecha_operativa date,numero text,fecha date,concepto text,
                 monto numeric,origen int,clave text,importe_modificado boolean);
             CREATE TEMP TABLE gasto_documento_origen(id_gasto int,pago_directo boolean);
