@@ -73,8 +73,11 @@ const viajesParaViatico = async (client, idChofer, fecha, propuesta = null) => {
         SELECT v.id_viaje, v.propuesto, v.instante_configuracion::text,
             v.instante_configuracion >= p.vigente_desde AS por_ruta,
             tarifa.id_configuracion_viatico_trayecto, tarifa.importe,
-            (SELECT bool_and(upper(o.nombre) = 'LA TRONCAL' AND upper(g.nombre) IN
-                ('MECHITA','KM. 48','ROCIO','ROCÍO','RIO VERDE','RÍO VERDE','SAN JACINTO','CECILIA'))
+            (SELECT bool_and(
+                (upper(btrim(o.nombre)) = 'LA TRONCAL' AND upper(btrim(g.nombre)) IN
+                    ('MECHITA','KM. 48','ROCIO','ROCÍO','RIO VERDE','RÍO VERDE','SAN JACINTO','CECILIA'))
+                OR (upper(btrim(o.nombre)) = 'PASCUALES' AND upper(btrim(g.nombre)) IN
+                    ('GUAYACANES','1PETRILLO','PERIMETRAL')))
              FROM entregas d JOIN terminal o USING(id_terminal) JOIN gasolinera g USING(id_gasolinera)
              WHERE d.propuesto = v.propuesto AND d.id_viaje IS NOT DISTINCT FROM v.id_viaje) AS corto
         FROM viajes v CROSS JOIN politica_viatico_ruta p

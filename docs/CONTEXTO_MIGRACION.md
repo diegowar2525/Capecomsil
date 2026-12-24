@@ -4,7 +4,7 @@
 
 La carga histórica conserva el cálculo diario original. La migración 063 activa el cálculo nuevo desde su aplicación y carga importes iniciales en los trayectos identificados del catálogo. En Trayectos, el campo **Viático por viaje** se guarda en el sentido terminal → gasolinera y conserva sus vigencias. Para viajes con varias entregas se usa el mayor importe vigente entre las rutas del terminal de carga a cada entrega. Agregar el retorno como destino final adicional no agrega viático.
 
-Por chofer y fecha, cada viaje programado aporta su importe al total. Si el día no tiene viajes programados, el segundo viaje corto desde La Troncal aporta $5. Se consideran cortos los viajes cuyas entregas están exclusivamente en Mechita, KM. 48, Rocío, Río Verde, San Jacinto o Cecilia. Los importes reales se siguen resolviendo por chofer y día. Los peajes automáticos en cero se omiten en la operación ordinaria. Se conservan las resoluciones, los registros previos y la reproducción de costos en cargas históricas.
+Por chofer y fecha, cada viaje programado aporta su importe al total. Si el día no tiene viajes con viático programado, el segundo viaje corto aporta $5. Todas las entregas del viaje deben ser de los trayectos considerados cortos. Desde La Troncal se incluyen Mechita, KM. 48, Rocío, Río Verde, San Jacinto y Cecilia. Desde Pascuales se incluyen Guayacanes, 1Petrillo y Perimetral. Los importes reales se siguen resolviendo por chofer y día. Los peajes automáticos en cero se omiten en la operación ordinaria. Se conservan las resoluciones, los registros previos y la reproducción de costos en cargas históricas.
 
 ## Cobertura anual de peajes y viáticos — 8 de diciembre de 2026
 

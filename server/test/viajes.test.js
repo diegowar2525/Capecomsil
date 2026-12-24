@@ -230,6 +230,26 @@ test("Viajes: registro HTTP, tarifas históricas, capacidad y rollback", async (
         assert.equal(directo.body.kilometros_recorridos, "10.25");
         // Comenzar en una gasolinera sin pasar por el terminal de carga sigue siendo inválido.
         assert.equal((await post({ ...body, tramos: [{ orden: 1, id_trayecto: 3 }], detalles: [body.detalles[1]] })).status, 400);
+
+        await isolated.query(`
+            UPDATE politica_viatico_ruta SET vigente_desde='2026-10-01';
+            UPDATE terminal SET nombre='PASCUALES' WHERE id_terminal=1;
+            UPDATE gasolinera SET nombre='GUAYACANES' WHERE id_gasolinera=1;
+            UPDATE gasolinera SET nombre='PERIMETRAL' WHERE id_gasolinera=2;
+        `);
+        const primerCorto = { ...body, fecha_inicio: '2026-10-07',
+            tramos: [{ orden: 1, id_trayecto: 2 }], detalles: [body.detalles[0]] };
+        const segundoCorto = { ...body, fecha_inicio: primerCorto.fecha_inicio, tramos: [
+            { orden: 1, id_trayecto: 2 }, { orden: 2, id_trayecto: 3 }
+        ] };
+        assert.equal(Number((await estimar('', { ...primerCorto, id_gasolineras: [1] })).recorrido.viaticos), 0);
+        const cortoGuardado = await post(primerCorto);
+        assert.equal(cortoGuardado.status, 201, JSON.stringify(cortoGuardado.body));
+        assert.equal(Number((await estimar('', segundoCorto)).recorrido.viaticos), 5);
+        const segundoGuardado = await post(segundoCorto);
+        assert.equal(segundoGuardado.status, 201, JSON.stringify(segundoGuardado.body));
+        assert.equal(segundoGuardado.body.costos.find(c => c.tipo_costo === 'VIATICO').valor, '5.00');
+        assert.equal(Number((await estimar('', segundoCorto)).recorrido.viaticos), 0);
     } finally {
         model.create = original;
         if (server) await new Promise(resolve => server.close(resolve));
