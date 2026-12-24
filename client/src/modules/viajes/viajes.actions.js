@@ -19,6 +19,10 @@ export const actions = [
                         "label": "Gasolinera"
                     },
                     {
+                        "key": "nombre_producto_transportado",
+                        "label": "Combustible"
+                    },
+                    {
                         "key": "galones",
                         "label": "Galones"
                     },
