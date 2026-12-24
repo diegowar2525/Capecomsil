@@ -51,8 +51,8 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - name: Install backend dependencies
         run: npm ci
-      - name: Run tests sequentially to avoid shared-database races
-        run: node --test --test-concurrency=1 test/*.test.js
+      - name: Run tests in isolated disposable database
+        run: node scripts/probar-ensayo.js
 
   frontend:
     name: Frontend · lint + build
