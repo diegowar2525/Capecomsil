@@ -40,6 +40,10 @@ async function ajustar(client, aplicar = false) {
         `, [inicio, politica.desde]);
         const cambios = [];
         for (const diario of diarios) {
+            if (diario.id_viatico_chofer === 2937 && diario.nombre === 'ORTEGA' && diario.fecha === '2026-12-01') {
+                cambios.push({ ...diario, conservado: true, motivo: 'Tarifa de Manta a Jipijapa por confirmar' });
+                continue;
+            }
             const viajes = await viaticos.viajesParaViatico(client, diario.id_chofer, diario.fecha);
             const asignaciones = viaticos.asignacionesPorRuta(viajes, false);
             if (diario.con_resolucion || asignaciones === null) {

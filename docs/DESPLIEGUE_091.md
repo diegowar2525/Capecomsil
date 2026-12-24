@@ -37,7 +37,7 @@ Durante la ventana de despliegue, con la conexión de destino configurada en el 
 
 El ajuste conserva las referencias existentes de las tarifas y agrega los intervalos iniciales que faltan. Recalcula los viáticos diarios pendientes afectados por el cambio de vigencia. Los registros con resolución se conservan.
 
-El ensayo sobre el respaldo de Render en PostgreSQL 18.7 redujo los cuatro estimados del 1 de diciembre de $48,00 a $27,00. Guerrero quedó en $0,00, Ortega en $0,00, Pérez en $15,00 y Vicuña en $12,00.
+El ensayo sobre el respaldo de Render en PostgreSQL 18.7 calculó $0,00 para Guerrero, $15,00 para Pérez y $12,00 para Vicuña. Por decisión posterior, conservar el viático 2937 de Ortega con su estimado de $12,00 pendiente de resolución hasta que el cliente confirme la tarifa de Manta a Jipijapa.
 
 ## Ensayo local en PostgreSQL 18.7
 
