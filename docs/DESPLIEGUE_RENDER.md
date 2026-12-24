@@ -25,3 +25,7 @@
 En **Environment** del servicio, configurar `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET`. Usar un bucket privado y credenciales de lectura y escritura limitadas a ese bucket. La API sirve los archivos con la autorización existente. El respaldo de PostgreSQL incluye las referencias a imágenes. Los objetos de un bucket de origen se transfieren aparte cuando existan, conservando las claves de objeto. Después de verificar una carga y su lectura, activar `FOTOS_LIMPIEZA_AUTOMATICA=true` si el bucket pertenece a este despliegue. [Credenciales para R2](https://developers.cloudflare.com/r2/api/tokens/)
 
 Si se reutiliza el bucket de otro entorno, mantener desactivada la limpieza programada en Render y evitar la limpieza manual de ese bucket mientras haya referencias compartidas.
+
+## Migraciones posteriores al despliegue inicial
+
+Para la migración 094 de combustible, seguir `docs/IMPLEMENTACION_AJUSTES_COMBUSTIBLE.md` (apartado **Aplicación en producción**) y registrar el resultado según `docs/REGISTRO_MIGRACIONES.md`. Las migraciones SQL no se aplican por el mero hecho de hacer `git push` o desplegar el backend. El despliegue sigue siendo manual y posterior a las verificaciones de CI y de base de datos.
