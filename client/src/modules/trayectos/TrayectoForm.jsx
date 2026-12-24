@@ -6,7 +6,7 @@ import { RecorridoDetalle } from '../viajes/components/RecorridoDetalle.jsx';
 import { fields } from './trayectos.fields.js';
 import { campoPeaje } from './domain/peajes.js';
 import { useAuth } from '../auth/hooks/useAuth.js';
-export function TrayectoForm({ form, catalogos, saving, title = 'Ida', reverse = false, formFields = fields, vueltaDeshabilitada = false }) {
+export function TrayectoForm({ form, catalogos, saving, title = 'Ida', reverse = false, formFields = fields, vueltaDeshabilitada = false, children }) {
     const contenidoId = useId();
     const values = form.values;
     const { permisos } = useAuth();
@@ -35,6 +35,7 @@ export function TrayectoForm({ form, catalogos, saving, title = 'Ida', reverse =
             values={values} change={form.change} saving={saving} />
         <NotasDetalle texto="Vacío: sin configurar. Cero: sin costo de peaje. Al cambiar un importe se crea una vigencia inmediata y se finaliza la anterior, conservando el historial. Al vaciar un importe existente se cierra su vigencia y queda sin configurar para nuevos registros." />
         {completo && <RecorridoDetalle rows={[tramo]} title={`Recorrido de ${title.toLowerCase()}`} tramoLabel={title} showTotal={false} />}
+        {children}
         </>}
         </div>
     </section>;

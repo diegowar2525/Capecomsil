@@ -7,7 +7,7 @@ import { CatalogoPanel } from './CatalogoPanel.jsx';
 
 export function AccionCatalogoFormulario({
     action, definition, editable, embedded, form, formId, fields, displayFields,
-    registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado
+    registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado, onSaved
 }) {
     const ActionForm = action.Form;
     return (
@@ -41,6 +41,7 @@ export function AccionCatalogoFormulario({
                         action,
                         saving: busy,
                         fotoSelector,
+                        onSaved,
                         onBusy: setChildBusy
                     })
                 ) : (

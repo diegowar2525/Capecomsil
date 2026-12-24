@@ -49,10 +49,15 @@ function FormularioCombinado(props) {
     const permiso = actual == null ? 'configuraciones.crear' : 'configuraciones.editar';
     const viaticoField = { ...campoViatico, disabled: !permisos.includes(permiso) &&
         !(actual != null && permisos.includes('configuraciones.eliminar')) };
+    const vigenciaHistorica = index => {
+        const ruta = props.registro?.sentidos?.[index];
+        return props.action.id === 'edit' && ruta && <AltaHistorica ruta={ruta}
+            saving={props.saving} onBusy={props.onBusy} onSaved={alta => props.onSaved('historico', alta)} />;
+    };
     return <>
-        <TrayectoForm {...props} title="Ida" />
+        <TrayectoForm {...props} title="Ida">{vigenciaHistorica(0)}</TrayectoForm>
         {(ida_vuelta || puedeIncluirVuelta) && <TrayectoForm {...props} title="Vuelta" reverse
-            formFields={vueltaFields} vueltaDeshabilitada={!puedeIncluirVuelta} />}
+            formFields={vueltaFields} vueltaDeshabilitada={!puedeIncluirVuelta}>{vigenciaHistorica(1)}</TrayectoForm>}
         <p><strong>Peaje total: {totalPeajes(props.form.values.ida_vuelta ? [props.form.values.peaje, props.form.values.peaje_vuelta] : [props.form.values.peaje])}</strong></p>
         {admiteViatico && <CatalogoPanel enabled title="Viático del trayecto">
             <CatalogoForm fields={[viaticoField]} values={props.form.values} change={props.form.change} saving={props.saving} />
@@ -93,11 +98,6 @@ const definition = {
     detailFields: [],
     detailActions: () => [],
     successMessages: { historico: 'Vigencia histórica guardada.' },
-    renderEditFooter: ({ registro, saving, onBusy, onSaved }) => registro.sentidos.map((ruta, index) =>
-        <AltaHistorica key={ruta.id_trayecto} ruta={ruta}
-            sentido={registro.sentidos.length > 1 ? (index ? 'vuelta' : 'ida') : undefined}
-            saving={saving} onBusy={onBusy} onSaved={alta => onSaved('historico', alta)} />
-    ),
     renderDetailFooter: ({ registro }) => <div className="trayecto-sentidos-detalle">
         {registro.sentidos.map((r, index) => <RecorridoDetalle key={r.id_trayecto} rows={[{ ...r, orden: 1 }]}
             title={index ? 'Vuelta' : 'Ida'} tramoLabel={index ? 'Vuelta' : 'Ida'} showTotal={false}>

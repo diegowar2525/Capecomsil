@@ -187,15 +187,9 @@ export function AccionCatalogo({
             ) : (
                 <AccionCatalogoFormulario {...{
                     action, definition, editable, embedded, form, formId, fields, displayFields,
-                    registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado
+                    registro, catalogos, busy, fotoSelector, setChildBusy, id, DeleteIcon, footer, resultado, onSaved
                 }} />
             )}
-            {action.id === 'edit' && definition.renderEditFooter?.({
-                registro,
-                saving: busy,
-                onBusy: setChildBusy,
-                onSaved
-            })}
             <AccionesRelacionadas
                 {...{
                     embedded,
