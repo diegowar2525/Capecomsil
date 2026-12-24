@@ -2005,16 +2005,6 @@ CREATE TABLE combustible_ajuste (
     CONSTRAINT combustible_ajuste_pkey PRIMARY KEY (id_ajuste)
 );
 
-CREATE TABLE combustible_ajuste_auditoria (
-    id_auditoria bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    id_ajuste integer NOT NULL REFERENCES combustible_ajuste(id_ajuste),
-    id_vehiculo integer NOT NULL REFERENCES vehiculo(id_vehiculo),
-    accion text NOT NULL CHECK (accion IN ('EDITAR','ANULAR')),
-    fecha_anterior date NOT NULL, nivel_anterior numeric(12,4) NOT NULL,
-    motivo_anterior text NOT NULL, fecha_nueva date, nivel_nuevo numeric(12,4),
-    motivo_nuevo text, registrado_en timestamptz NOT NULL DEFAULT clock_timestamp(),
-    id_usuario integer REFERENCES usuario(id_usuario)
-);
 
 CREATE TABLE combustible_desembolso_historico (
     id_combustible_historico integer CONSTRAINT combustible_desembolso_histor_id_combustible_historico_not_null NOT NULL,
@@ -2520,6 +2510,17 @@ CREATE TABLE usuario (
     CONSTRAINT usuario_password_hash CHECK ((btrim(password_hash) <> ''::text)),
     CONSTRAINT usuario_nombre_usuario_key UNIQUE (nombre_usuario),
     CONSTRAINT usuario_pkey PRIMARY KEY (id_usuario)
+);
+
+CREATE TABLE combustible_ajuste_auditoria (
+    id_auditoria bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_ajuste integer NOT NULL REFERENCES combustible_ajuste(id_ajuste),
+    id_vehiculo integer NOT NULL REFERENCES vehiculo(id_vehiculo),
+    accion text NOT NULL CHECK (accion IN ('EDITAR','ANULAR')),
+    fecha_anterior date NOT NULL, nivel_anterior numeric(12,4) NOT NULL,
+    motivo_anterior text NOT NULL, fecha_nueva date, nivel_nuevo numeric(12,4),
+    motivo_nuevo text, registrado_en timestamptz NOT NULL DEFAULT clock_timestamp(),
+    id_usuario integer REFERENCES usuario(id_usuario)
 );
 
 CREATE TABLE usuario_historial (
