@@ -4,20 +4,20 @@ export const fechaCombustible = value => mostrarFecha(value, 'Sin registrar');
 export const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
 const ajusteApi = {};
 
-export function crearAjuste(row, editarApertura = false) {
+export function crearAjuste(row, editarApertura = false, ajuste = null) {
     const inicial = row.saldo == null;
     const definition = {
         api: ajusteApi,
-        initial: () => editarApertura
+        initial: () => ajuste ? { fecha: String(ajuste.fecha).slice(0,10), nivel_real: ajuste.nivel_real, motivo: ajuste.descripcion } : editarApertura
             ? { fecha_inicio: row.fecha_inicio, saldo_inicial: row.saldo_inicial }
-            : { fecha_inicio: hoy() },
+            : { fecha_inicio: hoy(), fecha: hoy() },
         prepareAction: (_action, values) => values
     };
     const action = {
         panel: true,
-        id: editarApertura ? 'EDITAR_APERTURA' : inicial ? 'CONFIGURAR' : 'AJUSTAR',
-        label: editarApertura ? 'Guardar apertura' : inicial ? 'Guardar saldo inicial' : 'Guardar nivel real',
-        fields: inicial || editarApertura
+        id: ajuste ? 'EDITAR' : editarApertura ? 'EDITAR_APERTURA' : inicial ? 'CONFIGURAR' : 'AJUSTAR',
+        label: ajuste ? 'Guardar cambios' : editarApertura ? 'Guardar apertura' : inicial ? 'Guardar saldo inicial' : 'Guardar nivel real',
+        fields: (!ajuste && inicial) || editarApertura
             ? [
                   {
                       name: 'saldo_inicial',
@@ -46,6 +46,14 @@ export function crearAjuste(row, editarApertura = false) {
                       min: 0,
                       max: row.capacidad_galones,
                       step: 0.0001,
+                      required: true
+                  },
+                  {
+                      name: 'fecha',
+                      label: 'Fecha efectiva del ajuste',
+                      type: 'date',
+                      min: row.fecha_inicio,
+                      max: hoy(),
                       required: true
                   },
                   {
@@ -84,5 +92,7 @@ export const columnasCombustible = [
         render: (r) =>
             r.nivel_real == null ? '—' : numeroCombustible(r.nivel_real)
     },
-    { key: 'usuario', label: 'Registrado por' }
+    { key: 'registrado_en', label: 'Registrado el', render: r => r.registrado_en ? new Date(r.registrado_en).toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }) : '—' },
+    { key: 'usuario', label: 'Registrado por' },
+    { key: 'anulado_en', label: 'Estado', render: r => r.tipo === 'AJUSTE' ? (r.anulado_en ? 'Anulado' : 'Activo') : '—' }
 ];

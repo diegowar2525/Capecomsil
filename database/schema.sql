@@ -1991,6 +1991,10 @@ CREATE TABLE combustible_ajuste (
     id_vehiculo integer NOT NULL,
     fecha date DEFAULT ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil'::text))::date NOT NULL,
     registrado_en timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    modificado_en timestamptz,
+    modificado_por integer,
+    anulado_en timestamptz,
+    anulado_por integer,
     saldo_anterior numeric(18,6) NOT NULL,
     nivel_real numeric(12,4) NOT NULL,
     diferencia numeric(18,6) GENERATED ALWAYS AS ((nivel_real - saldo_anterior)) STORED,
@@ -1999,6 +2003,17 @@ CREATE TABLE combustible_ajuste (
     CONSTRAINT combustible_ajuste_motivo_check CHECK ((length(TRIM(BOTH FROM motivo)) > 0)),
     CONSTRAINT combustible_ajuste_nivel_real_check CHECK ((nivel_real >= (0)::numeric)),
     CONSTRAINT combustible_ajuste_pkey PRIMARY KEY (id_ajuste)
+);
+
+CREATE TABLE combustible_ajuste_auditoria (
+    id_auditoria bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_ajuste integer NOT NULL REFERENCES combustible_ajuste(id_ajuste),
+    id_vehiculo integer NOT NULL REFERENCES vehiculo(id_vehiculo),
+    accion text NOT NULL CHECK (accion IN ('EDITAR','ANULAR')),
+    fecha_anterior date NOT NULL, nivel_anterior numeric(12,4) NOT NULL,
+    motivo_anterior text NOT NULL, fecha_nueva date, nivel_nuevo numeric(12,4),
+    motivo_nuevo text, registrado_en timestamptz NOT NULL DEFAULT clock_timestamp(),
+    id_usuario integer REFERENCES usuario(id_usuario)
 );
 
 CREATE TABLE combustible_desembolso_historico (
@@ -3224,7 +3239,7 @@ UNION ALL
     a.motivo AS descripcion
    FROM combustible_ajuste a JOIN combustible_control c USING (id_vehiculo)
    LEFT JOIN combustible_ajuste_recalculo r USING (id_ajuste)
-   WHERE a.fecha >= c.fecha_inicio;
+   WHERE a.fecha >= c.fecha_inicio AND a.anulado_en IS NULL;
 
 ALTER TABLE costo_resolucion_legado ADD COLUMN id_viaje_referencia integer REFERENCES viaje(id_viaje);
 CREATE INDEX ix_gasto_id_categoria_gasto ON gasto(id_categoria_gasto);
