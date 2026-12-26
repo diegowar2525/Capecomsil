@@ -1,10 +1,11 @@
+import { PanelInforme } from '../../components/PanelInforme/PanelInforme.jsx';
 import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { camposPeriodo } from '../../domain/campos-periodo.js';
 import { ClipboardList, Calculator, Receipt, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
 import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
-import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../components/TablaInforme/TablaInforme.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
 import { dinero } from '../../domain/dinero.js';
 import { diferenciaCostoVisual } from './domain/diferencia-costo-visual.js';
@@ -72,19 +73,17 @@ function Resultados({ resumen, detalle, concepto, print, filas, meses, params })
                         {hasta:params.fecha_hasta.slice(0,7),vehiculo:params.id_vehiculo||''})}>Ver detalle de combustible</a>}
             </p>}
             {params.id_vehiculo && <p>Los importes diarios de cada chofer corresponden al día completo en que utilizó el vehículo.</p>}
-            {concepto==='REMUNERACION' ? <Choferes filas={filas}/> : detalle ? <section className="resumen-panel">
-                <h2>{conceptosCosto[concepto]} por {detalle.porChofer ? 'chofer' : 'vehículo'}</h2>
+            {concepto==='REMUNERACION' ? <Choferes filas={filas}/> : detalle ? <PanelInforme
+                title={`${conceptosCosto[concepto]} por ${detalle.porChofer ? 'chofer' : 'vehículo'}`}>
                 <TablaInforme columns={especificas} rows={detalle.rows} totals={detalle.totals} />
-            </section> : <div className="resumen-tablas-mes consulta-costos-tablas">
-                <section className="resumen-panel">
-                    <h2>Costos por concepto</h2>
+            </PanelInforme> : <div className="informe-paneles consulta-costos-tablas">
+                <PanelInforme title="Costos por concepto">
                     <TablaInforme fillHeight={!print} columns={columnasConcepto} {...conceptos} />
-                </section>
+                </PanelInforme>
                 <Choferes filas={filas}/>
-                <section className="resumen-panel consulta-costos-vehiculos">
-                    <h2>Costos directos por vehículo</h2>
+                <PanelInforme title="Costos directos por vehículo" className="consulta-costos-vehiculos">
                     <TablaInforme columns={columnasVehiculo} {...vehiculos} />
-                </section>
+                </PanelInforme>
             </div>}
             {total.diferenciaParcial && <p>* La diferencia solo incluye importes con estimación y registro comparables.</p>}
             <ConciliacionCostos meses={meses} soloSueldos={concepto==='REMUNERACION'}/>

@@ -1,0 +1,80 @@
+.informe-contenido {
+    padding: 1rem;
+}
+
+.informe-paneles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .65rem;
+    align-items: stretch;
+}
+
+.informe-paneles .informe-tabla {
+    font-size: .8rem;
+}
+
+.informe-paneles .informe-tabla th,
+.informe-paneles .informe-tabla td {
+    padding: .5rem .45rem;
+}
+
+.informe-paneles .informe-tabla th {
+    white-space: normal;
+}
+
+@media screen {
+    .resumen-page .informe-contenido {
+        padding: .65rem;
+    }
+}
+
+@media screen and (max-width: 1400px) {
+    .informe-paneles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .informe-paneles > :first-child {
+        grid-column: var(--informe-primera-columna, 1 / -1);
+    }
+}
+
+@media screen and (max-width: 760px) {
+    .informe-paneles {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.informe-paneles>.resumen-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.informe-paneles>.resumen-panel>h2 {
+    flex: 0 0 auto;
+}
+
+.informe-paneles .informe-tabla-rellena {
+    flex: 1;
+}
+
+.informe-paneles .informe-tabla-rellena .informe-tabla {
+    height: 100%;
+}
+
+@media screen {
+    .informe-paneles .informe-tabla thead,
+    .informe-paneles .informe-tabla tfoot,
+    .informe-paneles .informe-tabla tr {
+        height: 1px;
+    }
+
+    .informe-paneles .informe-tabla tbody,
+    .informe-paneles .informe-tabla .informe-tabla-espacio {
+        height: 100%;
+    }
+
+    .informe-paneles .informe-tabla .informe-tabla-espacio td {
+        padding: 0;
+        border: 0;
+    }
+}

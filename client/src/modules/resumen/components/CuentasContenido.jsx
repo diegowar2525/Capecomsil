@@ -1,4 +1,5 @@
-import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { PanelInforme } from '../../../components/PanelInforme/PanelInforme.jsx';
+import { TablaInforme } from '../../../components/TablaInforme/TablaInforme.jsx';
 import { KpisResumen } from './KpisResumen.jsx';
 import { ingresoVisual, pendienteVisual } from '../../../domain/importeVisual.js';
 import { dinero } from '../../../domain/dinero.js';
@@ -50,16 +51,15 @@ export function CuentasContenido({ data, periodo }) {
             ['Total por cobrar', pendienteVisual(data.total_pendiente)], ['Saldo vencido', pendienteVisual(data.total_vencido)],
             ['Facturas pendientes', data.cantidad_facturas], ['Empresas con deuda', data.cantidad_clientes]
         ]} />
-        <section className="resumen-panel resumen-facturacion resumen-cuentas">
-            <h2>Cobros y saldos por factura</h2>
+        <PanelInforme title="Cobros y saldos por factura" className="resumen-facturacion resumen-cuentas">
             <TablaInforme columns={columnasFacturas} groups={gruposFacturas} rows={facturas} totals={totales}
                 empty="No hay facturas vigentes para los filtros seleccionados." />
-        </section>
-        {saldosAFavor.length > 0 && <section className="resumen-panel"><h2>Saldos a favor de clientes</h2>
+        </PanelInforme>
+        {saldosAFavor.length > 0 && <PanelInforme title="Saldos a favor de clientes">
             <TablaInforme columns={[
                 { key: 'empresa', label: 'Empresa' },
                 { key: 'importe', label: 'Saldo a favor', numeric: true, format: ingresoVisual }
             ]} rows={saldosAFavor} />
-        </section>}
+        </PanelInforme>}
     </>;
 }

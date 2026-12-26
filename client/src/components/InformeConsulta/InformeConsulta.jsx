@@ -1,3 +1,4 @@
+import { PanelInforme } from '../PanelInforme/PanelInforme.jsx';
 import { useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { InformeImpresion } from '../InformeImpresion/InformeImpresion.jsx';
@@ -8,11 +9,12 @@ export function InformeConsulta({ title, periodo, criterios, className = '', pri
     const printTarget = useContext(AccionesInformeContext);
     const contenido = print => {
         const detalle = typeof children === 'function' ? children(print) : children;
-        return <section className={`consulta-costos-resumen${className ? ` ${className}` : ''} ${print ? 'resumen-periodo-print' : 'resumen-page resumen-panel'}`}>
+        const Contenedor = print ? 'section' : PanelInforme;
+        return <Contenedor className={`consulta-costos-resumen${className ? ` ${className}` : ''} ${print ? 'resumen-periodo-print' : 'resumen-page'}`}>
             {print ? criterios && <h2 className="resumen-mes-titulo">{criterios}</h2> :
                 <header className="consulta-costos-periodo"><strong>{periodo}</strong>{criterios && <span>{criterios}</span>}</header>}
-            {detalle && <div className="resumen-mes-contenido">{detalle}</div>}
-        </section>;
+            {detalle && <div className="informe-contenido">{detalle}</div>}
+        </Contenedor>;
     };
     const printAction = <InformeImpresion title={title} subtitle={periodo} orientation="landscape" inlineHeading
         generatedAt={new Date().toLocaleString('sv-SE', { timeZone: 'America/Guayaquil' })} disabled={printDisabled}>

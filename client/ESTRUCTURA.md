@@ -33,6 +33,13 @@ invalida la sesión. La visibilidad del menú nunca sustituye los permisos del s
   remuneraciones por chofer/período y costos por viaje.
 - `RowActions`: presenta las acciones que recibe; `domain/acciones.js` comprueba estado y permisos.
 - `Modal`: foco, Escape, scroll y adaptación a pantallas pequeñas.
+- `DataTable`: tablas operativas y de catálogo. `TablaInforme`: tablas de consulta
+  con totales y encabezados agrupados, reutilizables en pantalla e impresión.
+- `PanelInforme`: contenedor y encabezado de Inicio, Resumen, Informes y Producción.
+  `InformeConsulta` reutiliza el contenido de la consulta en `InformeImpresion`.
+- `SelectorMultiple`: lista de opciones con casillas, acciones de selección y
+  espacio para el resumen. Facturación y Liquidaciones definen sus opciones,
+  importes y mensajes en sus propios módulos.
 
 Una definición declara `page`, `columns`, `fields`, `rowKey`, `api`, `prepare`,
 `actions`, `filters` y `permissionResource`. `createPermission` permite acciones de
@@ -68,6 +75,19 @@ Los formularios se montan después de cargar el registro y cambian de identidad
 mediante `key`. Los campos ocultos no se envían; los decimales permanecen como texto;
 las filas y selecciones múltiples permanecen como arrays. Las escrituras recargan
 el listado para recuperar nombres y cálculos normalizados por el servidor.
+
+## Estilos
+
+- `src/styles/base/` contiene las variables, el reset y el layout general.
+- `src/styles/components/` agrupa estilos compartidos por función. Por ejemplo,
+  `formularios/selector-multiple.css` controla las casillas y estados de selección,
+  `tablas/data-table.css` las tablas operativas e `informes/tabla-informe.css` las
+  tablas de reportes.
+- `src/styles/modules/<módulo>/` contiene los estilos propios de cada pantalla.
+  Por ejemplo, `resumen/impresion-mensual.css` ajusta la paginación mensual y
+  `pagos-proveedores/detalle-cheque.css` define el detalle del cheque.
+- `src/index.css` coordina el orden de carga. Las vistas que importan directamente
+  su CSS también guardan las hojas bajo la carpeta de su módulo.
 
 ## Flujos específicos
 

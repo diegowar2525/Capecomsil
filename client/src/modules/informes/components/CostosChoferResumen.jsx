@@ -1,8 +1,9 @@
+import { PanelInforme } from '../../../components/PanelInforme/PanelInforme.jsx';
 import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { Calculator, ClipboardList, Receipt, CircleAlert, Wallet } from 'lucide-react';
 import { Kpis } from '../../../components/Kpis/Kpis.jsx';
 import { dinero } from '../../../domain/dinero.js';
-import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../../components/TablaInforme/TablaInforme.jsx';
 import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
 import { mostrarPeriodoMensual } from '../../../domain/fechas.js';
 import { diferenciaCostoVisual } from '../domain/diferencia-costo-visual.js';
@@ -49,10 +50,9 @@ export function CostosChoferResumen({ tipo, params, options, data = [], loading,
     return (
         <InformeConsulta title={title} periodo={periodo} criterios={criterios} className={viaticos ? 'consulta-costos-chofer' : 'consulta-costos-chofer consulta-costos-cuatro'} printDisabled={printDisabled}>
             <Kpis items={items} configuracion={configuracion} />
-            <section className="resumen-panel">
-                <h2>{viaticos ? 'Viáticos por chofer' : 'Remuneraciones por chofer'}</h2>
+            <PanelInforme title={viaticos ? 'Viáticos por chofer' : 'Remuneraciones por chofer'}>
                 <TablaInforme columns={columnas[tipo]} {...resumen} />
-            </section>
+            </PanelInforme>
             {avisos}
         </InformeConsulta>
     );

@@ -16,6 +16,8 @@
 @import './styles/components/acciones/modal.css';
 @import './styles/components/acciones/button.css';
 @import './styles/components/formularios/form.css';
+@import './styles/components/formularios/selector-multiple.css';
+@import './styles/components/formularios/filtros-rango-mes.css';
 @import './styles/components/tablas/data-table.css';
 @import './styles/components/feedback/indicador-carga.css';
 @import './styles/components/catalogos/catalogo-filtros.css';
@@ -28,9 +30,12 @@
 @import './styles/components/formularios/foto-selector.css';
 @import './styles/components/archivos/foto-miniatura.css';
 @import './styles/components/catalogos/catalogo-detalle.css';
-@import './styles/components/panel-informe.css';
-@import './styles/components/informe-impresion.css';
-@import './styles/components/informe-consulta.css';
+@import './styles/components/informes/panel-informe.css';
+@import './styles/components/informes/distribucion.css';
+@import './styles/components/informes/tabla-informe.css';
+@import './styles/components/informes/informe-impresion.css';
+@import './styles/modules/resumen/impresion-mensual.css';
+@import './styles/components/informes/informe-consulta.css';
 @import './styles/components/catalogos/consulta-catalogo.css';
 @import './styles/components/feedback/notas-detalle.css';
 @import './styles/components/navegacion/back-button.css';
@@ -40,7 +45,7 @@
 @import './styles/components/informes/kpis.css';
 
 /* Modules */
-@import './styles/modules/dashboard.css';
+@import './styles/modules/dashboard/panel.css';
 @import './styles/modules/viajes/index.css';
 @import './styles/modules/perfil/ficha.css';
 @import './styles/modules/perfil/formulario.css';
@@ -51,7 +56,7 @@
 @import './styles/modules/costos-viaje/gestion.css';
 
 @import './styles/modules/vehiculos/combustible.css';
-@import './styles/modules/liquidaciones.css';
+@import './styles/modules/liquidaciones/estado.css';
 @import './styles/modules/liquidaciones/impresion.css';
 @import './styles/modules/modalidades-tarifa/configuracion.css';
 @import './styles/modules/inventario/stock.css';

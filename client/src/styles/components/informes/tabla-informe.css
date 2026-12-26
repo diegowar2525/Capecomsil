@@ -1,0 +1,52 @@
+.informe-tabla-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.informe-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .94rem;
+}
+
+.informe-tabla th {
+    text-align: left;
+    color: var(--report-text-secondary);
+    background: var(--report-table-bg);
+    font-weight: 600;
+}
+
+.informe-tabla th,
+.informe-tabla td {
+    padding: .9rem 1rem;
+    border-bottom: 1px solid var(--report-table-border);
+}
+
+.informe-tabla .importe {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.informe-tabla tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.reporte-totales {
+    font-weight: 700;
+    background: var(--accent-light);
+    color: var(--report-total-text);
+}
+
+.reporte-totales td {
+    border-top: 2px solid var(--report-total-border);
+}
+
+@media print {
+    .reporte-totales {
+        display: table-row-group;
+        break-inside: avoid;
+        background: var(--report-neutral-bg);
+        color: var(--report-print-text);
+    }
+}

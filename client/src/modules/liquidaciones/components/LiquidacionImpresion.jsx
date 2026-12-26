@@ -1,5 +1,6 @@
 import { mostrarFecha } from '../../../domain/fechas.js';
-import { InformeImpresion, TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { InformeImpresion } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../../components/TablaInforme/TablaInforme.jsx';
 import { resumenLiquidacion } from '../domain/impresion.js';
 
 const numero = (n, digits = 2) => Number(n ?? 0).toLocaleString('es-EC', { minimumFractionDigits: digits, maximumFractionDigits: digits });

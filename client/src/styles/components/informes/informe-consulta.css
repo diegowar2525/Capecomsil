@@ -57,7 +57,7 @@
 }
 
 @media print {
-    .consulta-costos-resumen .resumen-mes-contenido {
+    .consulta-costos-resumen .informe-contenido {
         padding: 0;
     }
 

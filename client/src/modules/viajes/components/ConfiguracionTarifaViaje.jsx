@@ -2,7 +2,7 @@ import { BackButton } from '../../../components/BackButton/BackButton.jsx';
 import { CatalogoModal } from '../../../components/CatalogoConectado/CatalogoModal.jsx';
 import { FormNotice } from '../../../components/FormNotice/FormNotice.jsx';
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
-import { ModalidadTarifaForm, PanelConfiguracionTarifa } from '../../gasolineras/ModalidadTarifaForm.jsx';
+import { ModalidadTarifaForm, PanelConfiguracionTarifa } from '../../modalidades-tarifa/ModalidadTarifaForm.jsx';
 import { prepararCampos } from '../../../domain/catalogo.js';
 import { fields as modalidadFields } from '../../modalidades-tarifa/modalidades-tarifa.fields.js';
 import { api as modalidadApi } from '../../modalidades-tarifa/services/modalidades-tarifa.api.js';

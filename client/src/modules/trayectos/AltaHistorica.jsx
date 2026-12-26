@@ -4,7 +4,7 @@ import { NotasDetalle } from '../../components/NotasDetalle/NotasDetalle.jsx';
 import { FormField } from '../../components/FormField/FormField.jsx';
 import { useAuth } from '../auth/hooks/useAuth.js';
 import { requestJson } from '../../services/http.js';
-import './AltaHistorica.css';
+import '../../styles/modules/trayectos/alta-historica.css';
 
 export function AltaHistorica({ ruta, concepto, saving, onBusy, onSaved }) {
     const { usuario, permisos } = useAuth();

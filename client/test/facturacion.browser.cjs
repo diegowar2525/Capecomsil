@@ -72,7 +72,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.getByRole('button', { name: 'Seleccionar todas', exact: true }).click();
         assert.equal(await page.getByRole('checkbox', { name: 'Seleccionar entrega 7', exact: true }).isChecked(), true);
         await page.setViewportSize({ width: 390, height: 844 });
-        const selectorBox = await page.locator('.selector-entregas').boundingBox();
+        const selectorBox = await page.getByRole('region', { name: 'Entregas disponibles' }).boundingBox();
         assert.ok(selectorBox.x >= 0 && selectorBox.x + selectorBox.width <= 390);
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.getByRole('button', { name: 'Cerrar', exact: true }).click();

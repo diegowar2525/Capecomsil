@@ -1,10 +1,11 @@
+import { PanelInforme } from '../../components/PanelInforme/PanelInforme.jsx';
 import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { camposPeriodo } from '../../domain/campos-periodo.js';
 import { Calculator, Receipt, Droplets, Gauge, CircleAlert } from 'lucide-react';
 import { Kpis } from '../../components/Kpis/Kpis.jsx';
 import { dinero } from '../../domain/dinero.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
-import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../components/TablaInforme/TablaInforme.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
 import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { excesoVisual } from '../../domain/importeVisual.js';
@@ -47,14 +48,12 @@ function Resumen({ params, options, data, loading, error }) {
                 ['Sin estimación', c.pendientes_estimacion], ['Galones medidos', m.intervalos ? decimal(m.galones) : '—'],
                 ['Consumo medido (gal/km)', decimal(m.consumo)]
             ]} />
-            <section className="resumen-panel">
-                <h2>Combustible estimado vs. adquirido por vehículo</h2>
+            <PanelInforme title="Combustible estimado vs. adquirido por vehículo">
                 <TablaInforme columns={colsCosto} {...costos} />
-            </section>
-            <section className="resumen-panel">
-                <h2>Consumo medido entre cargas de tanque lleno</h2>
+            </PanelInforme>
+            <PanelInforme title="Consumo medido entre cargas de tanque lleno">
                 <TablaInforme columns={colsMedicion} {...medicion} empty="No hay intervalos de tanque lleno para el período." />
-            </section>
+            </PanelInforme>
         </InformeConsulta>
     );
 }

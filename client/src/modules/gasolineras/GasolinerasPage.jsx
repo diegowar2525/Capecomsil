@@ -1,5 +1,5 @@
 import { mostrarInstante } from '../../domain/vigencias.js';
-import { ModalidadTarifaForm } from './ModalidadTarifaForm.jsx';
+import { ModalidadTarifaForm } from '../modalidades-tarifa/ModalidadTarifaForm.jsx';
 import { fields as modalidadFields } from '../modalidades-tarifa/modalidades-tarifa.fields.js';
 import { filters } from './gasolineras.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';

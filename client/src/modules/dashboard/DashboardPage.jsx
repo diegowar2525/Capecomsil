@@ -1,3 +1,4 @@
+import { PanelInforme } from '../../components/PanelInforme/PanelInforme.jsx';
 import { IndicadorCarga } from '../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { useState } from 'react';
 import { PageHeader } from '../../components/PageHeader/PageHeader.jsx';
@@ -29,29 +30,17 @@ export function DashboardPage() {
         {evolucion.data && <IndicadoresDashboard meses={meses} totales={evolucion.data.totales}
             clientes={clientes} mesEnCurso={actual} />}
         <div className="dashboard-graficos">
-            <section className="dashboard-panel dashboard-evolucion">
-                <header className="dashboard-panel-encabezado">
-                    <h2>Evolución mensual</h2>
-                    <p>{periodo} · USD</p>
-                </header>
+            <PanelInforme destacado title="Evolución mensual" subtitle={<>{periodo} · USD</>} className="dashboard-evolucion">
                 {evolucion.data && <TendenciaDashboard meses={meses} mesEnCurso={actual} />}
-            </section>
-            <section className="dashboard-panel">
-                <header className="dashboard-panel-encabezado">
-                    <h2>Clientes con mayor saldo pendiente</h2>
-                    <p>Saldo actual de facturas emitidas en {periodo}</p>
-                </header>
+            </PanelInforme>
+            <PanelInforme destacado title="Clientes con mayor saldo pendiente" subtitle={<>Saldo actual de facturas emitidas en {periodo}</>}>
                 {cuentas.loading && <IndicadorCarga etiqueta="Cargando saldos…" />}
                 {cuentas.error && !evolucion.error && <p role="alert">{cuentas.error}</p>}
                 {clientes && <Saldos clientes={clientes} desde={desde} hasta={hasta} />}
-            </section>
-            <section className="dashboard-panel">
-                <header className="dashboard-panel-encabezado">
-                    <h2>Costos y gastos</h2>
-                    <p>{periodo}</p>
-                </header>
+            </PanelInforme>
+            <PanelInforme destacado title="Costos y gastos" subtitle={periodo}>
                 {evolucion.data && <Composicion conceptos={consolidarCostos(meses)} />}
-            </section>
+            </PanelInforme>
         </div>
     </section>;
 }

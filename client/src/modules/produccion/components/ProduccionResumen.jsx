@@ -1,7 +1,8 @@
+import { PanelInforme } from '../../../components/PanelInforme/PanelInforme.jsx';
 import { IndicadorCarga } from '../../../components/IndicadorCarga/IndicadorCarga.jsx';
 import { Banknote, Receipt, Calculator, Truck, Droplets, CircleAlert, ClipboardList } from 'lucide-react';
 import { Kpis } from '../../../components/Kpis/Kpis.jsx';
-import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../../components/TablaInforme/TablaInforme.jsx';
 import { InformeConsulta } from '../../../components/InformeConsulta/InformeConsulta.jsx';
 import { ingresoVisual, salidaVisual, importeVisual } from '../../../domain/importeVisual.js';
 import { mostrarPeriodoMensual } from '../../../domain/fechas.js';
@@ -45,13 +46,13 @@ export function ProduccionResumen({ data, params, options, loading, error }) {
     return (
         <InformeConsulta title={title} periodo={periodo} criterios={criteria} className="consulta-costos-cuatro">
             <Kpis items={items} configuracion={configuracion} />
-            <section className="resumen-panel"><h2>Producción por vehículo</h2><TablaInforme columns={mainColumns} rows={data} totals={totals} /></section>
-            {!terminal && totals.anulados > 0 && <section className="resumen-panel"><h2>Costos conservados de viajes anulados</h2>
+            <PanelInforme title="Producción por vehículo"><TablaInforme columns={mainColumns} rows={data} totals={totals} /></PanelInforme>
+            {!terminal && totals.anulados > 0 && <PanelInforme title="Costos conservados de viajes anulados">
                 <TablaInforme columns={[{ key: 'placa', label: 'Placa' }, numeric('anulados', 'Viajes anulados con costos'), numeric('costo_anulados', 'Costo estimado conservado', (value, row) => costo(value, { pendientes_estimacion: row.pendientes_anulados }))]}
                     rows={data.filter(r => Number(r.anulados) > 0)} totals={totals} />
-            </section>}
-            <section className="resumen-panel"><h2>Ingresos por placa y terminal</h2><TablaInforme columns={matrixColumns} rows={cruce.rows} totals={matrixTotals} /></section>
-            <section className="resumen-panel"><h2>Gasolineras atendidas</h2><TablaInforme columns={[{ key: 'placa', label: 'Placa' }, { key: 'gasolineras', label: 'Gasolineras' }]} rows={data.filter(r => r.entregas > 0)} /></section>
+            </PanelInforme>}
+            <PanelInforme title="Ingresos por placa y terminal"><TablaInforme columns={matrixColumns} rows={cruce.rows} totals={matrixTotals} /></PanelInforme>
+            <PanelInforme title="Gasolineras atendidas"><TablaInforme columns={[{ key: 'placa', label: 'Placa' }, { key: 'gasolineras', label: 'Gasolineras' }]} rows={data.filter(r => r.entregas > 0)} /></PanelInforme>
         </InformeConsulta>
     );
 }

@@ -19,40 +19,6 @@
     .informe-impresion:has(.consulta-impresion) .informe-pie { margin-top: 3mm; padding-top: 2mm; }
 }
 
-.informe-tabla-scroll {
-    overflow-x: auto;
-    max-width: 100%;
-}
-
-.informe-tabla {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .94rem;
-}
-
-.informe-tabla th {
-    text-align: left;
-    color: var(--report-text-secondary);
-    background: var(--report-table-bg);
-    font-weight: 600;
-}
-
-.informe-tabla th,
-.informe-tabla td {
-    padding: .9rem 1rem;
-    border-bottom: 1px solid var(--report-table-border);
-}
-
-.informe-tabla .importe {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.informe-tabla tbody tr:last-child td {
-    border-bottom: 0;
-}
-
 @media print {
     @page {
         size: A4;
@@ -255,24 +221,6 @@
     object-fit: contain;
 }
 
-.reporte-totales {
-    font-weight: 700;
-    background: var(--accent-light);
-    color: var(--report-total-text);
-}
-
-.reporte-totales td {
-    border-top: 2px solid var(--report-total-border);
-}
-
-@media print {
-    .reporte-totales {
-        display: table-row-group;
-        break-inside: avoid;
-        background: var(--report-neutral-bg);
-        color: var(--report-print-text);
-    }
-}
 @media print {
     @page informe-horizontal { size: A4 landscape; }
     .informe-impresion-horizontal { page: informe-horizontal; }
@@ -312,109 +260,13 @@
 .informe-impresion .informe-titulo.informe-titulo-linea p { font-size: 9pt; margin: 0; }
 .informe-impresion .informe-titulo.informe-titulo-linea small { font-size: 7pt; }
 
-.informe-impresion:has(.resumen-mes-impreso) .informe-membrete > img { width: 48mm; }
-.informe-impresion .resumen-mes-impreso {
-    margin-bottom: 0;
-    break-inside: avoid;
-}
-.informe-impresion .resumen-mes-impreso + .resumen-mes-impreso { break-before: page; }
-.informe-impresion .resumen-mes-dividido { break-inside: auto; }
-.informe-impresion .resumen-parte-impresa {
-    display: flow-root;
-    width: 273mm;
-    break-inside: avoid;
-}
-.informe-impresion .resumen-continuacion-impresa { margin-top: 3mm; }
-.informe-impresion .resumen-continuacion-impresa > .resumen-mes-titulo { display: none; }
-.informe-impresion .resumen-mes-dividido .resumen-continuacion-impresa {
-    break-before: page;
-    margin-top: 0;
-}
-.informe-impresion .resumen-mes-dividido .resumen-continuacion-impresa > .resumen-mes-titulo { display: block; }
-.informe-impresion .resumen-mes-contenido-impreso {
-    display: flow-root;
-    width: 273mm;
-}
-.informe-impresion .resumen-tablas-mes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; align-items: stretch; }
-.informe-impresion .resumen-tablas-mes.resumen-tablas-facturacion {
-    grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
-}
-.informe-impresion .resumen-mes-impreso :is(.resumen-mes-titulo, .resumen-encabezado-mes) {
-    background: var(--accent-light);
-    border-bottom: 1px solid var(--accent-primary);
-    padding: 2mm;
-    margin: 4mm 0 2mm;
-    break-after: avoid;
-}
-.informe-impresion .resumen-encabezado-mes {
-    align-items: start;
-    break-inside: avoid;
-}
-.informe-impresion .resumen-encabezado-mes h2 {
-    margin: 0;
-    color: var(--report-value);
-}
-.informe-impresion .resumen-tablas-facturacion > .resumen-panel {
-    display: flex;
-    border: 1px solid var(--report-border);
-    border-radius: 2mm;
-    overflow: hidden;
-}
-.informe-impresion .resumen-tablas-facturacion > .resumen-panel h2 {
-    padding: 0 2mm;
-}
-.informe-impresion .resumen-tablas-mes .informe-tabla { table-layout: auto; font-size: 8pt; }
-.informe-impresion .resumen-tablas-mes .informe-tabla td,
-.informe-impresion .resumen-tablas-mes .informe-tabla th { padding: 1.2mm .8mm; }
-.informe-impresion .resumen-tablas-facturacion .informe-tabla :is(thead, tfoot, tr) { height: 1px; }
-.informe-impresion .resumen-tablas-facturacion .informe-tabla :is(tbody, .informe-tabla-espacio) { height: 100%; }
-.informe-impresion .resumen-tablas-facturacion .informe-tabla .informe-tabla-espacio td {
-    padding: 0;
-    border: 0;
-}
-.informe-impresion .resumen-tablas-facturacion .informe-tabla {
-    line-height: 1.2;
-}
-.informe-impresion .resumen-tablas-facturacion .informe-tabla :is(td, th) {
-    padding-block: .55mm;
-}
-/* Si una parte aún es alta, reduce el espacio de las filas, no la letra. */
-.informe-impresion .resumen-parte-densa .resumen-tablas-facturacion .informe-tabla :is(td, th) {
-    line-height: 1.05;
-    padding-block: .12mm;
-}
-.informe-impresion .resumen-periodo-print .resumen-aviso { padding: 1.5mm; font-size: 8pt; margin: 2mm 0; }
 .informe-impresion:has(.resumen-periodo-print) .informe-pie { margin-top: 3mm; padding-top: 2mm; }
-.informe-impresion:has(.resumen-mes-impreso) .informe-pie { display: none; }
 
 @media print {
-    .informe-impresion .resumen-movimientos-paginados { break-inside: auto; }
-    .informe-impresion .resumen-movimientos-paginados .resumen-tablas-facturacion {
-        display: block;
-    }
-    .informe-impresion .resumen-movimientos-paginados :is(.resumen-cobros-clientes, .resumen-pagos-proveedores) {
-        display: block;
-        overflow: visible;
-    }
-    .informe-impresion .resumen-movimientos-paginados :is(.resumen-cobros-clientes, .resumen-pagos-proveedores) .informe-tabla {
-        height: auto;
-    }
-    .informe-impresion .resumen-movimientos-paginados .resumen-pagos-proveedores {
-        margin-top: 3mm;
-    }
     .informe-impresion .informe-tabla:has(tfoot) tbody tr:last-child {
         break-after: avoid;
     }
     .informe-impresion .informe-tabla tfoot {
         break-before: avoid;
-    }
-}
-
-@media screen {
-    .informe-impresion-midiendo {
-        display: block;
-        position: fixed;
-        visibility: hidden;
-        width: 273mm;
     }
 }

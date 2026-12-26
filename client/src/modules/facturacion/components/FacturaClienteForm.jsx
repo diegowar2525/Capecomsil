@@ -1,5 +1,6 @@
 import { NotasDetalle } from '../../../components/NotasDetalle/NotasDetalle.jsx';
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
+import { OpcionSeleccion, SelectorMultiple } from '../../../components/SelectorMultiple/SelectorMultiple.jsx';
 import { compararOpciones } from '../../../domain/catalogoFiltros.js';
 import { fields } from '../facturacion.fields.js';
 import { RenglonesFactura, renglonVacio } from './RenglonesFactura.jsx';
@@ -21,31 +22,16 @@ export function FacturaClienteForm({ form, catalogos, saving }) {
     return <>
         <CatalogoForm fields={fields.filter(field => field.name !== 'id_liquidaciones')}
             values={form.values} change={change} saving={saving} catalogos={catalogos} />
-        <label className="selector-entregas__item">
-            <input type="checkbox" checked={Boolean(form.values.renglones)} disabled={saving}
-                onChange={event => form.change({ target: { name: 'renglones', value: event.target.checked ? [renglonVacio()] : null } })} />
-            <span>Repartir por renglones y períodos de servicio</span>
-        </label>
+        <OpcionSeleccion label={<span>Repartir por renglones y períodos de servicio</span>}
+            checked={Boolean(form.values.renglones)} disabled={saving} resaltar={false}
+            onChange={checked => form.change({ target: { name: 'renglones', value: checked ? [renglonVacio()] : null } })} />
         {form.values.renglones ? <RenglonesFactura form={form} disponibles={disponibles} saving={saving} />
-            : <section className="selector-entregas" aria-label="Liquidaciones confirmadas">
-            <header className="selector-entregas__header"><h3>Liquidaciones confirmadas</h3>
-                <span>{elegidas.length} seleccionadas</span></header>
-            {!form.values.id_empresa ? <NotasDetalle texto="Selecciona la empresa para ver sus liquidaciones disponibles." />
-                : !disponibles.length ? <NotasDetalle texto="No hay liquidaciones confirmadas disponibles para esta empresa." />
-                : <>
-                    <div className="selector-entregas__acciones">
-                        <button type="button" className="btn btn-outline" disabled={saving} onClick={() => set(disponibles.map(o => o.value))}>Seleccionar todas</button>
-                        <button type="button" className="btn btn-outline" disabled={saving} onClick={() => set([])}>Limpiar selección</button>
-                    </div>
-                    <div className="selector-entregas__lista">{[...disponibles].sort(compararOpciones).map(option => <label key={option.value}
-                        className={`selector-entregas__item${seleccion.has(option.value) ? ' is-selected' : ''}`}>
-                        <input type="checkbox" disabled={saving} checked={seleccion.has(option.value)}
-                            onChange={event => set(event.target.checked ? [...seleccion, option.value] : [...seleccion].filter(id => id !== option.value))} />
-                        <span>{option.label}</span>
-                    </label>)}</div>
-                </>}
-            <footer className="selector-entregas__resumen"><span>Total neto de la factura</span>
-                <strong>{dinero(elegidas.reduce((sum, option) => sum + Number(option.registro.total_liquidacion), 0))}</strong></footer>
-        </section>}
+            : <SelectorMultiple title="Liquidaciones confirmadas" counter={`${elegidas.length} seleccionadas`}
+                options={[...disponibles].sort(compararOpciones).map(option => ({ id: option.value, label: <span>{option.label}</span> }))}
+                selected={seleccion} onChange={set} onSelectAll={() => set(disponibles.map(option => option.value))} disabled={saving}
+                fallback={!form.values.id_empresa ? <NotasDetalle texto="Selecciona la empresa para ver sus liquidaciones disponibles." />
+                    : !disponibles.length ? <NotasDetalle texto="No hay liquidaciones confirmadas disponibles para esta empresa." /> : null}
+                summary={<><span>Total neto de la factura</span>
+                    <strong>{dinero(elegidas.reduce((sum, option) => sum + Number(option.registro.total_liquidacion), 0))}</strong></>} />}
     </>;
 }

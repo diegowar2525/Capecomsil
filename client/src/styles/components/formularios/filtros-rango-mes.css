@@ -1,0 +1,30 @@
+.filtro-mes {
+    display: grid;
+    gap: .5rem;
+    color: var(--report-text-secondary);
+    font-size: .9rem;
+}
+
+.filtro-mes input,
+.filtro-mes select {
+    padding: .7rem 1rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--report-input-border);
+    border-radius: 8px;
+    color: var(--report-text);
+    font: inherit;
+}
+
+.filtros-rango-mes {
+    display: grid;
+    align-items: end;
+    gap: .75rem;
+    width: 100%;
+    min-width: 0;
+    flex: 0 1 23rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+    .filtros-rango-mes { flex-basis: 100%; }
+}

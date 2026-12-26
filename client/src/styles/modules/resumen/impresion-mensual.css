@@ -1,0 +1,99 @@
+.informe-impresion:has(.resumen-mes-impreso) .informe-membrete > img { width: 48mm; }
+.informe-impresion .resumen-mes-impreso {
+    margin-bottom: 0;
+    break-inside: avoid;
+}
+.informe-impresion .resumen-mes-impreso + .resumen-mes-impreso { break-before: page; }
+.informe-impresion .resumen-mes-dividido { break-inside: auto; }
+.informe-impresion .resumen-parte-impresa {
+    display: flow-root;
+    width: 273mm;
+    break-inside: avoid;
+}
+.informe-impresion .resumen-continuacion-impresa { margin-top: 3mm; }
+.informe-impresion .resumen-continuacion-impresa > .resumen-mes-titulo { display: none; }
+.informe-impresion .resumen-mes-dividido .resumen-continuacion-impresa {
+    break-before: page;
+    margin-top: 0;
+}
+.informe-impresion .resumen-mes-dividido .resumen-continuacion-impresa > .resumen-mes-titulo { display: block; }
+.informe-impresion .resumen-mes-contenido-impreso {
+    display: flow-root;
+    width: 273mm;
+}
+.informe-impresion .informe-paneles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3mm; align-items: stretch; }
+.informe-impresion .informe-paneles.resumen-tablas-facturacion {
+    grid-template-columns: minmax(0, 13fr) minmax(0, 7fr);
+}
+.informe-impresion .resumen-mes-impreso :is(.resumen-mes-titulo, .resumen-encabezado-mes) {
+    background: var(--accent-light);
+    border-bottom: 1px solid var(--accent-primary);
+    padding: 2mm;
+    margin: 4mm 0 2mm;
+    break-after: avoid;
+}
+.informe-impresion .resumen-encabezado-mes {
+    align-items: start;
+    break-inside: avoid;
+}
+.informe-impresion .resumen-encabezado-mes h2 {
+    margin: 0;
+    color: var(--report-value);
+}
+.informe-impresion .resumen-tablas-facturacion > .resumen-panel {
+    display: flex;
+    border: 1px solid var(--report-border);
+    border-radius: 2mm;
+    overflow: hidden;
+}
+.informe-impresion .resumen-tablas-facturacion > .resumen-panel h2 {
+    padding: 0 2mm;
+}
+.informe-impresion .informe-paneles .informe-tabla { table-layout: auto; font-size: 8pt; }
+.informe-impresion .informe-paneles .informe-tabla td,
+.informe-impresion .informe-paneles .informe-tabla th { padding: 1.2mm .8mm; }
+.informe-impresion .resumen-tablas-facturacion .informe-tabla :is(thead, tfoot, tr) { height: 1px; }
+.informe-impresion .resumen-tablas-facturacion .informe-tabla :is(tbody, .informe-tabla-espacio) { height: 100%; }
+.informe-impresion .resumen-tablas-facturacion .informe-tabla .informe-tabla-espacio td {
+    padding: 0;
+    border: 0;
+}
+.informe-impresion .resumen-tablas-facturacion .informe-tabla {
+    line-height: 1.2;
+}
+.informe-impresion .resumen-tablas-facturacion .informe-tabla :is(td, th) {
+    padding-block: .55mm;
+}
+/* Si una parte aún es alta, reduce el espacio de las filas, no la letra. */
+.informe-impresion .resumen-parte-densa .resumen-tablas-facturacion .informe-tabla :is(td, th) {
+    line-height: 1.05;
+    padding-block: .12mm;
+}
+.informe-impresion .resumen-periodo-print .resumen-aviso { padding: 1.5mm; font-size: 8pt; margin: 2mm 0; }
+.informe-impresion:has(.resumen-mes-impreso) .informe-pie { display: none; }
+
+@media print {
+    .informe-impresion .resumen-movimientos-paginados { break-inside: auto; }
+    .informe-impresion .resumen-movimientos-paginados .resumen-tablas-facturacion {
+        display: block;
+    }
+    .informe-impresion .resumen-movimientos-paginados :is(.resumen-cobros-clientes, .resumen-pagos-proveedores) {
+        display: block;
+        overflow: visible;
+    }
+    .informe-impresion .resumen-movimientos-paginados :is(.resumen-cobros-clientes, .resumen-pagos-proveedores) .informe-tabla {
+        height: auto;
+    }
+    .informe-impresion .resumen-movimientos-paginados .resumen-pagos-proveedores {
+        margin-top: 3mm;
+    }
+}
+
+@media screen {
+    .informe-impresion-midiendo {
+        display: block;
+        position: fixed;
+        visibility: hidden;
+        width: 273mm;
+    }
+}

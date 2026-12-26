@@ -1,0 +1,42 @@
+.resumen-page,
+.dashboard-page {
+    max-width: 1500px;
+    margin-inline: auto;
+}
+
+.panel-informe {
+    min-width: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--report-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.resumen-panel h2,
+.panel-informe--destacado h2 {
+    font-size: 1.05rem;
+    padding: 1.1rem;
+    margin: 0;
+}
+
+@media screen {
+    .resumen-page .resumen-panel h2,
+    .dashboard-page .panel-informe--destacado h2 {
+        padding: .65rem;
+        font-size: .95rem;
+    }
+}
+
+.panel-informe-encabezado {
+    padding-bottom: .75rem;
+    border-bottom: 1px solid var(--report-border);
+}
+
+.panel-informe.panel-informe--destacado {
+    padding: clamp(1rem, 2vw, 1.5rem);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.panel-informe--destacado h2 { margin: 0; font-size: 1.12rem; }
+.panel-informe--destacado p { margin: .35rem 0 0; color: var(--report-text-secondary); font-size: .9rem; }

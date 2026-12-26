@@ -2,7 +2,7 @@ import { dinero } from '../../domain/dinero.js';
 import { columnasVigencia, configurarVigencias } from '../../domain/vigencias.js';
 import { ConsultaCatalogo } from '../../components/CatalogoConectado/ConsultaCatalogo.jsx';
 import { InformeConsulta } from '../../components/InformeConsulta/InformeConsulta.jsx';
-import { TablaInforme } from '../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../components/TablaInforme/TablaInforme.jsx';
 import { mostrarPeriodoMensual } from '../../domain/fechas.js';
 import { filtrarOrdenarCatalogo, opcionesFiltro } from '../../domain/catalogoFiltros.js';
 import { requestJson } from '../../services/http.js';

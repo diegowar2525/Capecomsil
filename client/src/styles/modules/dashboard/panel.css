@@ -11,7 +11,7 @@
     gap: .75rem 1rem;
 }
 .dashboard-cabecera .page-header { margin: 0; }
-.dashboard-cabecera .resumen-filtros-rango { margin-inline-start: auto; }
+.dashboard-cabecera .filtros-rango-mes { margin-inline-start: auto; }
 
 .dashboard-trazado-scroll {
     grid-column: 1 / -1;
@@ -19,28 +19,11 @@
     padding-block: .25rem;
 }
 
-.dashboard-panel-encabezado {
-    padding-bottom: .75rem;
-    border-bottom: 1px solid var(--report-border);
-}
-
 .dashboard-graficos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
 }
-
-.dashboard-panel {
-    min-width: 0;
-    padding: clamp(1rem, 2vw, 1.5rem);
-    background: var(--bg-surface);
-    border: 1px solid var(--report-border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-}
-
-.dashboard-panel h2 { margin: 0; font-size: 1.12rem; }
-.dashboard-panel p { margin: .35rem 0 0; color: var(--report-text-secondary); font-size: .9rem; }
 
 .dashboard-evolucion {
     --trazo: var(--accent-primary);

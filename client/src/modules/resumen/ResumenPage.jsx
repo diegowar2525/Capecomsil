@@ -32,13 +32,13 @@ function VistaResumen({ view, desde, hasta, onDesde, onHasta, cliente, onCliente
         <div className="resumen-toolbar resumen-filtros">
             <FiltrosRangoMes desde={desde} hasta={hasta} onDesde={onDesde} onHasta={onHasta} />
             {!monthly && <div className="resumen-filtros-cobro" role="group" aria-label="Filtros de cobro">
-                <div className="resumen-mes">
+                <div className="filtro-mes">
                     <label htmlFor={`${id}-cliente`}>Cliente</label>
                     <SelectField id={`${id}-cliente`} label="Cliente" searchable emptyLabel="Todos los clientes"
                         options={Array.from(opciones, ([value, label]) => ({ value, label }))} value={cliente.id}
                         onChange={event => onCliente({ id: event.target.value, nombre: opciones.get(event.target.value) ?? '' })} />
                 </div>
-                <div className="resumen-mes">
+                <div className="filtro-mes">
                     <label htmlFor={`${id}-estado`}>Estado de cobro</label>
                     <SelectField id={`${id}-estado`} label="Estado de cobro" searchable emptyLabel={estadosCobro.todas}
                         options={Object.entries(estadosCobro).filter(([value]) => value !== 'todas').map(([value, label]) => ({ value, label }))}

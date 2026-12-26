@@ -1,7 +1,8 @@
+import { PanelInforme } from '../../../components/PanelInforme/PanelInforme.jsx';
 import { RecibosMechita } from './RecibosMechita.jsx';
 import { dinero } from '../../../domain/dinero.js';
 import { importeFactura, ingresoVisual } from '../../../domain/importeVisual.js';
-import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { TablaInforme } from '../../../components/TablaInforme/TablaInforme.jsx';
 import { columnasConceptos, ingresosPorEmpresa, ordenFactura, totalesFacturacionMensual, totalesFacturasCobrosMes, totalesPagosProveedores } from '../domain/resumen.js';
 
 import { importeCierre } from '../domain/importe-cierre.js';
@@ -107,13 +108,11 @@ export function MensualContenido({ data, compact = false, encabezado, refresh })
     ];
     const consumo = data.consumo_mechita;
     const facturacionCostos = <>
-            <section className="resumen-panel resumen-facturacion resumen-tabla-tono" data-tono="actividad">
-                <h2>Ingresos de servicios de {nombreMes(data.mes)}</h2>
+            <PanelInforme title={<>Ingresos de servicios de {nombreMes(data.mes)}</>} className="resumen-facturacion resumen-tabla-tono" data-tono="actividad">
                 <TablaInforme fillHeight columns={columnasIngresos} rows={ingresos}
                     totals={{ viajes: totalesFacturacion.viajes, galones: totalesFacturacion.galones, generado }} />
-            </section>
-            <section className="resumen-panel resumen-tabla-tono" data-tono="rosa">
-                <h2>Costos y gastos del mes</h2>
+            </PanelInforme>
+            <PanelInforme title="Costos y gastos del mes" className="resumen-tabla-tono" data-tono="rosa">
                 <TablaInforme fillHeight columns={[...columnasConceptos, { key: 'porcentaje', label: '% del total', numeric: true, format: value => `${value.toFixed(2)}%` }]}
                     rows={data.conceptos.map(row => ({
                         ...row,
@@ -134,36 +133,33 @@ export function MensualContenido({ data, compact = false, encabezado, refresh })
                             {Number(consumo.ajuste)!==0 && ' · Ajuste '+dinero(consumo.ajuste)} · Saldo actual {dinero(consumo.saldo)}</div>
                     </> : <div>Pendiente de facturar {dinero(consumo.pendiente_facturar)}</div>}
                 </div>}
-            </section>
+            </PanelInforme>
     </>;
-    const cobrosClientes = <section className="resumen-panel resumen-facturacion resumen-cobros-clientes">
-        <h2>Facturas emitidas y cobros del mes</h2>
+    const cobrosClientes = <PanelInforme title="Facturas emitidas y cobros del mes" className="resumen-facturacion resumen-cobros-clientes">
         <TablaInforme columns={columnasFacturasClientes(compact)}
             groups={gruposFacturasClientes} rows={facturasClientes}
             totals={totalesClientes} totalLabel="Totales del mes"
             empty="No hay facturas emitidas ni cobros registrados en este mes." />
-    </section>;
-    const pagosProveedores = <section className="resumen-panel resumen-pagos-proveedores">
-        <h2>Pagos a proveedores</h2>
+    </PanelInforme>;
+    const pagosProveedores = <PanelInforme title="Pagos a proveedores" className="resumen-pagos-proveedores">
         <TablaInforme columns={columnasPagos} groups={gruposProveedores} rows={proveedores}
             totals={totalesProveedores} empty="No hay pagos a proveedores en este mes." />
-    </section>;
+    </PanelInforme>;
 
     const prestamos = (Number(data.entradas_prestamos)>0 || Number(data.salidas_prestamos)>0) &&
-        <section className="resumen-panel">
-            <h2>Préstamos y devoluciones</h2>
+        <PanelInforme title="Préstamos y devoluciones">
             <p>Entradas {dinero(data.entradas_prestamos)} · Salidas {dinero(data.salidas_prestamos)}</p>
             <p>Incluidos en el flujo de caja. El resultado operativo se conserva.</p>
-        </section>;
+        </PanelInforme>;
     if (compact) return <>
         <section className="resumen-parte-impresa">
             {encabezado}
-            <div className="resumen-tablas-mes resumen-tablas-facturacion">{facturacionCostos}</div>
+            <div className="informe-paneles resumen-tablas-facturacion">{facturacionCostos}</div>
         </section>
         <section className="resumen-parte-impresa resumen-continuacion-impresa">
             <h2 className="resumen-mes-titulo">{nombreMes(data.mes)} · continuación</h2>
-            <div className="resumen-tablas-mes resumen-tablas-facturacion">{cobrosClientes}{pagosProveedores}{prestamos}</div>
+            <div className="informe-paneles resumen-tablas-facturacion">{cobrosClientes}{pagosProveedores}{prestamos}</div>
         </section>
     </>;
-    return <div className="resumen-tablas-mes resumen-tablas-facturacion">{facturacionCostos}{cobrosClientes}{pagosProveedores}{prestamos}</div>;
+    return <div className="informe-paneles resumen-tablas-facturacion">{facturacionCostos}{cobrosClientes}{pagosProveedores}{prestamos}</div>;
 }

@@ -1,4 +1,5 @@
-import { TablaInforme } from '../../../components/InformeImpresion/InformeImpresion.jsx';
+import { PanelInforme } from '../../../components/PanelInforme/PanelInforme.jsx';
+import { TablaInforme } from '../../../components/TablaInforme/TablaInforme.jsx';
 import { KpisResumen } from './KpisResumen.jsx';
 import { importeFactura, importeVisual, ingresoVisual, salidaVisual } from '../../../domain/importeVisual.js';
 import { nombreMes } from '../../../domain/fechas.js';
@@ -52,10 +53,9 @@ export function ConsolidadoContenido({ data, onVerMes }) {
             ['Resultado del período', importeVisual(totalesResumen.resultado)],
             ['Flujo neto', importeVisual(totales.flujo_registrado)]
         ]} />
-        <section className="resumen-panel">
-            <h2>Totales del período</h2>
+        <PanelInforme title="Totales del período">
             <TablaInforme columns={columnas} groups={gruposConsolidado} rows={filas}
                 totals={{ ...totales, ...totalesResumen }} />
-        </section>
+        </PanelInforme>
     </div>;
 }

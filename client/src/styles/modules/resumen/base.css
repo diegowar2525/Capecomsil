@@ -7,23 +7,6 @@
     flex-wrap: wrap;
 }
 
-.resumen-mes {
-    display: grid;
-    gap: .5rem;
-    color: var(--report-text-secondary);
-    font-size: .9rem;
-}
-
-.resumen-mes input,
-.resumen-mes select {
-    padding: .7rem 1rem;
-    background: var(--bg-surface);
-    border: 1px solid var(--report-input-border);
-    border-radius: 8px;
-    color: var(--report-text);
-    font: inherit;
-}
-
 .resumen-toolbar-actions {
     display: flex;
     gap: .6rem;
@@ -41,33 +24,24 @@
     gap: .85rem 1.25rem;
 }
 
-.resumen-filtros-rango,
 .resumen-filtros-cobro {
     display: grid;
     align-items: end;
     gap: .75rem;
     width: 100%;
     min-width: 0;
-}
-
-.resumen-filtros-rango {
-    flex: 0 1 23rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.resumen-filtros-cobro {
     flex: 0 1 25rem;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 
-.resumen-filtros .resumen-mes input[type="month"],
+.resumen-filtros .filtro-mes input[type="month"],
 .resumen-filtros .select-buscable-boton,
 .resumen-filtros .resumen-toolbar-actions .btn {
     min-height: 2.75rem;
     box-sizing: border-box;
 }
 
-.resumen-filtros .resumen-mes input[type="month"] {
+.resumen-filtros .filtro-mes input[type="month"] {
     width: 100%;
     min-width: 0;
     padding: .5rem .65rem;
@@ -83,7 +57,6 @@
 }
 
 @media (max-width: 600px) {
-    .resumen-filtros-rango,
     .resumen-filtros-cobro { flex-basis: 100%; }
     .resumen-filtros-cobro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .resumen-filtros .resumen-toolbar-actions { margin-inline-start: 0; }

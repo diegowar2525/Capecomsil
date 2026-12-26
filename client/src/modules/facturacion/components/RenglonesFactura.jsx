@@ -1,4 +1,5 @@
 import { CatalogoForm } from '../../../components/CatalogoConectado/CatalogoForm.jsx';
+import { ResumenSeleccion } from '../../../components/SelectorMultiple/SelectorMultiple.jsx';
 import { dinero } from '../../../domain/dinero.js';
 
 export const renglonVacio = () => ({
@@ -45,10 +46,10 @@ export function RenglonesFactura({ form, disponibles, saving }) {
                     onClick={() => cambiar('renglones', renglones.filter((_, index) => index !== i))}>Quitar renglón</button>
             </fieldset>;
         })}
-        <div className="selector-entregas__resumen">
+        <ResumenSeleccion as="div">
             <button type="button" className="btn btn-outline" disabled={renglones.length >= 200}
                 onClick={() => cambiar('renglones', [...renglones, renglonVacio()])}>Agregar renglón</button>
             <span>Total de los renglones <strong>{dinero(total)}</strong></span>
-        </div>
+        </ResumenSeleccion>
     </fieldset>;
 }

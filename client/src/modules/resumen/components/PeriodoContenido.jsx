@@ -1,3 +1,4 @@
+import { PanelInforme } from '../../../components/PanelInforme/PanelInforme.jsx';
 import { useEffect, useRef } from 'react';
 import { importeVisual, ingresoVisual, salidaVisual } from '../../../domain/importeVisual.js';
 import { nombreMes } from '../../../domain/fechas.js';
@@ -28,10 +29,10 @@ export function PeriodoContenido({ data, print = false, mesDetalle, refresh }) {
             <div className="resumen-mes-contenido-impreso">
                 <MensualContenido data={mes} compact encabezado={<EncabezadoMes mes={mes} print />} />
             </div>
-        </section> : <details className="resumen-panel resumen-mes-detalle" key={mes.mes}
+        </section> : <PanelInforme as="details" className="resumen-mes-detalle" key={mes.mes}
             open={mes.mes === mesDetalle || undefined}>
             <EncabezadoMes mes={mes} />
-            <div className="resumen-mes-contenido"><MensualContenido data={mes} refresh={refresh} /></div>
-        </details>)}
+            <div className="informe-contenido"><MensualContenido data={mes} refresh={refresh} /></div>
+        </PanelInforme>)}
     </div>;
 }
