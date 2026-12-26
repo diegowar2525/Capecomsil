@@ -70,6 +70,47 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   await editar('2026-01-01','35');
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-10',null)).saldo),60);
   assert.equal(Number((await service.listar()).find(r=>r.id_vehiculo===corregido).saldo),65);
+
+  const { rows: [{ id_vehiculo: retroactivo }] } = await pool.query(`
+   INSERT INTO vehiculo(placa, capacidad_transporte) VALUES ('FUEL-RETRO', 1000) RETURNING id_vehiculo`);
+  const apertura = { fecha_inicio: '2026-12-01', saldo_inicial: '40' };
+  await service.guardar(retroactivo, { ...apertura, accion: 'CONFIGURAR', capacidad_galones: '100' }, null);
+  await pool.query(`INSERT INTO abastecimiento_combustible(id_vehiculo, fecha_hora, galones, monto, tanque_lleno)
+   VALUES ($1, '2026-12-02', 10, 30, false), ($1, '2026-12-07', 3, 9, false)`, [retroactivo]);
+  await service.guardar(retroactivo, {
+   accion: 'AJUSTAR', fecha: '2026-12-02', nivel_real: '70', motivo: 'Lectura al cierre'
+  }, null);
+  const saldoAlCierre = async fecha => Number((await service.saldoParaViaje(pool, retroactivo, fecha, null)).saldo);
+  assert.equal(await saldoAlCierre('2026-12-02'), 70);
+  assert.equal(await saldoAlCierre('2026-12-07'), 73);
+  const { referencia: idMedicion } = (await service.movimientos(retroactivo)).find(m => m.tipo === 'AJUSTE');
+  // La versión anterior guardaba cero aquí para las mediciones al cierre.
+  await pool.query('UPDATE combustible_ajuste_recalculo SET movimientos_previos_del_dia = 0 WHERE id_ajuste = $1', [idMedicion]);
+
+  const editarAperturaRetroactiva = (fecha_inicio, saldo_inicial) => service.guardar(retroactivo, {
+   accion: 'EDITAR_APERTURA', fecha_inicio, saldo_inicial
+  }, null);
+  await editarAperturaRetroactiva('2026-12-01', '41');
+  assert.equal(await saldoAlCierre('2026-12-01'), 41);
+  assert.equal(await saldoAlCierre('2026-12-02'), 70);
+  assert.equal(await saldoAlCierre('2026-12-07'), 73);
+  const medicionRetroactiva = (await service.movimientos(retroactivo)).find(m => m.tipo === 'AJUSTE');
+  assert.equal(Number(medicionRetroactiva.nivel_real), 70);
+  assert.equal(Number(medicionRetroactiva.galones), 19);
+
+  await editarAperturaRetroactiva('2026-12-03', '70');
+  await editarAperturaRetroactiva('2026-12-01', '41');
+  assert.equal(await saldoAlCierre('2026-12-02'), 70);
+  assert.equal(await saldoAlCierre('2026-12-07'), 73);
+
+  // Reproduce un saldo afectado por la versión anterior y verifica su recuperación.
+  await pool.query('UPDATE combustible_ajuste_recalculo SET saldo_anterior = 41 WHERE id_ajuste = $1', [idMedicion]);
+  assert.equal(await saldoAlCierre('2026-12-02'), 80);
+  await service.modificarAjuste(retroactivo, idMedicion, 'EDITAR', {
+   fecha: '2026-12-02', nivel_real: '70', motivo: 'Lectura al cierre'
+  }, null);
+  assert.equal(await saldoAlCierre('2026-12-02'), 70);
+  assert.equal(await saldoAlCierre('2026-12-07'), 73);
  }finally{
   pool.connect=connect;pool.query=query;await isolated.end();await admin.query('ROLLBACK');await admin.query('SET search_path TO public');
   await admin.query('DROP SCHEMA '+schema+' CASCADE');admin.release();await pool.end();

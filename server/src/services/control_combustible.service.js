@@ -75,12 +75,12 @@ const validarApertura = async (client, data, capacidad) => {
     return { saldo, fecha };
 };
 
-const corregirApertura = async (client, id, fecha, saldo) => {
-    // Las cargas y los viajes solo tienen fecha. Conserva la porción del día
-    // que ya estaba reflejada al registrar cada medición física.
+const prepararMedicionesExistentes = async (client, id) => {
+    // Recupera qué movimientos del día ya estaban reflejados en cada lectura
+    // a partir del saldo aplicado, incluso si lo escribió un recálculo anterior.
     await client.query(`
         INSERT INTO combustible_ajuste_recalculo (id_ajuste, movimientos_previos_del_dia)
-        SELECT a.id_ajuste, a.saldo_anterior - COALESCE((
+        SELECT a.id_ajuste, COALESCE(r.saldo_anterior, a.saldo_anterior) - COALESCE((
             SELECT sum(m.galones)
             FROM combustible_movimiento m
             LEFT JOIN combustible_ajuste anterior ON m.tipo = 'AJUSTE' AND anterior.id_ajuste = m.referencia
@@ -90,11 +90,29 @@ const corregirApertura = async (client, id, fecha, saldo) => {
               )))
         ), 0)
         FROM combustible_ajuste a
+        JOIN combustible_control c USING (id_vehiculo)
+        LEFT JOIN combustible_ajuste_recalculo r USING (id_ajuste)
         WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL
-          AND NOT EXISTS (SELECT 1 FROM combustible_ajuste_recalculo r WHERE r.id_ajuste = a.id_ajuste)
+          AND (a.fecha >= c.fecha_inicio OR r.id_ajuste IS NULL)
+        ON CONFLICT (id_ajuste) DO UPDATE SET movimientos_previos_del_dia = EXCLUDED.movimientos_previos_del_dia
     `, [id]);
-    await client.query('UPDATE combustible_control SET fecha_inicio = $2, saldo_inicial = $3 WHERE id_vehiculo = $1',
-        [id, fecha, saldo]);
+};
+
+const establecerMedicionAlCierre = async (client, idAjuste) => {
+    await client.query(`
+        INSERT INTO combustible_ajuste_recalculo (id_ajuste, movimientos_previos_del_dia)
+        SELECT a.id_ajuste, COALESCE((
+            SELECT SUM(m.galones)
+            FROM combustible_movimiento m
+            WHERE m.id_vehiculo = a.id_vehiculo AND m.fecha = a.fecha
+              AND m.tipo NOT IN ('APERTURA', 'AJUSTE')
+        ), 0)
+        FROM combustible_ajuste a WHERE a.id_ajuste = $1
+        ON CONFLICT (id_ajuste) DO UPDATE SET movimientos_previos_del_dia = EXCLUDED.movimientos_previos_del_dia
+    `, [idAjuste]);
+};
+
+const recalcularMediciones = async (client, id) => {
     await client.query(`
         WITH mediciones AS (
             SELECT a.id_ajuste, a.fecha, a.registrado_en, a.nivel_real,
@@ -105,7 +123,8 @@ const corregirApertura = async (client, id, fecha, saldo) => {
                       AND (m.fecha < a.fecha OR (m.fecha = a.fecha AND m.tipo = 'APERTURA'))
                 ), 0) AS saldo_base
             FROM combustible_ajuste a JOIN combustible_ajuste_recalculo r USING (id_ajuste)
-            WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL AND a.fecha >= $2::date
+            JOIN combustible_control c USING (id_vehiculo)
+            WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL AND a.fecha >= c.fecha_inicio
         ), saldos AS (
             SELECT id_ajuste, saldo_base + COALESCE(
                 lag(nivel_real - saldo_base) OVER (ORDER BY fecha, registrado_en, id_ajuste), 0
@@ -114,53 +133,14 @@ const corregirApertura = async (client, id, fecha, saldo) => {
         )
         UPDATE combustible_ajuste_recalculo r SET saldo_anterior = s.saldo_anterior
         FROM saldos s WHERE r.id_ajuste = s.id_ajuste
-    `, [id, fecha]);
-};
-
-// Conserva el orden histórico de las mediciones y su instante real de registro.
-// Los movimientos sin hora se consideran anteriores a una medición nueva del mismo día.
-const prepararMedicionesExistentes = async (client, id) => {
-    await client.query(`
-        INSERT INTO combustible_ajuste_recalculo (id_ajuste, movimientos_previos_del_dia)
-        SELECT a.id_ajuste,
-            a.saldo_anterior
-            - COALESCE((SELECT SUM(m.galones) FROM combustible_movimiento m
-                WHERE m.id_vehiculo = a.id_vehiculo AND m.tipo <> 'AJUSTE'
-                  AND m.fecha <= a.fecha), 0)
-            - COALESCE((SELECT SUM(m.galones) FROM combustible_movimiento m
-                JOIN combustible_ajuste anterior ON m.tipo = 'AJUSTE' AND m.referencia = anterior.id_ajuste AND anterior.anulado_en IS NULL
-                WHERE m.id_vehiculo = a.id_vehiculo AND
-                  (anterior.fecha, anterior.registrado_en, anterior.id_ajuste)
-                  < (a.fecha, a.registrado_en, a.id_ajuste)), 0)
-        FROM combustible_ajuste a
-        WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL
-          AND NOT EXISTS (SELECT 1 FROM combustible_ajuste_recalculo r WHERE r.id_ajuste = a.id_ajuste)
     `, [id]);
 };
 
-const recalcularMediciones = async (client, id) => {
-    const { rows: ajustes } = await client.query(`
-        SELECT a.id_ajuste, a.fecha::text AS fecha, a.nivel_real,
-               r.movimientos_previos_del_dia AS desplazamiento
-        FROM combustible_ajuste a
-        JOIN combustible_ajuste_recalculo r USING (id_ajuste)
-        JOIN combustible_control c USING (id_vehiculo)
-        WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL AND a.fecha >= c.fecha_inicio
-        ORDER BY a.fecha, a.registrado_en, a.id_ajuste
-    `, [id]);
-    let acumulado = 0;
-    for (const ajuste of ajustes) {
-        const { rows: [{ base }] } = await client.query(`
-            SELECT COALESCE(SUM(galones), 0) AS base
-            FROM combustible_movimiento
-            WHERE id_vehiculo = $1 AND tipo <> 'AJUSTE' AND fecha <= $2::date
-        `, [id, ajuste.fecha]);
-        const anterior = Number(base) + acumulado + Number(ajuste.desplazamiento);
-        const diferencia = Number(ajuste.nivel_real) - anterior;
-        await client.query(`UPDATE combustible_ajuste_recalculo
-            SET saldo_anterior = $2 WHERE id_ajuste = $1`, [ajuste.id_ajuste, anterior]);
-        acumulado += diferencia;
-    }
+const corregirApertura = async (client, id, fecha, saldo) => {
+    await prepararMedicionesExistentes(client, id);
+    await client.query('UPDATE combustible_control SET fecha_inicio = $2, saldo_inicial = $3 WHERE id_vehiculo = $1',
+        [id, fecha, saldo]);
+    await recalcularMediciones(client, id);
 };
 
 const guardar = async (id, data, usuario) => {
@@ -204,8 +184,7 @@ const guardar = async (id, data, usuario) => {
                 VALUES ($1, $2::date, $3, $4, $5, $6)
                 RETURNING id_ajuste
             `, [id, fecha, row.saldo, nivel, motivo, usuario]);
-            await client.query(`INSERT INTO combustible_ajuste_recalculo
-                (id_ajuste, movimientos_previos_del_dia) VALUES ($1, 0)`, [nuevo.id_ajuste]);
+            await establecerMedicionAlCierre(client, nuevo.id_ajuste);
             await recalcularMediciones(client, id);
         } else throw createHttpError('Acción inválida', 400);
         await client.query('COMMIT');
@@ -255,8 +234,7 @@ const modificarAjuste = async (id, idAjuste, accion, data, usuario) => {
                 modificado_en=clock_timestamp(), modificado_por=$5 WHERE id_ajuste=$1`,
                 [idAjuste,fechaNueva,nivelNuevo,motivoNuevo,usuario]);
             // Una medición editada se interpreta al cierre de su nueva fecha efectiva.
-            await client.query(`UPDATE combustible_ajuste_recalculo
-                SET movimientos_previos_del_dia=0 WHERE id_ajuste=$1`,[idAjuste]);
+            await establecerMedicionAlCierre(client, idAjuste);
         }
         await recalcularMediciones(client,id);
         await client.query('COMMIT');
