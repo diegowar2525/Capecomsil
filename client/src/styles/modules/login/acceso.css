@@ -21,7 +21,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: url('../../assets/brand/cuadros-bloqueo.svg') left top / 100% auto repeat-y;
+    background: url('../../../assets/brand/cuadros-bloqueo.svg') left top / 100% auto repeat-y;
     opacity: .3;
     transform: perspective(220vw) rotateY(9deg) scaleX(1.09);
     transform-origin: left center;
