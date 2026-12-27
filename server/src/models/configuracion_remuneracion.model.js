@@ -11,6 +11,7 @@ const findAll = async (client = pool) => {
             fecha_fin::text AS fecha_fin
         FROM
             configuracion_remuneracion
+        WHERE reemplazada_en IS NULL
         ORDER BY
             configuracion_remuneracion.vigente_desde DESC
     `);

@@ -49,4 +49,5 @@ export const routePermissions = Object.fromEntries(
 export const puedeVerRuta = (route, permisos, usuario) =>
     (!route.soloJefe || usuario?.rol === 'JEFE') &&
     (route.path !== '/consulta-costos-operativos' || permisos.includes('gastos.consultar')) &&
+    (!route.cualquieraDe || route.cualquieraDe.some(permiso => permisos.includes(permiso))) &&
     (!routePermissions[route.path] || permisos.includes(routePermissions[route.path]));

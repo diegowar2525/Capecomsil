@@ -16,6 +16,8 @@ const findAll = async (client = pool) => {
             (SELECT nombre FROM terminal t WHERE t.id_terminal=tarifa.id_terminal) AS nombre_terminal
         FROM
             tarifa
+        WHERE
+            reemplazada_en IS NULL
         ORDER BY
             id_tarifa DESC
     `);
@@ -110,6 +112,7 @@ const findVigenteForUpdate = async (client, idGasolinera, idTerminal, fecha, blo
             id_gasolinera = $1
             AND id_terminal = $2
             AND estado
+            AND reemplazada_en IS NULL
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> $3::timestamp
         ORDER BY
             id_tarifa

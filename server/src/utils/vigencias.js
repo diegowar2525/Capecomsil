@@ -8,7 +8,7 @@ const obtenerVigenciaEditable = async (client, tabla, pk, id) => {
         FROM ${tabla} WHERE ${pk} = $1 FOR UPDATE
     `, [id]);
     const actual = rows[0];
-    if (actual && (!actual.vigente || actual.estado === false)) {
+    if (actual && (!actual.vigente || actual.estado === false || actual.reemplazada_en != null)) {
         throw createHttpError("Solo se puede reemplazar una configuración vigente y activa", 409);
     }
     return actual ?? null;

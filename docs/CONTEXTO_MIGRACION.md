@@ -2,9 +2,15 @@
 
 ## Plan de edición de vigencias
 
-La primera etapa se limita a **Trayectos, peajes y viáticos**. El panel **Vigencias** permite consultar cada sentido, completar un hueco, dividir una vigencia o corregir su intervalo e importe. Compara la línea de tiempo en hora de Ecuador, el importe para un viaje pendiente y los importes de viajes guardados. La migración 095 conserva las versiones y referencias aplicadas. El historial general de peajes y viáticos se sustituye por la consulta dentro del trayecto.
+La primera etapa se limita a **Trayectos, peajes y viáticos**. El panel **Vigencias** permite consultar cada sentido, agregar un período, dividir una vigencia o corregir su intervalo e importe. Compara la línea de tiempo en hora de Ecuador, el importe para un viaje pendiente y los importes de viajes guardados. La migración 095 conserva las versiones y referencias aplicadas. El historial general de peajes y viáticos se sustituye por la consulta dentro del trayecto.
 
-Las siguientes etapas incluyen los períodos de trabajo de choferes, la mejora de la edición de las vigencias de **viático diario**, el acceso desde el formulario de Viajes y la extensión a combustible, remuneraciones, tarifas de transporte, tarifas por capacidad y modalidades. La corrección de costos ya guardados se mantiene como una operación independiente. La regla de $5 por segundo viaje corto conserva su configuración actual.
+La segunda etapa incorpora **Vigencias históricas** al catálogo **Configuración de remuneración**. Usa el mismo editor para el importe diario y el adicional por domingo o feriado. La migración 096 permite reemplazar una vigencia sin modificar las referencias ni los importes diarios aplicados. La vista previa compara las remuneraciones generadas con los importes que resultarían de la propuesta bajo sus mismas condiciones de trabajo.
+
+El catálogo de **Choferes** ofrece un panel de **Períodos de trabajo** para editar el primer ingreso y los reingresos por fecha de Ecuador, con fin inclusivo. La migración 097 registra las revisiones y conserva la cobertura aplicada a las remuneraciones generadas cuando cambia el período que las cubría. La vista previa muestra la cobertura propuesta y compara los viajes y remuneraciones de las fechas afectadas.
+
+**Configuración operativa** reúne las tarifas por gasolinera y terminal, las tarifas por capacidad, la remuneración y el combustible. Las rutas anteriores abren sus respectivas secciones y conservan los permisos de consulta. **Catálogos** contiene Trayectos y Feriados. La acción **Vigencias** de cada fila permite agregar un período, corregirlo o dividirlo con vista previa automática. La migración 098 conserva las referencias aplicadas de combustible y tarifas y audita las revisiones. Las tarifas se administran por combinación de gasolinera y terminal o por gasolinera y capacidad.
+
+Las siguientes etapas incluyen la mejora de la edición de las vigencias de **viático diario**, el acceso desde el formulario de Viajes y la extensión a modalidades de tarifa. La corrección de costos ya guardados se mantiene como una operación independiente. La regla de $5 por segundo viaje corto conserva su configuración actual.
 
 ## Viáticos por ruta — migración 063
 

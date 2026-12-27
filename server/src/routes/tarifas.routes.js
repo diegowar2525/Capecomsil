@@ -1,5 +1,7 @@
 const { exigirPermiso } = require("../middlewares/auth.middleware");
 const express = require("express");
+const { porTerminal } = require('../services/vigencias_operativas.service');
+const { registrarVigenciasHistoricas } = require('./vigencias_historicas.routes');
 
 const {
     getTarifas,
@@ -10,6 +12,7 @@ const {
 } = require("../controllers/tarifas.controller");
 
 const router = express.Router();
+registrarVigenciasHistoricas(router, '/:id/vigencias', 'tarifas', porTerminal);
 
 router.get("/", exigirPermiso("tarifas.consultar"), getTarifas);
 router.get("/:id", exigirPermiso("tarifas.consultar"), getTarifaById);

@@ -12,7 +12,7 @@ import { RowActions } from '../RowActions/RowActions.jsx';
 import { accionDisponible, organizarAcciones, accionesDeFila } from '../../domain/acciones.js';
 import { useAuth } from '../../modules/auth/hooks/useAuth.js';
 
-export function CatalogoConectado({ definition, controller, showHeader = true }) {
+export function CatalogoConectado({ definition, controller, showHeader = true, headerLevel = 'h1' }) {
     const {
         page,
         columns = [],
@@ -103,6 +103,8 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
         <section>
             {showHeader && <PageHeader
                 {...page}
+                as={headerLevel}
+                variant={headerLevel === 'h2' ? 'simple' : page.variant}
                 actionLabel={
                     !definition.editInCard &&
                         !loading &&
@@ -197,6 +199,7 @@ export function CatalogoConectado({ definition, controller, showHeader = true })
                     key={`${dialog.action.id}-${dialog.id ?? 'nuevo'}`}
                     {...dialog}
                     definition={modalDefinition}
+                    registros={data}
                     guardar={guardar}
                     eliminar={eliminar}
                     ejecutar={ejecutar}

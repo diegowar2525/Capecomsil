@@ -279,6 +279,86 @@ test("Viajes: registro HTTP, tarifas históricas, capacidad y rollback", async (
         assert.deepEqual((await isolated.query(`SELECT cv.id_viaje,cv.valor FROM costo_viaje cv JOIN viaje v USING(id_viaje)
             WHERE v.fecha_inicio='2026-10-07' AND cv.tipo_costo='VIATICO' ORDER BY cv.id_viaje`)).rows,
             [{ id_viaje: viajeCorto, valor: '5.00' }, { id_viaje: nuevoCorto.body.id_viaje, valor: '9.00' }]);
+
+        await isolated.query(`
+            UPDATE modalidad_tarifa_gasolinera SET vigente_hasta='2026-10-09' WHERE id_gasolinera=1;
+            INSERT INTO modalidad_tarifa_gasolinera(id_gasolinera, modalidad, vigente_desde)
+                VALUES (1,'POR_CAPACIDAD','2026-10-09');
+            INSERT INTO tarifa_capacidad(id_gasolinera,capacidad_galones,valor_por_galon,vigente_desde)
+                VALUES (1,4000,0.06,'2026-10-09'),(1,6000,0.09,'2026-10-09');
+            INSERT INTO vehiculo(placa,capacidad_transporte) VALUES ('VIG-OPERATIVA',4000);
+        `);
+        const datosViajeCapacidad = { ...primerCorto, fecha_inicio: '2026-10-10', id_vehiculo: 2 };
+        const viajeCapacidad = await post(datosViajeCapacidad);
+        assert.equal(viajeCapacidad.status, 201, JSON.stringify(viajeCapacidad.body));
+        const httpVigencias = async (ruta, data) => {
+            const respuesta = await authenticatedFetch(`http://127.0.0.1:${server.address().port}/api${ruta}`,
+                data ? { method: 'POST', body: JSON.stringify(data) } : undefined);
+            return { status: respuesta.status, body: await respuesta.json() };
+        };
+        const casos = [
+            {
+                ruta: '/configuraciones-combustible/vigencias', fecha: '2026-10-07T12:00',
+                desdeAlta: '2024-01-01T00:00', finAlta: '2025-01-01 00:00:00.000000',
+                valores: { precio_por_galon: '4', consumo_galones_km: '0.2' }, cambio: { precio_por_galon: '4.5' },
+                viaje: nuevoCorto.body.id_viaje, guardado: 3.08, propuesto: 8.20
+            },
+            {
+                ruta: '/tarifas/1/vigencias', fecha: '2026-10-07T12:00',
+                desdeAlta: '2025-01-01T00:00', finAlta: '2026-01-01 00:00:00.000000',
+                valores: { valor_por_galon: '0.05' }, cambio: { valor_por_galon: '0.055' },
+                viaje: nuevoCorto.body.id_viaje, guardado: 2.10, propuesto: 3
+            },
+            {
+                ruta: '/tarifas-capacidad/1/vigencias', fecha: '2026-10-10T12:00',
+                desdeAlta: '2026-10-08T00:00', finAlta: '2026-10-09 00:00:00.000000',
+                valores: { valor_por_galon: '0.08' }, cambio: { valor_por_galon: '0.085' },
+                viaje: viajeCapacidad.body.id_viaje, guardado: 3.60, propuesto: 4.80
+            }
+        ];
+        async function guardarRevision(ruta, datos) {
+            const previa = await httpVigencias(ruta + '/vista-previa', datos);
+            assert.equal(previa.status, 200, JSON.stringify(previa.body));
+            const resultado = await httpVigencias(ruta, { ...datos, motivo: 'Revisión de prueba', version: previa.body.version });
+            assert.equal(resultado.status, 201, JSON.stringify(resultado.body));
+            return resultado.body;
+        }
+        for (const caso of casos) {
+            const inicial = await httpVigencias(caso.ruta);
+            assert.equal(inicial.status, 200);
+            assert.equal(inicial.body.vigencias.length, 1);
+            const original = inicial.body.vigencias[0];
+            const datos = { operacion: 'dividir', id_vigencia: original.id, desde: caso.fecha, ...caso.valores };
+            const previa = await httpVigencias(caso.ruta + '/vista-previa', datos);
+            assert.equal(previa.status, 200, JSON.stringify(previa.body));
+            const impacto = previa.body.impactos.find(fila => fila.id_viaje === caso.viaje);
+            assert.deepEqual([Number(impacto.guardado), Number(impacto.propuesto)], [caso.guardado, caso.propuesto]);
+            assert.equal((await httpVigencias(caso.ruta, { ...datos, version: previa.body.version })).status, 400);
+            assert.equal((await httpVigencias(caso.ruta, { ...datos, motivo: 'Prueba', version: 'obsoleta' })).status, 409);
+            const dividido = await guardarRevision(caso.ruta, datos);
+            assert.equal(dividido.hasta, original.hasta);
+            const corregido = await guardarRevision(caso.ruta, { ...datos, operacion: 'corregir', id_vigencia: dividido.id,
+                hasta: dividido.hasta, ...caso.cambio });
+            assert.notEqual(corregido.id, dividido.id);
+            const alta = await guardarRevision(caso.ruta, { operacion: 'completar', desde: caso.desdeAlta, ...caso.valores });
+            assert.equal(alta.hasta, caso.finAlta);
+            assert.equal((await httpVigencias(caso.ruta)).body.vigencias.length, 3);
+        }
+        const nuevoTerminal = await post(primerCorto);
+        assert.equal(nuevoTerminal.status, 201, JSON.stringify(nuevoTerminal.body));
+        assert.equal(nuevoTerminal.body.detalles[0].valor_transporte, '3.30');
+        assert.equal(nuevoTerminal.body.costos.find(c => c.tipo_costo === 'COMBUSTIBLE').valor, '9.23');
+        const nuevaCapacidad = await post(datosViajeCapacidad);
+        assert.equal(nuevaCapacidad.status, 201, JSON.stringify(nuevaCapacidad.body));
+        assert.equal(nuevaCapacidad.body.detalles[0].valor_transporte, '5.10');
+        assert.equal((await request('/' + nuevoCorto.body.id_viaje)).body.detalles[0].valor_transporte, '2.10');
+        assert.equal((await request('/' + viajeCapacidad.body.id_viaje)).body.detalles[0].valor_transporte, '3.60');
+        const guardadoCombustible = await isolated.query(`SELECT id_configuracion_combustible, valor FROM costo_viaje
+            WHERE id_viaje=$1 AND tipo_costo='COMBUSTIBLE'`, [nuevoCorto.body.id_viaje]);
+        assert.deepEqual(guardadoCombustible.rows, [{ id_configuracion_combustible: 1, valor: '3.08' }]);
+        assert.equal((await httpVigencias('/tarifas/2/vigencias')).body.vigencias[0].valor_por_galon, '0.0400');
+        assert.equal((await httpVigencias('/tarifas-capacidad/2/vigencias')).body.vigencias[0].valor_por_galon, '0.0900');
+        assert.equal((await isolated.query('SELECT count(*)::int AS n FROM revision_vigencia_operativa')).rows[0].n, 9);
     } finally {
         model.create = original;
         if (server) await new Promise(resolve => server.close(resolve));

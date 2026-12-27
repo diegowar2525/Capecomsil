@@ -200,11 +200,14 @@ BEGIN
             FOREACH clave IN ARRAY COALESCE(TG_ARGV, ARRAY[]::TEXT[]) LOOP
                 filtro := filtro || format(' AND to_jsonb(t)->%L = $2->%L',clave,clave);
             END LOOP;
-            IF TG_TABLE_NAME='tarifa_capacidad' THEN
+            IF TG_TABLE_NAME IN ('tarifa', 'tarifa_capacidad') THEN
                 IF NOT NEW.estado THEN
                     RAISE EXCEPTION 'La nueva tarifa automática debe estar activa' USING ERRCODE='23514';
                 END IF;
                 filtro := filtro || ' AND t.estado';
+            END IF;
+            IF TG_TABLE_NAME IN ('configuracion_remuneracion', 'configuracion_combustible', 'tarifa', 'tarifa_capacidad') THEN
+                filtro := filtro || ' AND t.reemplazada_en IS NULL';
             END IF;
             EXECUTE format('UPDATE %I.%I t SET vigente_hasta=$1 WHERE tsrange(t.vigente_desde,t.vigente_hasta,''[)'') @> $1 %s',
                 TG_TABLE_SCHEMA,TG_TABLE_NAME,filtro) USING instante,to_jsonb(NEW);
@@ -827,6 +830,9 @@ CREATE FUNCTION recalcular_periodo_laboral() RETURNS trigger
     AS $$
 DECLARE dia DATE;
 BEGIN
+    IF current_setting('capecomsil.revisando_periodos', true) = 'on' THEN
+        RETURN NEW;
+    END IF;
     IF NEW.fecha_inicio_trabajo IS DISTINCT FROM OLD.fecha_inicio_trabajo OR NEW.fecha_fin_trabajo IS DISTINCT FROM OLD.fecha_fin_trabajo THEN
         FOR dia IN
             SELECT fecha FROM remuneracion_chofer WHERE id_chofer=NEW.id_chofer
@@ -865,7 +871,7 @@ BEGIN
         feriado_id := r.id_feriado;
     ELSE
         SELECT * INTO c FROM configuracion_remuneracion
-            WHERE tsrange(vigente_desde,vigente_hasta,'[)') @> instante_costo_diario(p_chofer,p_fecha) FOR SHARE;
+            WHERE reemplazada_en IS NULL AND tsrange(vigente_desde,vigente_hasta,'[)') @> instante_costo_diario(p_chofer,p_fecha) FOR SHARE;
         IF NOT FOUND THEN
             RAISE EXCEPTION 'No existe configuración de remuneración vigente para %',p_fecha
                 USING ERRCODE='23514', CONSTRAINT='remuneracion_sin_configuracion';
@@ -876,10 +882,10 @@ BEGIN
     trabajado := EXISTS (SELECT 1 FROM viaje WHERE id_chofer=p_chofer AND fecha_inicio::date=p_fecha AND (estado='REGISTRADO' OR conservar_costos));
     base := CASE WHEN trabajado OR (modalidad='DIARIO_FIJO' AND NOT domingo) THEN c.importe_diario ELSE 0 END;
     adicional := CASE WHEN trabajado AND (domingo OR feriado_id IS NOT NULL) THEN c.adicional_dia_especial ELSE 0 END;
-    IF inicio IS NOT NULL AND NOT EXISTS (
+    IF NOT COALESCE(r.dentro_periodo_aplicado, inicio IS NULL OR EXISTS (
         SELECT 1 FROM chofer_periodos_trabajo p WHERE p.id_chofer = p_chofer
             AND daterange(p.fecha_inicio, p.fecha_fin, '[]') @> p_fecha
-    ) THEN
+    )) THEN
         base := 0;
         adicional := 0;
     END IF;
@@ -1606,12 +1612,13 @@ CREATE TABLE tarifa (
     estado boolean DEFAULT true NOT NULL,
     vigente_desde timestamp without time zone NOT NULL,
     vigente_hasta timestamp without time zone,
+    reemplazada_en timestamptz,
     CONSTRAINT chk_tarifa_fechas CHECK (((fecha_fin IS NULL) OR (fecha_fin >= fecha_inicio))),
     CONSTRAINT chk_tarifa_valor CHECK ((valor_por_galon >= (0)::numeric)),
     CONSTRAINT tarifa_fechas_proyectadas CHECK (((fecha_inicio = (vigente_desde)::date) AND (NOT (fecha_fin IS DISTINCT FROM ((vigente_hasta - '00:00:00.000001'::interval))::date)))),
     CONSTRAINT tarifa_intervalo_valido CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde))),
     CONSTRAINT tarifa_pkey PRIMARY KEY (id_tarifa),
-    CONSTRAINT tarifa_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, id_terminal WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&)
+    CONSTRAINT tarifa_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, id_terminal WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE (estado AND reemplazada_en IS NULL)
 );
 
 CREATE TABLE tarifa_capacidad (
@@ -1624,13 +1631,14 @@ CREATE TABLE tarifa_capacidad (
     estado boolean DEFAULT true NOT NULL,
     vigente_desde timestamp without time zone NOT NULL,
     vigente_hasta timestamp without time zone,
+    reemplazada_en timestamptz,
     CONSTRAINT tarifa_capacidad_capacidad_galones_check CHECK ((capacidad_galones = ANY (ARRAY[4000, 6000, 8000, 10000]))),
     CONSTRAINT tarifa_capacidad_fechas CHECK (((fecha_fin IS NULL) OR (fecha_fin >= fecha_inicio))),
     CONSTRAINT tarifa_capacidad_fechas_proyectadas CHECK (((fecha_inicio = (vigente_desde)::date) AND (NOT (fecha_fin IS DISTINCT FROM ((vigente_hasta - '00:00:00.000001'::interval))::date)))),
     CONSTRAINT tarifa_capacidad_intervalo_valido CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde))),
     CONSTRAINT tarifa_capacidad_valor_por_galon_check CHECK ((valor_por_galon >= (0)::numeric)),
     CONSTRAINT tarifa_capacidad_pkey PRIMARY KEY (id_tarifa_capacidad),
-    CONSTRAINT tarifa_capacidad_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, capacidad_galones WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE (estado)
+    CONSTRAINT tarifa_capacidad_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, capacidad_galones WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE (estado AND reemplazada_en IS NULL)
 );
 
 CREATE TABLE modalidad_tarifa_gasolinera (
@@ -1708,13 +1716,14 @@ CREATE TABLE configuracion_combustible (
     observacion text,
     vigente_desde timestamp without time zone NOT NULL,
     vigente_hasta timestamp without time zone,
+    reemplazada_en timestamptz,
     CONSTRAINT configuracion_combustible_check CHECK (((fecha_fin IS NULL) OR (fecha_fin >= fecha_inicio))),
     CONSTRAINT configuracion_combustible_consumo_galones_km_check CHECK ((consumo_galones_km > (0)::numeric)),
     CONSTRAINT configuracion_combustible_fechas_proyectadas CHECK (((fecha_inicio = (vigente_desde)::date) AND (NOT (fecha_fin IS DISTINCT FROM ((vigente_hasta - '00:00:00.000001'::interval))::date)))),
     CONSTRAINT configuracion_combustible_intervalo_valido CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde))),
     CONSTRAINT configuracion_combustible_precio_por_galon_check CHECK ((precio_por_galon > (0)::numeric)),
     CONSTRAINT configuracion_combustible_pkey PRIMARY KEY (id_configuracion_combustible),
-    CONSTRAINT configuracion_combustible_vigencia_instante EXCLUDE USING gist (tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&)
+    CONSTRAINT configuracion_combustible_vigencia_instante EXCLUDE USING gist (tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE (reemplazada_en IS NULL)
 );
 
 CREATE TABLE configuracion_remuneracion (
@@ -1726,13 +1735,14 @@ CREATE TABLE configuracion_remuneracion (
     observacion text,
     vigente_desde timestamp without time zone NOT NULL,
     vigente_hasta timestamp without time zone,
+    reemplazada_en timestamptz,
     CONSTRAINT configuracion_remuneracion_adicional_dia_especial_check CHECK ((adicional_dia_especial >= (0)::numeric)),
     CONSTRAINT configuracion_remuneracion_check CHECK (((fecha_fin IS NULL) OR (fecha_fin >= fecha_inicio))),
     CONSTRAINT configuracion_remuneracion_fechas_proyectadas CHECK (((fecha_inicio = (vigente_desde)::date) AND (NOT (fecha_fin IS DISTINCT FROM ((vigente_hasta - '00:00:00.000001'::interval))::date)))),
     CONSTRAINT configuracion_remuneracion_importe_diario_check CHECK ((importe_diario > (0)::numeric)),
     CONSTRAINT configuracion_remuneracion_intervalo_valido CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde))),
     CONSTRAINT configuracion_remuneracion_pkey PRIMARY KEY (id_configuracion_remuneracion),
-    CONSTRAINT configuracion_remuneracion_vigencia_instante EXCLUDE USING gist (tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&)
+    CONSTRAINT configuracion_remuneracion_vigencia_instante EXCLUDE USING gist (tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE (reemplazada_en IS NULL)
 );
 
 CREATE TABLE configuracion_viatico (
@@ -1886,6 +1896,7 @@ CREATE TABLE remuneracion_chofer (
     fecha_creacion timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     observacion text,
     adicional_historico numeric(12,2),
+    dentro_periodo_aplicado boolean,
     CONSTRAINT remuneracion_adicional_historico_check CHECK (adicional_historico > 0 AND adicional_historico <> 'NaN'),
     CONSTRAINT remuneracion_chofer_check CHECK ((total = (importe_base + importe_adicional))),
     CONSTRAINT remuneracion_chofer_importe_adicional_check CHECK ((importe_adicional >= (0)::numeric)),
@@ -4940,4 +4951,33 @@ CREATE TABLE viatico_trayecto_preservado (
     id_viaje integer PRIMARY KEY REFERENCES viaje(id_viaje) ON DELETE CASCADE,
     id_chofer integer NOT NULL REFERENCES chofer(id_chofer),
     fecha date NOT NULL
+);
+
+CREATE TABLE revision_vigencia_remuneracion (
+    id_revision bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_usuario integer NOT NULL REFERENCES usuario(id_usuario),
+    motivo text NOT NULL CHECK (btrim(motivo) <> ''),
+    id_configuracion_nueva integer NOT NULL REFERENCES configuracion_remuneracion(id_configuracion_remuneracion),
+    detalle jsonb NOT NULL,
+    creado_en timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE TABLE revision_periodos_trabajo_chofer (
+    id_revision bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_chofer integer REFERENCES chofer(id_chofer) ON DELETE SET NULL,
+    nombre_chofer text NOT NULL,
+    id_usuario integer NOT NULL REFERENCES usuario(id_usuario),
+    motivo text NOT NULL CHECK (btrim(motivo) <> ''),
+    antes jsonb NOT NULL,
+    despues jsonb NOT NULL,
+    creado_en timestamptz NOT NULL DEFAULT clock_timestamp()
+);
+
+CREATE TABLE revision_vigencia_operativa (
+    id_revision bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    catalogo text NOT NULL CHECK (catalogo IN ('configuracion_combustible', 'tarifa', 'tarifa_capacidad')),
+    id_usuario integer NOT NULL REFERENCES usuario(id_usuario),
+    motivo text NOT NULL CHECK (btrim(motivo) <> ''),
+    detalle jsonb NOT NULL,
+    creado_en timestamptz NOT NULL DEFAULT clock_timestamp()
 );

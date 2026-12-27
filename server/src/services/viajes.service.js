@@ -152,7 +152,7 @@ const anularViaje = async (id, data, idActor = null, corregir = false) => {
                     consumo_galones_km: previo.consumo_galones_km_aplicado,
                     precio_por_galon: previo.precio_por_galon_aplicado
                 } : (await client.query(`SELECT c.* FROM configuracion_combustible c,viaje v
-                    WHERE v.id_viaje=$1 AND tsrange(c.vigente_desde,c.vigente_hasta,'[)') @>
+                    WHERE v.id_viaje=$1 AND c.reemplazada_en IS NULL AND tsrange(c.vigente_desde,c.vigente_hasta,'[)') @>
                     COALESCE(v.instante_configuracion,instante_para_fecha(v.fecha_inicio))`, [id])).rows[0];
                 if (!config) throw createHttpError('No existe configuración histórica de combustible para el viaje', 409);
                 await costoModel.createCombustible(client, id, config, kilometraje);

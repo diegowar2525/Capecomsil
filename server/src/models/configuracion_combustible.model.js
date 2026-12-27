@@ -11,6 +11,8 @@ const findAll = async (client = pool) => {
             fecha_fin::text AS fecha_fin
         FROM
             configuracion_combustible
+        WHERE
+            reemplazada_en IS NULL
         ORDER BY
             configuracion_combustible.vigente_desde DESC,
             id_configuracion_combustible DESC
@@ -89,7 +91,7 @@ const findVigenteForShare = async (client, fecha, bloquear = true) => {
         FROM
             configuracion_combustible
         WHERE
-            tsrange(vigente_desde, vigente_hasta, '[)') @> $1::timestamp
+            reemplazada_en IS NULL AND tsrange(vigente_desde, vigente_hasta, '[)') @> $1::timestamp
         ${bloquear ? 'FOR SHARE' : ''}
     `,
         [fecha]

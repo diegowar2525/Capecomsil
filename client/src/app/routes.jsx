@@ -4,7 +4,6 @@ import { AbastecimientosPage } from '../modules/abastecimientos-combustible/Abas
 import { EmpresasPage } from '../modules/empresas/EmpresasPage.jsx';
 import { ProduccionPage } from '../modules/produccion/ProduccionPage.jsx';
 import { PerfilPage } from '../modules/perfil/PerfilPage.jsx';
-import { TarifasCapacidadPage } from '../modules/tarifas-capacidad/TarifasCapacidadPage.jsx';
 import { ConsultaCombustiblePage } from '../modules/informes/ConsultaCombustiblePage.jsx';
 import { ConsultaCostosOperativosPage } from '../modules/informes/ConsultaCostosOperativosPage.jsx';
 import { CuentasPorCobrarPage, ResumenPage, ResumenPeriodoPage } from '../modules/resumen/ResumenPage.jsx';
@@ -14,12 +13,11 @@ import { RecepcionesCompraPage } from '../modules/recepciones-compra/Recepciones
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
 import { PlanesMantenimientoPage } from '../modules/planes-mantenimiento/PlanesMantenimientoPage.jsx';
 import { FeriadosPage } from '../modules/feriados/FeriadosPage.jsx';
-import { ConfiguracionesCombustiblePage } from '../modules/configuraciones-combustible/ConfiguracionesCombustiblePage.jsx';
-import { ConfiguracionesRemuneracionPage } from '../modules/configuraciones-remuneracion/ConfiguracionesRemuneracionPage.jsx';
+import { ConfiguracionOperativaPage, RedireccionConfiguracionOperativa } from '../modules/configuracion-operativa/ConfiguracionOperativaPage.jsx';
+import { configuracionOperativaPath, permisosOperativos, seccionesOperativas } from '../modules/configuracion-operativa/configuracion-operativa.js';
 import { ProductosInventarioPage } from '../modules/productos-inventario/ProductosInventarioPage.jsx';
 import { CategoriasProductoPage } from '../modules/categorias-producto/CategoriasProductoPage.jsx';
 import { TrayectosPage } from '../modules/trayectos/TrayectosPage.jsx';
-import { TarifasPage } from '../modules/tarifas/TarifasPage.jsx';
 import { Viajes } from '../modules/viajes/ViajesPage.jsx';
 import { CostosViajePage } from '../modules/costos-viaje/CostosViajePage.jsx';
 import { LiquidacionesPage } from '../modules/liquidaciones/LiquidacionesPage.jsx';
@@ -41,6 +39,8 @@ import { ProvinciasPage } from '../modules/provincias/ProvinciasPage.jsx';
 import { CiudadesPage } from '../modules/ciudades/CiudadesPage.jsx';
 
 export const routes = [
+    { path: configuracionOperativaPath, label: 'Configuración operativa', enlaceDirecto: true,
+        cualquieraDe: permisosOperativos, conservarAlCambiarConsulta: true, Component: ConfiguracionOperativaPage },
     { path: '/empresas', label: 'Empresas / Clientes', section: 'Catálogos', Component: EmpresasPage },
     { path: '/gasolineras', label: "Gasolineras", section: "Catálogos", Component: GasolinerasPage },
     { path: '/terminales', label: "Terminales de Carga", section: "Catálogos", Component: TerminalesPage },
@@ -65,9 +65,8 @@ export const routes = [
     { path: '/choferes', label: "Choferes", section: "Catálogos", Component: ChoferesPage },
     { path: '/productos', label: "Combustibles transportados", section: "Catálogos", Component: ProductosPage },
     { path: '/proveedores', label: "Proveedores", section: "Catálogos", Component: ProveedoresPage },
-    { path: '/tarifas', label: 'Tarifas por gasolinera y terminal de carga', section: 'Configuración', Component: TarifasPage },
-    { path: '/tarifas-capacidad', label: 'Tarifas por capacidad', section: 'Configuración', Component: TarifasCapacidadPage },
-    { path: '/trayectos', label: 'Trayectos, peajes y viáticos', section: 'Configuración', Component: TrayectosPage },
+    { path: '/trayectos', label: 'Trayectos, peajes y viáticos', section: 'Catálogos', Component: TrayectosPage },
+    { path: '/feriados', label: 'Feriados', section: 'Catálogos', Component: FeriadosPage },
     { path: '/provincias', label: 'Provincias', section: 'Catálogos', Component: ProvinciasPage },
     { path: '/ciudades', label: 'Ciudades', section: 'Catálogos', Component: CiudadesPage },
     { path: '/inventario', label: 'Inventario', section: 'Inventario', Component: InventarioPage },
@@ -76,9 +75,7 @@ export const routes = [
     { path: '/categorias-producto', label: 'Categorías de productos', section: 'Inventario', Component: CategoriasProductoPage },
     { path: '/usuarios', label: 'Usuarios', section: 'Gestión de usuarios', soloJefe: true, Component: UsuariosPage },
     { path: '/invitaciones', label: 'Solicitudes / agregar usuario', section: 'Gestión de usuarios', soloJefe: true, Component: InvitacionesPage },
-    { path: '/configuraciones-remuneracion', label: 'Configuración de remuneración', section: 'Configuración', Component: ConfiguracionesRemuneracionPage },
-    { path: '/configuraciones-combustible', label: 'Configuración de combustible', section: 'Configuración', Component: ConfiguracionesCombustiblePage },
-    { path: '/feriados', label: 'Feriados', section: 'Configuración', Component: FeriadosPage },
+    ...seccionesOperativas.map(({ rutaAnterior: path, label }) => ({ path, label, Component: RedireccionConfiguracionOperativa })),
     { path: '/planes-mantenimiento', label: 'Planes de mantenimiento', section: 'Operaciones', Component: PlanesMantenimientoPage },
     { path: '/abastecimientos-combustible', label: 'Abastecimientos de combustible', section: 'Operaciones', Component: AbastecimientosPage },
     { path: '/remuneraciones-chofer', label: 'Remuneraciones de choferes', section: 'Consultas e informes', Component: RemuneracionesPage },

@@ -39,7 +39,7 @@ const preparar = async (client, periodo, validarRecorrido) => {
         const { rows: configs } = await client.query(`
             SELECT id_configuracion_combustible,consumo_galones_km::text,precio_por_galon::text
             FROM configuracion_combustible
-            WHERE CASE WHEN $1::timestamp IS NOT NULL THEN
+            WHERE reemplazada_en IS NULL AND CASE WHEN $1::timestamp IS NOT NULL THEN
                 tsrange(vigente_desde,vigente_hasta,'[)') @> $1::timestamp
             ELSE tsrange(vigente_desde,vigente_hasta,'[)') && tsrange($2::date::timestamp,($2::date+1)::timestamp,'[)') END
             ORDER BY id_configuracion_combustible FOR SHARE`, [v.instante_configuracion, v.fecha_inicio]);

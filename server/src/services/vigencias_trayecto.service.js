@@ -1,23 +1,14 @@
 const { createHash } = require('node:crypto');
 const pool = require('../config/database');
 const { lock } = require('../utils/transaction.lock');
-const { validateId, validateDate, validateDecimal, validateOptionalText } = require('../utils/validators/common.validators');
+const { validateId, validateDecimal, validateOptionalText } = require('../utils/validators/common.validators');
 const { createHttpError } = require('../utils/errors/http.error');
+const { formatoInstante: formato, planificarVigencia, rangoAfectado } = require('../utils/vigencias_historicas');
 const { viajesParaViatico, asignacionesPorRuta } = require('../models/viatico_chofer.model');
 
 const tablas = new Map([
     ['peaje', 'configuracion_peaje_trayecto'], ['viatico', 'configuracion_viatico_trayecto']
 ]);
-const formato = "'YYYY-MM-DD HH24:MI:SS.US'";
-const vigenteEn = (v, instante) => v.desde <= instante && (v.hasta === null || instante < v.hasta);
-
-function instante(value, campo) {
-    const match = typeof value === 'string' && /^(\d{4}-\d\d-\d\d)[T ]((?:[01]\d|2[0-3]):[0-5]\d)(?::([0-5]\d)(?:\.(\d{1,6}))?)?$/.exec(value);
-    if (!match) throw createHttpError(`Indica una fecha y hora válida en ${campo}`, 400);
-    validateDate(match[1]);
-    return `${match[1]} ${match[2]}:${match[3] ?? '00'}.${(match[4] ?? '').padEnd(6, '0')}`;
-}
-
 async function consultar(client, id, concepto) {
     const tabla = tablas.get(concepto);
     if (!tabla) throw createHttpError('Selecciona peaje o viático', 400);
@@ -33,34 +24,6 @@ async function consultar(client, id, concepto) {
         ${concepto === 'peaje' ? 'observacion' : 'NULL::text AS observacion'}
         FROM ${tabla} WHERE id_trayecto=$1 AND reemplazada_en IS NULL ORDER BY vigente_desde`, [id]);
     return { ruta, vigencias };
-}
-
-function planificar({ ruta, vigencias }, data) {
-    const { operacion } = data;
-    if (!ruta.estado) throw createHttpError('Se requiere un trayecto activo', 409);
-    if (!['completar', 'dividir', 'corregir'].includes(operacion)) throw createHttpError('Selecciona una operación', 400);
-    const desde = instante(data.desde, 'Desde');
-    if (desde >= ruta.ahora) throw createHttpError('Selecciona un inicio anterior al momento actual', 400);
-    const importe = validateDecimal(data.importe, 'Importe', 10, 2);
-
-    const idAnterior = operacion === 'completar' ? null : validateId(data.id_vigencia);
-    const anterior = vigencias.find(v => v.id === idAnterior) ?? null;
-    if (operacion !== 'completar' && !anterior) throw createHttpError('La vigencia cambió. Vuelve a cargar el trayecto.', 409);
-    const siguiente = vigencias.find(v => v.desde > desde);
-    const hasta = operacion === 'dividir' ? anterior.hasta
-        : data.hasta ? instante(data.hasta, 'Hasta') : operacion === 'completar' ? siguiente?.desde ?? null : null;
-    if (hasta !== null && hasta <= desde) throw createHttpError('Hasta debe ser posterior a Desde', 400);
-    if (operacion === 'dividir' && (desde <= anterior.desde || !vigenteEn(anterior, desde))) {
-        throw createHttpError('Elige un instante dentro de la vigencia que quieres dividir', 409);
-    }
-    const otras = vigencias.filter(v => v.id !== anterior?.id);
-    if (otras.some(v => (hasta === null || v.desde < hasta) && (v.hasta === null || desde < v.hasta))) {
-        throw createHttpError('El intervalo se superpone con otra vigencia', 409);
-    }
-    const propuesta = { id: -1, desde, hasta, importe, observacion: anterior?.observacion ?? null };
-    const izquierda = operacion === 'dividir' ? { ...anterior, id: -2, hasta: desde } : null;
-    const despues = [...otras, ...(izquierda ? [izquierda] : []), propuesta].sort((a, b) => a.desde.localeCompare(b.desde));
-    return { operacion, anterior, propuesta, izquierda, despues };
 }
 
 const condicionesViajes = `
@@ -115,14 +78,13 @@ async function impactosViatico(client, id, desde, hasta, nuevas) {
 
 async function previsualizar(client, id, data) {
     const estado = await consultar(client, id, data.concepto);
-    const plan = planificar(estado, data);
-    const { anterior, propuesta, despues, operacion } = plan;
-    const desde = anterior && operacion === 'corregir' && anterior.desde < propuesta.desde ? anterior.desde : propuesta.desde;
-    const hasta = anterior && operacion === 'corregir' && (anterior.hasta === null ||
-        (propuesta.hasta !== null && anterior.hasta > propuesta.hasta)) ? anterior.hasta : propuesta.hasta;
+    if (!estado.ruta.estado) throw createHttpError('Se requiere un trayecto activo', 409);
+    const importe = validateDecimal(data.importe, 'Importe', 10, 2);
+    const plan = planificarVigencia(estado.vigencias, estado.ruta.ahora, data, { importe });
+    const { desde, hasta } = rangoAfectado(plan);
     const resultado = data.concepto === 'peaje'
-        ? { impactos: await impactosPeaje(client, id, desde, hasta, despues), dias: [] }
-        : await impactosViatico(client, id, desde, hasta, despues);
+        ? { impactos: await impactosPeaje(client, id, desde, hasta, plan.despues), dias: [] }
+        : await impactosViatico(client, id, desde, hasta, plan.despues);
     const impactos = resultado.impactos.filter(v => v.propuesto === null || Number(v.propuesto) !== Number(v.guardado));
     const version = createHash('sha256').update(JSON.stringify([id, data.concepto, estado.vigencias, plan, resultado])).digest('hex');
     return { antes: estado.vigencias, ...plan, impactos, dias: resultado.dias, version };

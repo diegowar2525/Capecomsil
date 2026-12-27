@@ -12,7 +12,8 @@ const listar = async (client = pool) => (await client.query(`SELECT v.id_vehicul
  LEFT JOIN LATERAL(SELECT sum(galones) saldo FROM combustible_movimiento WHERE id_vehiculo=v.id_vehiculo AND fecha<=${hoySQL}) m ON true
  LEFT JOIN LATERAL(SELECT max(a.fecha_hora) ultima_carga FROM abastecimiento_combustible a 
  WHERE a.id_vehiculo=v.id_vehiculo AND a.estado='REGISTRADO' AND a.fecha_hora<=${hoySQL}) a ON true
- LEFT JOIN LATERAL(SELECT consumo_galones_km FROM configuracion_combustible WHERE tsrange(vigente_desde, vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())
+ LEFT JOIN LATERAL(SELECT consumo_galones_km FROM configuracion_combustible WHERE reemplazada_en IS NULL
+     AND tsrange(vigente_desde, vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())
  ORDER BY vigente_desde DESC LIMIT 1) cf ON true ORDER BY v.placa`)).rows;
 
 const saldoParaViaje = async (client, idVehiculo, fecha, idViaje) => {

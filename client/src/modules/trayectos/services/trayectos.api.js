@@ -21,7 +21,10 @@ export const api = {
 };
 
 export const vigenciasApi = {
-    listar: (id, concepto, signal) => requestJson(`/api/trayectos/${id}/vigencias?concepto=${concepto}`, { signal }),
+    listar: async (id, concepto, signal) => {
+        const { ruta, vigencias } = await requestJson(`/api/trayectos/${id}/vigencias?concepto=${concepto}`, { signal });
+        return { ahora: ruta.ahora, estado: ruta.estado, vigencias };
+    },
     previsualizar: (id, data, signal) => requestJson(`/api/trayectos/${id}/vigencias/vista-previa`, { method: 'POST', data, signal }),
     guardar: (id, data) => requestJson(`/api/trayectos/${id}/vigencias`, { method: 'POST', data })
 };

@@ -1,10 +1,10 @@
 import React from 'react';
 
-export function PageHeader({ title, subtitle, actionLabel, onAction, extraActions, tabs, variant = 'catalogo' }) {
+export function PageHeader({ title, subtitle, actionLabel, onAction, extraActions, tabs, variant = 'catalogo', as: Titulo = 'h1' }) {
     return (
         <header className="page-header" data-variant={variant} data-tabs={tabs ? true : undefined}>
             <div className="page-header-info">
-                <h1 className="page-title">{title}</h1>
+                <Titulo className="page-title">{title}</Titulo>
                 {subtitle && <p className="page-subtitle">{subtitle}</p>}
             </div>
             {tabs && <div className="page-header-tabs">{tabs}</div>}

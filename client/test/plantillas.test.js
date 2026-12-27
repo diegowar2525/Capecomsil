@@ -17,6 +17,19 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
         const { routes } = await server.ssrLoadModule('/src/app/routes.jsx');
         assert.equal(new Set(routes.map((route) => route.path)).size, routes.length);
         const { puedeVerRuta } = await server.ssrLoadModule('/src/app/routePermissions.js');
+        const { getNavigation } = await server.ssrLoadModule('/src/app/navigation.js');
+        const { configuracionOperativaPath, seccionesOperativas } = await server.ssrLoadModule(
+            '/src/modules/configuracion-operativa/configuracion-operativa.js'
+        );
+        const operativa = routes.find(route => route.path === configuracionOperativaPath);
+        assert.equal(puedeVerRuta(operativa, ['catalogos.consultar']), false);
+        assert.equal(puedeVerRuta(operativa, ['tarifas.consultar']), true);
+        assert.equal(puedeVerRuta(operativa, ['configuraciones.consultar']), true);
+        const navegacion = getNavigation(routes);
+        assert.equal(navegacion.filter(grupo => grupo.link?.path === configuracionOperativaPath).length, 1);
+        const catalogos = navegacion.find(grupo => grupo.section === 'Catálogos').items;
+        for (const path of ['/trayectos', '/feriados']) assert.ok(catalogos.some(item => item.path === path));
+        const redirecciones = ['/registro-cheques', ...seccionesOperativas.map(seccion => seccion.rutaAnterior)];
         assert.ok(!routes.some(route => /(?:^|\/)(?:auth|roles|permisos|cuenta)(?:\/|$)/.test(route.path)));
         for (const path of ['/usuarios','/invitaciones']) {
             const route = routes.find(item => item.path === path);
@@ -27,7 +40,7 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
         }
         for (const route of routes) {
             const html = renderToStaticMarkup(createElement(route.Component));
-            if (route.path === '/registro-cheques') assert.equal(html, '', route.path);
+            if (redirecciones.includes(route.path)) assert.equal(html, '', route.path);
             else assert.match(html, /<h1/, route.path);
         }
         const { CatalogoForm } = await server.ssrLoadModule('/src/components/CatalogoConectado/CatalogoForm.jsx');

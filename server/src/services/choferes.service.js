@@ -38,13 +38,17 @@ const createChofer = async (data) => {
 
 const updateChofer = async (id, data) => {
     const idNumerico = validateId(id);
-    const datosValidados = validateData(data);
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
         await lock(client);
         const anterior = await choferModel.findById(idNumerico, client);
         if (!anterior) throw createHttpError('Chofer no encontrado.',404);
+        const datosValidados = validateData({
+            fecha_inicio_trabajo: anterior.fecha_inicio_trabajo,
+            fecha_fin_trabajo: anterior.fecha_fin_trabajo,
+            ...data
+        });
         if (anterior.fecha_inicio_trabajo && !datosValidados.fecha_inicio_trabajo) throw createHttpError('No se puede quitar la fecha de inicio de trabajo.',400);
         const guardados = anterior.periodos_adicionales;
         const periodos = validarPeriodosAdicionales(data.periodos_adicionales ?? guardados, datosValidados.fecha_fin_trabajo);

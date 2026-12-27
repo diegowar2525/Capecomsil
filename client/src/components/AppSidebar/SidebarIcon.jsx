@@ -20,9 +20,7 @@ const icons = {
     '/facturas-proveedores': FileText, '/pagos-proveedores': CreditCard,
     '/prestamos': Wallet,
     '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
-    '/tarifas': Calculator, '/tarifas-capacidad': Gauge,
-    '/configuraciones-remuneracion': CircleDollarSign,
-    '/configuraciones-combustible': Settings2,
+    '/configuracion-operativa': Settings2,
     '/feriados': CalendarDays,
     '/inventario': Boxes, '/informes': ChartNoAxesCombined
 };

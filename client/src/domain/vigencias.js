@@ -15,6 +15,9 @@ export function instanteCivil(value) {
     return match ? `${match[1]} ${match[2]}.${(match[3] ?? '').padEnd(6, '0')}` : null;
 }
 
+export const compararIniciosVigencia = (a, b) =>
+    (instanteCivil(a) ?? '').localeCompare(instanteCivil(b) ?? '');
+
 export function instanteEcuador(ahora = new Date()) {
     const partes = Object.fromEntries(calendario.formatToParts(ahora).map(({ type, value }) => [type, value]));
     return `${partes.year}-${partes.month}-${partes.day} ${partes.hour}:${partes.minute}:${partes.second}.${String(ahora.getUTCMilliseconds()).padStart(3, '0')}000`;

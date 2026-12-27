@@ -1,0 +1,10 @@
+.periodos-trabajo-tramos > span {
+    min-width: 2px;
+    border-radius: .2rem;
+    background: var(--bg-surface);
+}
+
+.periodos-trabajo-tramos > span:not(.vigencias-historicas-nueva) {
+    background: var(--status-info-bg);
+    outline-color: var(--status-info-border);
+}
