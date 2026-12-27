@@ -102,7 +102,7 @@
 
 
 /* Botones de escritorio */
-.data-table .record-actions-desktop {
+.record-actions-desktop {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -110,7 +110,7 @@
 }
 
 /* Botón de menú móvil: oculto en escritorio */
-.data-table .record-actions-trigger {
+.record-actions-trigger {
   display: none;
   align-items: center;
   justify-content: center;
@@ -128,7 +128,7 @@
   transition: color 0.15s ease;
 }
 
-.data-table .record-actions-trigger:hover {
+.record-actions-trigger:hover {
   background: transparent;
   color: var(--accent-primary);
 }
@@ -179,11 +179,11 @@
 
 
 @media (max-width: 767px) {
-  .data-table .record-actions-desktop {
+  .record-actions-desktop {
     display: none;
   }
 
-  .data-table .record-actions-trigger {
+  .record-actions-trigger {
     display: inline-flex;
   }
 

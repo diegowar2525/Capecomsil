@@ -1,7 +1,6 @@
 import { conEditorVigencias } from '../../components/VigenciasHistoricas/conEditorVigencias.jsx';
 import { dinero } from '../../domain/dinero.js';
-import { filters } from './configuraciones-remuneracion.filters.js';
-import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
+import { ConfiguracionVigente } from '../configuracion-operativa/components/ConfiguracionVigente.jsx';
 import { fields } from './configuraciones-remuneracion.fields.js';
 import { columns } from './configuraciones-remuneracion.columns.js';
 import { page } from './configuraciones-remuneracion.config.js';
@@ -10,7 +9,6 @@ import { prepare } from './domain/configuraciones-remuneracion.js';
 import { useConfiguracionesRemuneracion } from './hooks/useConfiguracionesRemuneracion.js';
 const monto = valor => valor == null ? 'Sin vigencia' : dinero(Number(valor));
 const definition = conEditorVigencias({
-    filters,
     fields,
     columns,
     page,
@@ -39,8 +37,6 @@ const definition = conEditorVigencias({
         ]
     }
 });
-export function ConfiguracionesRemuneracionPage({ integrado = false }) {
-    return (
-        <CatalogoConectado definition={definition} controller={useConfiguracionesRemuneracion()} headerLevel={integrado ? 'h2' : 'h1'} />
-    );
+export function ConfiguracionesRemuneracionPage() {
+    return <ConfiguracionVigente definition={definition} controller={useConfiguracionesRemuneracion()} />;
 }

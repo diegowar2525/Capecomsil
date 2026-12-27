@@ -125,7 +125,7 @@ export function CatalogoConectado({ definition, controller, showHeader = true, h
                 }
             />}
             {controller.toolbar}
-            {controller.renderSummary?.(filterState.visible)}
+            {controller.renderSummary?.(filterState.visible, { actions, open, allowed })}
             <div className="record-actions">
                 {actions
                     .filter((action) => action.global && allowed(action))

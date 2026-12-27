@@ -21,6 +21,7 @@ const icons = {
     '/prestamos': Wallet,
     '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
     '/configuracion-operativa': Settings2,
+    '/tarifas': Calculator, '/tarifas-capacidad': Gauge,
     '/feriados': CalendarDays,
     '/inventario': Boxes, '/informes': ChartNoAxesCombined
 };

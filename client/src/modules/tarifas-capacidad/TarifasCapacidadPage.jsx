@@ -41,6 +41,6 @@ const definition = conEditorVigencias({
     comparacion: { ...comparacionViajes, historial: 'Vigencias de la tarifa', etiquetaValor: 'Valor por galón',
         formatoValor: fila => dineroTasa(fila.importe) }
 });
-export function TarifasCapacidadPage({ integrado = false }) {
-    return <CatalogoConectado definition={definition} controller={useTarifasCapacidad()} headerLevel={integrado ? 'h2' : 'h1'} />;
+export function TarifasCapacidadPage() {
+    return <CatalogoConectado definition={definition} controller={useTarifasCapacidad()} />;
 }

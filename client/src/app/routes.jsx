@@ -18,6 +18,8 @@ import { configuracionOperativaPath, permisosOperativos, seccionesOperativas } f
 import { ProductosInventarioPage } from '../modules/productos-inventario/ProductosInventarioPage.jsx';
 import { CategoriasProductoPage } from '../modules/categorias-producto/CategoriasProductoPage.jsx';
 import { TrayectosPage } from '../modules/trayectos/TrayectosPage.jsx';
+import { TarifasPage } from '../modules/tarifas/TarifasPage.jsx';
+import { TarifasCapacidadPage } from '../modules/tarifas-capacidad/TarifasCapacidadPage.jsx';
 import { Viajes } from '../modules/viajes/ViajesPage.jsx';
 import { CostosViajePage } from '../modules/costos-viaje/CostosViajePage.jsx';
 import { LiquidacionesPage } from '../modules/liquidaciones/LiquidacionesPage.jsx';
@@ -39,8 +41,12 @@ import { ProvinciasPage } from '../modules/provincias/ProvinciasPage.jsx';
 import { CiudadesPage } from '../modules/ciudades/CiudadesPage.jsx';
 
 export const routes = [
-    { path: configuracionOperativaPath, label: 'Configuración operativa', enlaceDirecto: true,
-        cualquieraDe: permisosOperativos, conservarAlCambiarConsulta: true, Component: ConfiguracionOperativaPage },
+    { path: '/trayectos', label: 'Trayectos, peajes y viáticos', section: 'Configuración', Component: TrayectosPage },
+    { path: '/tarifas', label: 'Tarifas por gasolinera y terminal', section: 'Configuración', Component: TarifasPage },
+    { path: '/tarifas-capacidad', label: 'Tarifas por capacidad', section: 'Configuración', Component: TarifasCapacidadPage },
+    { path: configuracionOperativaPath, label: 'Parámetros operativos', section: 'Configuración',
+        cualquieraDe: permisosOperativos, conservarAlCambiarConsulta: true, Component: ConfiguracionOperativaPage,
+        redireccionesSeccion: new Map([['tarifas', '/tarifas'], ['capacidad', '/tarifas-capacidad']]) },
     { path: '/empresas', label: 'Empresas / Clientes', section: 'Catálogos', Component: EmpresasPage },
     { path: '/gasolineras', label: "Gasolineras", section: "Catálogos", Component: GasolinerasPage },
     { path: '/terminales', label: "Terminales de Carga", section: "Catálogos", Component: TerminalesPage },
@@ -65,7 +71,6 @@ export const routes = [
     { path: '/choferes', label: "Choferes", section: "Catálogos", Component: ChoferesPage },
     { path: '/productos', label: "Combustibles transportados", section: "Catálogos", Component: ProductosPage },
     { path: '/proveedores', label: "Proveedores", section: "Catálogos", Component: ProveedoresPage },
-    { path: '/trayectos', label: 'Trayectos, peajes y viáticos', section: 'Catálogos', Component: TrayectosPage },
     { path: '/feriados', label: 'Feriados', section: 'Catálogos', Component: FeriadosPage },
     { path: '/provincias', label: 'Provincias', section: 'Catálogos', Component: ProvinciasPage },
     { path: '/ciudades', label: 'Ciudades', section: 'Catálogos', Component: CiudadesPage },

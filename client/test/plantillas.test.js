@@ -23,12 +23,16 @@ test('Las rutas y formularios conectados se renderizan sin advertencias', async 
         );
         const operativa = routes.find(route => route.path === configuracionOperativaPath);
         assert.equal(puedeVerRuta(operativa, ['catalogos.consultar']), false);
-        assert.equal(puedeVerRuta(operativa, ['tarifas.consultar']), true);
+        assert.equal(puedeVerRuta(operativa, ['tarifas.consultar']), false);
         assert.equal(puedeVerRuta(operativa, ['configuraciones.consultar']), true);
         const navegacion = getNavigation(routes);
-        assert.equal(navegacion.filter(grupo => grupo.link?.path === configuracionOperativaPath).length, 1);
+        const configuracion = navegacion.find(grupo => grupo.section === 'Configuración').items;
+        assert.deepEqual(configuracion.map(item => item.path), ['/trayectos', '/tarifas', '/tarifas-capacidad', configuracionOperativaPath]);
+        assert.equal(configuracion.at(-1).label, 'Parámetros operativos');
+        assert.deepEqual(seccionesOperativas.map(seccion => seccion.id), ['remuneracion', 'combustible']);
         const catalogos = navegacion.find(grupo => grupo.section === 'Catálogos').items;
-        for (const path of ['/trayectos', '/feriados']) assert.ok(catalogos.some(item => item.path === path));
+        assert.ok(catalogos.some(item => item.path === '/feriados'));
+        assert.ok(!catalogos.some(item => item.path === '/trayectos'));
         const redirecciones = ['/registro-cheques', ...seccionesOperativas.map(seccion => seccion.rutaAnterior)];
         assert.ok(!routes.some(route => /(?:^|\/)(?:auth|roles|permisos|cuenta)(?:\/|$)/.test(route.path)));
         for (const path of ['/usuarios','/invitaciones']) {

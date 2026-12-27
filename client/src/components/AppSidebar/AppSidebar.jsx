@@ -16,8 +16,7 @@ function SidebarLink({ item, activePath, onClose }) {
 function SidebarGroup({ group, activePath, onClose }) {
     const menuId = useId();
     const [isExpanded, setIsExpanded] = useState(() =>
-        group.items.some((item) => item.path === activePath) ||
-        (group.section === 'Catálogos' && activePath === '/configuracion-operativa')
+        group.items.some((item) => item.path === activePath)
     );
 
     return (
@@ -73,9 +72,7 @@ export function Sidebar({
 
             <div className="sidebar-brand"><MarcaCapecomsil compacta /></div>
             <nav className="sidebar-nav">
-                {groups.map((group) => group.link ? (
-                    <SidebarLink key={group.link.path} item={group.link} activePath={activePath} onClose={onClose} />
-                ) : (
+                {groups.map((group) => (
                     <SidebarGroup
                         key={`${group.section}:${activePath}`}
                         group={group}

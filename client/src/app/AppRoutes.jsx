@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useRouteHash } from './useLocation.js';
 import { routes } from './routes.jsx';
 import { useAuth } from '../modules/auth/hooks/useAuth.js';
@@ -7,6 +8,11 @@ export function AppRoutes({ path }) {
     const hash = useRouteHash();
     const { permisos, usuario } = useAuth();
     const route = routes.find((item) => item.path === path);
+    const destino = route?.redireccionesSeccion?.get(new URLSearchParams(hash.split('?')[1]).get('seccion'));
+    useEffect(() => {
+        if (destino) window.location.replace(`#${destino}`);
+    }, [destino]);
+    if (destino) return null;
     if (!route) {
         return (
             <section>

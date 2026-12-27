@@ -14,11 +14,11 @@ export function ConfiguracionOperativaPage() {
     const activa = secciones.find(seccion => seccion.id === elegida) ?? secciones[0];
     const Component = activa?.Component;
     return <section className="configuracion-operativa">
-        <PageHeader title="Configuración operativa" />
+        <PageHeader title="Parámetros operativos" />
         {Component && <>
             <SelectorConfiguracionOperativa secciones={secciones} activa={activa.id} />
             <div className="configuracion-operativa-contenido">
-                <Component key={activa.id} integrado />
+                <Component key={activa.id} />
             </div>
         </>}
     </section>;

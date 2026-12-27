@@ -2,16 +2,15 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
     gap: .85rem;
-    margin-block-end: 1.5rem;
+    margin-block-end: 1rem;
 }
 
 .configuracion-operativa-selector a {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: .65rem;
-    min-height: 7rem;
+    min-height: 3.5rem;
     padding: .9rem .75rem;
     border: 1px solid var(--border-form-section);
     border-radius: var(--radius-lg);
@@ -20,6 +19,10 @@
     font-weight: 650;
     text-decoration: none;
     text-align: center;
+}
+
+.configuracion-operativa-selector a svg {
+    flex-shrink: 0;
 }
 
 .configuracion-operativa-selector a:hover {
@@ -52,6 +55,18 @@
 
 .configuracion-operativa-contenido .page-title {
     font-size: 1.25rem;
+}
+
+.configuracion-vigente-cabecera {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: .65rem;
+}
+
+.configuracion-vigente-cabecera h3 {
+    font-size: 1rem;
 }
 
 @media (max-width: 58rem) {
