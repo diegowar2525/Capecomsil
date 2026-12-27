@@ -9,7 +9,7 @@ async function guardarImporte(client, id, importe, permisos, tipo) {
     const tabla = tipo === 'peaje' ? 'configuracion_peaje_trayecto' : 'configuracion_viatico_trayecto';
     const clave = `id_${tabla}`;
     const { rows } = await client.query(`SELECT * FROM ${tabla}
-        WHERE id_trayecto=$1 AND vigente_desde <= timezone('America/Guayaquil', clock_timestamp())
+        WHERE id_trayecto=$1 AND reemplazada_en IS NULL AND vigente_desde <= timezone('America/Guayaquil', clock_timestamp())
         AND (vigente_hasta IS NULL OR vigente_hasta > timezone('America/Guayaquil', clock_timestamp())) FOR UPDATE`, [id]);
     const actual = rows[0];
     if ((!actual && importe === null) || (actual && importe !== null && Number(actual.importe) === Number(importe))) return;

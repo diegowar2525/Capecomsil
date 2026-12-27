@@ -48,7 +48,7 @@ const updateTotalPorViajes = async (client, idViaticoChofer, cantidadViajes) => 
     );
 };
 
-const viajesParaViatico = async (client, idChofer, fecha, propuesta = null) => {
+const viajesParaViatico = async (client, idChofer, fecha, propuesta = null, revision = null) => {
     const { rows } = await client.query(`
         WITH viajes AS (
             SELECT v.id_viaje, v.instante_configuracion, false AS propuesto
@@ -69,10 +69,18 @@ const viajesParaViatico = async (client, idChofer, fecha, propuesta = null) => {
                 WHERE t.id_terminal_origen IS NOT NULL AND t.id_gasolinera_destino IS NOT NULL
                 ORDER BY u.orden LIMIT 1
             ) t CROSS JOIN unnest($6::int[]) AS g(id_gasolinera)
+        ), configuraciones AS (
+            SELECT id_configuracion_viatico_trayecto AS id, id_trayecto, importe, vigente_desde, vigente_hasta
+            FROM configuracion_viatico_trayecto WHERE reemplazada_en IS NULL AND id_trayecto IS DISTINCT FROM $7::int
+            UNION ALL
+            SELECT id, $7, importe, desde, hasta
+            FROM jsonb_to_recordset($8::jsonb) AS c(id int, importe numeric, desde timestamp, hasta timestamp)
         )
         SELECT v.id_viaje, v.propuesto, v.instante_configuracion::text,
             v.instante_configuracion >= p.vigente_desde AS por_ruta,
             tarifa.id_configuracion_viatico_trayecto, tarifa.importe,
+            conservado.id_viaje IS NOT NULL AS preservado, aplicado.valor AS importe_preservado,
+            aplicado.id_configuracion_viatico_trayecto AS configuracion_preservada,
             (SELECT bool_and(
                 (upper(btrim(o.nombre)) = 'LA TRONCAL' AND upper(btrim(g.nombre)) IN
                     ('MECHITA','KM. 48','ROCIO','ROCÍO','RIO VERDE','RÍO VERDE','SAN JACINTO','CECILIA'))
@@ -81,30 +89,36 @@ const viajesParaViatico = async (client, idChofer, fecha, propuesta = null) => {
              FROM entregas d JOIN terminal o USING(id_terminal) JOIN gasolinera g USING(id_gasolinera)
              WHERE d.propuesto = v.propuesto AND d.id_viaje IS NOT DISTINCT FROM v.id_viaje) AS corto
         FROM viajes v CROSS JOIN politica_viatico_ruta p
+        LEFT JOIN viatico_trayecto_preservado conservado ON $7::int IS NULL
+            AND conservado.id_viaje=v.id_viaje AND conservado.id_chofer=$1 AND conservado.fecha=$2::date
+        LEFT JOIN costo_viaje aplicado ON aplicado.id_viaje=conservado.id_viaje AND aplicado.tipo_costo='VIATICO'
         LEFT JOIN LATERAL (
-            SELECT c.id_configuracion_viatico_trayecto, c.importe
+            SELECT c.id AS id_configuracion_viatico_trayecto, c.importe
             FROM entregas d JOIN trayecto t ON t.id_terminal_origen = d.id_terminal
                 AND t.id_gasolinera_destino = d.id_gasolinera
-            JOIN configuracion_viatico_trayecto c USING(id_trayecto)
+            JOIN configuraciones c USING(id_trayecto)
             WHERE d.propuesto = v.propuesto AND d.id_viaje IS NOT DISTINCT FROM v.id_viaje
                 AND v.instante_configuracion >= p.vigente_desde AND c.importe > 0
                 AND tsrange(c.vigente_desde,c.vigente_hasta,'[)') @> v.instante_configuracion
-            ORDER BY c.importe DESC, c.id_configuracion_viatico_trayecto
+            ORDER BY c.importe DESC, c.id
             LIMIT 1
         ) tarifa ON true
         WHERE current_setting('capecomsil.carga_historica',true) IS DISTINCT FROM 'on'
         ORDER BY v.instante_configuracion NULLS FIRST, v.id_viaje NULLS LAST
-    `, [idChofer, fecha, propuesta?.idViaje, propuesta?.instante, propuesta?.tramos, propuesta?.gasolineras]);
+    `, [idChofer, fecha, propuesta?.idViaje, propuesta?.instante, propuesta?.tramos, propuesta?.gasolineras,
+        revision?.idTrayecto, JSON.stringify(revision?.vigencias ?? [])]);
     return rows;
 };
 
 const asignacionesPorRuta = (rows, continuarPorRuta) => {
     if (!continuarPorRuta && (!rows.length || rows.some(v => !v.por_ruta))) return null;
     const viajesNuevos = rows.filter(v => v.por_ruta);
-    const programados = viajesNuevos.filter(v => v.id_configuracion_viatico_trayecto);
-    if (programados.length) return programados;
+    const preservados = viajesNuevos.filter(v => v.preservado && v.importe_preservado != null)
+        .map(v => ({ ...v, importe: v.importe_preservado, id_configuracion_viatico_trayecto: v.configuracion_preservada }));
+    const programados = viajesNuevos.filter(v => !v.preservado && v.id_configuracion_viatico_trayecto);
+    if (preservados.length || programados.length) return [...preservados, ...programados];
     const segundoCorto = viajesNuevos.filter(v => v.corto)[1];
-    return segundoCorto ? [{ ...segundoCorto, importe: '5.00' }] : [];
+    return segundoCorto && !segundoCorto.preservado ? [{ ...segundoCorto, importe: '5.00' }] : [];
 };
 
 const aplicarPorRuta = async (client, idChofer, fecha, diario, asignaciones) => {

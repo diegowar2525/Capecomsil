@@ -5,21 +5,24 @@ const router = express.Router();
 const trayectosController = require("../controllers/trayectos.controller");
 const peajes = require('../services/configuracion_peaje_trayecto.service');
 const { validateId } = require('../utils/validators/common.validators');
-const trayectoModel = require('../models/trayecto.model');
+const vigencias = require('../services/vigencias_trayecto.service');
 
-router.post('/:id/historico', exigirPermiso('configuraciones.crear'), exigirJefe,
-    (req, res, next) => req.body?.corregir === true ? exigirPermiso('configuraciones.editar')(req, res, next) : next(), async (req, res, next) => {
+router.get('/:id/vigencias', exigirPermiso('configuraciones.consultar'), async (req, res, next) => {
     try {
-        const { completar } = require('../services/historico_trayecto.service');
-        res.status(201).json(await completar(req.params.id, req.body, req.auth.usuario.id_usuario));
+        res.json(await vigencias.listar(req.params.id, req.query.concepto));
     } catch (error) { next(error); }
 });
 
-router.get('/:id/viaticos', exigirPermiso('catalogos.consultar'), async (req, res, next) => {
+const cambiarVigencia = confirmar => async (req, res, next) => {
     try {
-        res.json(await trayectoModel.findHistorialViaticos(validateId(req.params.id)));
+        const resultado = await vigencias.revisar(req.params.id, req.body, confirmar ? req.auth.usuario.id_usuario : null);
+        res.status(confirmar ? 201 : 200).json(resultado);
     } catch (error) { next(error); }
-});
+};
+const puedeRevisar = [exigirPermiso('configuraciones.consultar'), exigirPermiso('configuraciones.crear'), exigirJefe,
+    (req, res, next) => req.body?.operacion === 'completar' ? next() : exigirPermiso('configuraciones.editar')(req, res, next)];
+router.post('/:id/vigencias/vista-previa', ...puedeRevisar, cambiarVigencia(false));
+router.post('/:id/vigencias', ...puedeRevisar, cambiarVigencia(true));
 
 // Alta inmediata desde el recorrido de Viajes; reutiliza el servicio transaccional.
 router.post('/:id/peaje', exigirPermiso('configuraciones.crear'), async (req, res, next) => {

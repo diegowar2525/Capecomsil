@@ -14,7 +14,6 @@ import { RecepcionesCompraPage } from '../modules/recepciones-compra/Recepciones
 import { RemuneracionesPage } from '../modules/remuneraciones-chofer/RemuneracionesPage.jsx';
 import { PlanesMantenimientoPage } from '../modules/planes-mantenimiento/PlanesMantenimientoPage.jsx';
 import { FeriadosPage } from '../modules/feriados/FeriadosPage.jsx';
-import { ConfiguracionesPeajePage } from '../modules/configuraciones-peaje-trayecto/ConfiguracionesPeajePage.jsx';
 import { ConfiguracionesCombustiblePage } from '../modules/configuraciones-combustible/ConfiguracionesCombustiblePage.jsx';
 import { ConfiguracionesRemuneracionPage } from '../modules/configuraciones-remuneracion/ConfiguracionesRemuneracionPage.jsx';
 import { ProductosInventarioPage } from '../modules/productos-inventario/ProductosInventarioPage.jsx';
@@ -77,10 +76,8 @@ export const routes = [
     { path: '/categorias-producto', label: 'Categorías de productos', section: 'Inventario', Component: CategoriasProductoPage },
     { path: '/usuarios', label: 'Usuarios', section: 'Gestión de usuarios', soloJefe: true, Component: UsuariosPage },
     { path: '/invitaciones', label: 'Solicitudes / agregar usuario', section: 'Gestión de usuarios', soloJefe: true, Component: InvitacionesPage },
-    { path: '/configuraciones-viatico', label: 'Historial de peajes y viáticos', Component: ConfiguracionesPeajePage },
     { path: '/configuraciones-remuneracion', label: 'Configuración de remuneración', section: 'Configuración', Component: ConfiguracionesRemuneracionPage },
     { path: '/configuraciones-combustible', label: 'Configuración de combustible', section: 'Configuración', Component: ConfiguracionesCombustiblePage },
-    { path: '/configuraciones-peaje-trayecto', label: 'Historial de peajes y viáticos', section: 'Consultas e informes', Component: ConfiguracionesPeajePage },
     { path: '/feriados', label: 'Feriados', section: 'Configuración', Component: FeriadosPage },
     { path: '/planes-mantenimiento', label: 'Planes de mantenimiento', section: 'Operaciones', Component: PlanesMantenimientoPage },
     { path: '/abastecimientos-combustible', label: 'Abastecimientos de combustible', section: 'Operaciones', Component: AbastecimientosPage },

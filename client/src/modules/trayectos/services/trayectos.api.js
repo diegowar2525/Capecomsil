@@ -19,3 +19,9 @@ export const api = {
         };
     }
 };
+
+export const vigenciasApi = {
+    listar: (id, concepto, signal) => requestJson(`/api/trayectos/${id}/vigencias?concepto=${concepto}`, { signal }),
+    previsualizar: (id, data, signal) => requestJson(`/api/trayectos/${id}/vigencias/vista-previa`, { method: 'POST', data, signal }),
+    guardar: (id, data) => requestJson(`/api/trayectos/${id}/vigencias`, { method: 'POST', data })
+};

@@ -250,6 +250,35 @@ test("Viajes: registro HTTP, tarifas históricas, capacidad y rollback", async (
         assert.equal(segundoGuardado.status, 201, JSON.stringify(segundoGuardado.body));
         assert.equal(segundoGuardado.body.costos.find(c => c.tipo_costo === 'VIATICO').valor, '5.00');
         assert.equal(Number((await estimar('', segundoCorto)).recorrido.viaticos), 0);
+
+        const vigencias = async (sufijo = '', data) => {
+            const response = await authenticatedFetch(`http://127.0.0.1:${server.address().port}/api/trayectos/2/vigencias${sufijo}`,
+                data ? { method: 'POST', body: JSON.stringify(data) } : undefined);
+            return { status: response.status, body: await response.json() };
+        };
+        const viajeCorto = segundoGuardado.body.id_viaje;
+        const datosPeaje = { concepto: 'peaje', operacion: 'dividir', desde: '2026-10-07T12:00', importe: '8', motivo: 'Corrección de peaje' };
+        const peajes = await vigencias('?concepto=peaje');
+        assert.equal(peajes.status, 200);
+        datosPeaje.id_vigencia = peajes.body.vigencias[0].id;
+        const previaPeaje = await vigencias('/vista-previa', datosPeaje);
+        assert.equal(previaPeaje.status, 200, JSON.stringify(previaPeaje.body));
+        assert.equal(Number(previaPeaje.body.impactos.find(v => v.id_viaje === viajeCorto).propuesto), 8);
+        assert.equal((await vigencias('', { ...datosPeaje, version: previaPeaje.body.version })).status, 201);
+        const aplicado = await isolated.query('SELECT peaje_aplicado, id_configuracion_peaje_trayecto FROM tramo_viaje WHERE id_viaje=$1 AND id_trayecto=2', [viajeCorto]);
+        assert.deepEqual(aplicado.rows[0], { peaje_aplicado: '0.00', id_configuracion_peaje_trayecto: datosPeaje.id_vigencia });
+
+        const datosViatico = { concepto: 'viatico', operacion: 'completar', desde: '2026-10-07T12:00', hasta: '2026-10-08T00:00', importe: '9', motivo: 'Corrección de viático' };
+        const previaViatico = await vigencias('/vista-previa', datosViatico);
+        assert.equal(previaViatico.status, 200, JSON.stringify(previaViatico.body));
+        assert.equal(Number(previaViatico.body.impactos.find(v => v.id_viaje === viajeCorto).propuesto), 9);
+        assert.equal((await vigencias('', { ...datosViatico, version: previaViatico.body.version })).status, 201);
+        const nuevoCorto = await post(primerCorto);
+        assert.equal(nuevoCorto.status, 201, JSON.stringify(nuevoCorto.body));
+        assert.equal(nuevoCorto.body.costos.find(c => c.tipo_costo === 'VIATICO').valor, '9.00');
+        assert.deepEqual((await isolated.query(`SELECT cv.id_viaje,cv.valor FROM costo_viaje cv JOIN viaje v USING(id_viaje)
+            WHERE v.fecha_inicio='2026-10-07' AND cv.tipo_costo='VIATICO' ORDER BY cv.id_viaje`)).rows,
+            [{ id_viaje: viajeCorto, valor: '5.00' }, { id_viaje: nuevoCorto.body.id_viaje, valor: '9.00' }]);
     } finally {
         model.create = original;
         if (server) await new Promise(resolve => server.close(resolve));

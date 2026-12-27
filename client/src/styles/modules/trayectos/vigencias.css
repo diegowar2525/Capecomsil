@@ -1,0 +1,173 @@
+.modal-vigencias-trayecto {
+    width: min(1080px, calc(100vw - 2rem));
+    max-width: 1080px;
+}
+
+.vigencias-trayecto-ambito {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: .85rem 1rem;
+    border: 1px solid var(--border-form-section);
+    border-radius: var(--radius-lg);
+    background: var(--bg-form-section);
+}
+
+.vigencias-trayecto-ruta {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin: .85rem 0 1rem;
+    font-weight: 650;
+}
+.vigencias-trayecto-ruta svg { color: var(--brand-red); flex-shrink: 0; }
+
+.vigencias-trayecto-editor:has(form) {
+    display: grid;
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 1.25rem;
+}
+
+.vigencias-trayecto-editor fieldset {
+    display: grid;
+    gap: .7rem;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+}
+
+.vigencias-trayecto-editor :is(.form-control, .form-select):disabled {
+    background: var(--accent-light);
+    color: var(--text-secondary);
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.modal-vigencias-trayecto .modal-footer { background: var(--bg-form-section); }
+.vigencias-trayecto-confirmacion { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .65rem; }
+.vigencias-trayecto-confirmacion > span { color: var(--text-secondary); font-size: .8rem; }
+.vigencias-trayecto-guardar:disabled {
+    border-color: var(--border-color);
+    background: var(--bg-subpanel);
+    color: var(--text-secondary);
+    box-shadow: none;
+}
+.vigencias-trayecto-previa > .catalogo-form-panel-body { display: grid; gap: .85rem; }
+.vigencias-trayecto-previa .form-group { max-width: 20rem; }
+.vigencias-trayecto-previa details {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: .65rem .8rem;
+    background: var(--bg-surface);
+}
+.vigencias-trayecto-previa summary { font-weight: 650; cursor: pointer; }
+.vigencias-trayecto-linea {
+    position: relative;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-surface);
+}
+
+.vigencias-trayecto-banda,
+.vigencias-trayecto-eje {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    font-size: .8rem;
+}
+
+.vigencias-trayecto-eje > div { display: flex; justify-content: space-between; padding: .45rem .25rem; }
+.vigencias-trayecto-banda > strong,
+.vigencias-trayecto-eje > span { padding: 0 .5rem; }
+.vigencias-trayecto-eje { color: var(--text-secondary); background: var(--bg-form-section); }
+.vigencias-trayecto-banda { border-top: 1px solid var(--border-color); }
+.vigencias-trayecto-hito {
+    margin: 0;
+    padding: .45rem .65rem;
+    border-top: 1px solid var(--status-info-border);
+    background: var(--status-info-bg);
+    color: var(--status-info-text);
+    font-size: .8rem;
+}
+.vigencias-trayecto-marcadores { position: absolute; inset: 1.8rem 0 2rem 5.5rem; pointer-events: none; }
+.vigencias-trayecto-marcadores > span { position: absolute; inset-block: 0; border-left: 1px dashed var(--status-info-text, #155680); }
+
+.vigencias-trayecto-tramos {
+    position: relative;
+    height: 2.7rem;
+    isolation: isolate;
+    background: var(--bg-subpanel);
+}
+
+.vigencias-trayecto-tramos > span {
+    position: absolute;
+    top: .4rem;
+    bottom: .4rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    outline: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    font-weight: 650;
+}
+
+.vigencias-trayecto-tramos > .vigencias-trayecto-hueco {
+    inset-inline: 0;
+    z-index: -1;
+    background: transparent;
+    outline: 0;
+    font-weight: 400;
+}
+
+.vigencias-trayecto-tramos > .vigencias-trayecto-nueva {
+    background: var(--status-info-text);
+    color: var(--text-inverse);
+    outline-color: transparent;
+}
+
+.vigencias-trayecto-resumen {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: .75rem;
+}
+
+.vigencias-trayecto-resumen > section {
+    padding: .8rem .9rem;
+    border: 1px solid var(--report-document-border);
+    border-radius: var(--radius-md);
+    background: var(--report-document-bg);
+}
+
+.vigencias-trayecto-resumen h4 {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    margin: 0 0 .55rem;
+    font-size: .95rem;
+}
+
+.vigencias-trayecto-periodo svg { color: var(--brand-red); }
+.vigencias-trayecto-periodo dl { display: grid; gap: .4rem; margin: 0; }
+.vigencias-trayecto-periodo dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .7rem; }
+.vigencias-trayecto-periodo dt { color: var(--text-secondary); font-size: .8rem; }
+.vigencias-trayecto-periodo dd { margin: 0; font-size: .875rem; font-weight: 650; }
+
+.vigencias-trayecto-resumen > .vigencias-trayecto-pendiente {
+    border-color: var(--status-info-border);
+    background: var(--status-info-bg);
+    color: var(--status-info-text);
+}
+
+.vigencias-trayecto-pendiente p { margin: 0; font-size: .8rem; }
+.vigencias-trayecto-pendiente > strong { display: block; font-size: 1.45rem; }
+
+@media (max-width: 780px) {
+    .vigencias-trayecto-editor:has(form) { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+    .vigencias-trayecto-resumen { grid-template-columns: minmax(0, 1fr); }
+}

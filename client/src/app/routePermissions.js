@@ -15,10 +15,8 @@ const groups = {
     ],
     tarifas: ['tarifas', 'tarifas-capacidad'],
     configuraciones: [
-        'configuraciones-viatico',
         'configuraciones-remuneracion',
         'configuraciones-combustible',
-        'configuraciones-peaje-trayecto',
         'feriados'
     ],
     viajes: ['viajes'],

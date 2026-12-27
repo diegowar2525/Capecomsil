@@ -33,6 +33,6 @@ export function CatalogoModal(props) {
             </Modal>
         );
     }
-    if (action.withoutModal) return definition.renderDirectAction?.({ ...state, action, onClose });
+    if (action.withoutModal) return definition.renderDirectAction?.({ ...state, action, onClose, onSaved: props.onSaved, onBack: props.onBack });
     return <AccionCatalogo {...props} {...state} />;
 }

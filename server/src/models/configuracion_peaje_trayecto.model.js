@@ -2,24 +2,6 @@ const pool = require("../config/database");
 const { obtenerVigenciaEditable } = require("../utils/vigencias");
 const { createHttpError } = require("../utils/errors/http.error");
 
-const findHistorialCostosRuta = async (client = pool) => (await client.query(`
-    SELECT 'PEAJE:' || p.id_configuracion_peaje_trayecto AS clave, 'Peaje' AS concepto,
-        t.id_trayecto, t.nombre AS nombre_trayecto, p.importe,
-        p.vigente_desde::text, p.vigente_hasta::text, p.fecha_inicio::text, p.observacion
-    FROM configuracion_peaje_trayecto p JOIN trayecto t USING (id_trayecto)
-    UNION ALL
-    SELECT 'VIATICO_RUTA:' || v.id_configuracion_viatico_trayecto, 'Viático por viaje',
-        t.id_trayecto, t.nombre, v.importe,
-        v.vigente_desde::text, v.vigente_hasta::text, v.fecha_inicio::text, NULL
-    FROM configuracion_viatico_trayecto v JOIN trayecto t USING (id_trayecto)
-    UNION ALL
-    SELECT 'VIATICO_DIARIO:' || v.id_configuracion_viatico, 'Viático diario',
-        NULL, NULL, v.importe_diario,
-        v.vigente_desde::text, v.vigente_hasta::text, v.fecha_inicio::text, v.observacion
-    FROM configuracion_viatico v
-    ORDER BY vigente_desde DESC, clave
-`)).rows;
-
 const findAll = async (client = pool) => {
     const result = await client.query(`
         SELECT
@@ -31,6 +13,7 @@ const findAll = async (client = pool) => {
             fecha_fin::text AS fecha_fin
         FROM
             configuracion_peaje_trayecto
+        WHERE reemplazada_en IS NULL
         ORDER BY
             configuracion_peaje_trayecto.vigente_desde DESC,
             id_configuracion_peaje_trayecto DESC
@@ -114,6 +97,7 @@ const findVigenteForShare = async (client, id, fecha) => {
             configuracion_peaje_trayecto
         WHERE
             id_trayecto = $1
+            AND reemplazada_en IS NULL
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> $2::timestamp
         FOR SHARE
     `,
@@ -124,7 +108,6 @@ const findVigenteForShare = async (client, id, fecha) => {
 };
 
 module.exports = {
-    findHistorialCostosRuta,
     findAll,
     findById,
     create,

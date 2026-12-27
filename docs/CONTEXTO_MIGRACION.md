@@ -1,5 +1,11 @@
 # Capecomsil — Continuidad técnica: vigencias y migración de enero de 2026
 
+## Plan de edición de vigencias
+
+La primera etapa se limita a **Trayectos, peajes y viáticos**. El panel **Vigencias** permite consultar cada sentido, completar un hueco, dividir una vigencia o corregir su intervalo e importe. Compara la línea de tiempo en hora de Ecuador, el importe para un viaje pendiente y los importes de viajes guardados. La migración 095 conserva las versiones y referencias aplicadas. El historial general de peajes y viáticos se sustituye por la consulta dentro del trayecto.
+
+Las siguientes etapas incluyen los períodos de trabajo de choferes, la mejora de la edición de las vigencias de **viático diario**, el acceso desde el formulario de Viajes y la extensión a combustible, remuneraciones, tarifas de transporte, tarifas por capacidad y modalidades. La corrección de costos ya guardados se mantiene como una operación independiente. La regla de $5 por segundo viaje corto conserva su configuración actual.
+
 ## Viáticos por ruta — migración 063
 
 La carga histórica conserva el cálculo diario original. La migración 063 activa el cálculo nuevo desde su aplicación y carga importes iniciales en los trayectos identificados del catálogo. En Trayectos, el campo **Viático por viaje** se guarda en el sentido terminal → gasolinera y conserva sus vigencias. Para viajes con varias entregas se usa el mayor importe vigente entre las rutas del terminal de carga a cada entrega. Agregar el retorno como destino final adicional no agrega viático.

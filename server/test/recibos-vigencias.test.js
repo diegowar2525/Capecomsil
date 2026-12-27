@@ -20,36 +20,47 @@ test('Recibos sin facturas ni pagos y altas históricas sin solapamiento', async
         const { id_usuario: user } = await first("INSERT INTO usuario(nombre_usuario,nombre,password_hash,id_rol) VALUES ('prueba.recibo','Prueba','hash',1) RETURNING id_usuario");
         const { id_proveedor } = await first("INSERT INTO proveedor(nombre) VALUES ('Mechita') RETURNING id_proveedor");
         const { id_vehiculo } = await first('SELECT id_vehiculo FROM vehiculo LIMIT 1');
-        const { completar } = require('../src/services/historico_trayecto.service');
+        const { revisar } = require('../src/services/vigencias_trayecto.service');
+        const guardarVigencia = async (id, datos) => {
+            const vista = await revisar(id, datos);
+            return revisar(id, { ...datos, version: vista.version }, user);
+        };
         const { id_trayecto: id } = await first(`INSERT INTO trayecto(id_terminal_origen,id_terminal_destino,kilometros,estado)
             SELECT a.id_terminal,b.id_terminal,10,true FROM terminal a CROSS JOIN terminal b
             WHERE a.id_terminal<>b.id_terminal AND NOT EXISTS (SELECT FROM trayecto t
                 WHERE t.id_terminal_origen=a.id_terminal AND t.id_terminal_destino=b.id_terminal)
             LIMIT 1 RETURNING id_trayecto`);
-        const datos = { concepto:'peaje', desde:'2020-12-01T00:00', importe:'0', motivo:'Viaje anterior' };
+        const datos = { concepto:'peaje', operacion:'completar', desde:'2020-12-01T00:00', importe:'0', motivo:'Viaje anterior' };
         await db.query("INSERT INTO configuracion_peaje_trayecto(id_trayecto,importe,vigente_desde) VALUES ($1,5,'2026-12-05 09:30')",[id]);
-        const alta = await completar(id, datos, user);
-        assert.equal(alta.hasta, '2026-12-05 09:30:00');
+        const { motivo, ...sinMotivo } = datos;
+        const previaPeaje = await revisar(id, sinMotivo);
+        assert.equal(previaPeaje.propuesta.hasta, '2026-12-05 09:30:00.000000');
         const vigente = require('../src/models/configuracion_peaje_trayecto.model').findVigenteForShare;
+        assert.equal(await vigente(db,id,'2026-12-02 23:59:59'), null);
+        await assert.rejects(revisar(id, {...sinMotivo,version:previaPeaje.version}, user), /motivo para guardar/);
+        await assert.rejects(revisar(id,{...datos,version:'incorrecta'},user),{status:409});
+        const alta = await revisar(id, { ...sinMotivo, motivo, version: previaPeaje.version }, user);
         assert.equal(Number((await vigente(db,id,'2026-12-02 23:59:59')).importe),0);
         assert.equal(Number((await vigente(db,id,alta.hasta)).importe),5);
         const ida = await first("SELECT id_trayecto FROM trayecto WHERE estado AND id_terminal_origen IS NOT NULL AND id_gasolinera_destino IS NOT NULL LIMIT 1");
-        const inicialViatico = await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2010-01-01T00:00',importe:'12'},user);
-        await db.query(`UPDATE configuracion_viatico_trayecto SET vigente_hasta='2020-01-01'
-            WHERE id_configuracion_viatico_trayecto=$1`, [inicialViatico.id]);
-        const posterior = await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2020-01-01T00:00',importe:'15'},user);
-        const corregido = await completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2019-12-02T00:00',corregir:true},user);
-        assert.equal(corregido.hasta,'2020-01-01 00:00:00');
+        const inicialViatico = await guardarVigencia(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2010-01-01T00:00',hasta:'2020-01-01T00:00',importe:'12'});
+        const posterior = await guardarVigencia(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2020-01-01T00:00',importe:'15'});
+        const correccion = {...datos,concepto:'viatico',desde:'2019-12-02T00:00',operacion:'dividir',id_vigencia:inicialViatico.id};
+        const corregido = await guardarVigencia(ida.id_trayecto,correccion);
+        assert.equal(corregido.hasta,'2020-01-01 00:00:00.000000');
         const buscarViatico = async instante => (await db.query(`
             SELECT id_configuracion_viatico_trayecto id, importe FROM configuracion_viatico_trayecto
-            WHERE id_trayecto=$1 AND tsrange(vigente_desde,vigente_hasta,'[)') @> $2::timestamp
+            WHERE id_trayecto=$1 AND reemplazada_en IS NULL AND tsrange(vigente_desde,vigente_hasta,'[)') @> $2::timestamp
         `, [ida.id_trayecto, instante])).rows[0];
-        assert.deepEqual(await buscarViatico('2019-12-01 23:59:59'),{id:inicialViatico.id,importe:'12.00'});
+        assert.equal((await buscarViatico('2019-12-01 23:59:59')).importe,'12.00');
+        assert.deepEqual((await db.query(`SELECT importe, vigente_hasta::text, reemplazada_en IS NOT NULL AS reemplazada
+            FROM configuracion_viatico_trayecto WHERE id_configuracion_viatico_trayecto=$1`,[inicialViatico.id])).rows[0],
+            {importe:'12.00',vigente_hasta:'2020-01-01 00:00:00',reemplazada:true});
         assert.deepEqual(await buscarViatico('2019-12-02 23:59:59'),{id:corregido.id,importe:'0.00'});
         assert.deepEqual(await buscarViatico('2020-01-01 00:00:00'),{id:posterior.id,importe:'15.00'});
-        await assert.rejects(completar(ida.id_trayecto,{...datos,concepto:'viatico',desde:'2019-12-02T00:00',corregir:true},user), /vigencia cerrada/);
-        await assert.rejects(completar(id, {...datos,desde:'2020-12-02T00:00'}, user), /Ya existe/);
-        await assert.rejects(completar(id, {...datos,concepto:'viatico',desde:'2020-12-02T00:00'}, user), /gasolinera/);
+        await assert.rejects(revisar(ida.id_trayecto,correccion), /vigencia cambió/);
+        await assert.rejects(revisar(id, {...datos,desde:'2020-12-02T00:00'}), /superpone/);
+        await assert.rejects(revisar(id, {...datos,concepto:'viatico',desde:'2020-12-02T00:00'}), /gasolinera/);
         const totals = 'SELECT (SELECT count(*) FROM factura_proveedor) facturas,(SELECT count(*) FROM pago_proveedor) pagos';
         const before = await first(totals);
         const service = require('../src/services/costos_operativos.service');

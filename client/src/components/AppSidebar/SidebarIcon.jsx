@@ -2,7 +2,7 @@ import {
     MapPin, Truck, ContactRound, Fuel, Warehouse, Droplets, Building2, MapPinned,
     Handshake, Route, Shapes, Package, Calculator, ClipboardCheck, Wrench,
     CalendarCheck, Receipt, Wallet, FileText, CreditCard, Banknote, Settings2,
-    Gauge, Utensils, CircleDollarSign, CalendarDays, Coins,
+    Gauge, CircleDollarSign, CalendarDays, Coins,
     Users, MailPlus, Boxes, ChartNoAxesCombined, ChevronRight
 } from 'lucide-react';
 
@@ -21,8 +21,8 @@ const icons = {
     '/prestamos': Wallet,
     '/gastos': Banknote, '/remuneraciones-chofer': CircleDollarSign,
     '/tarifas': Calculator, '/tarifas-capacidad': Gauge,
-    '/configuraciones-viatico': Utensils, '/configuraciones-remuneracion': CircleDollarSign,
-    '/configuraciones-combustible': Settings2, '/configuraciones-peaje-trayecto': Receipt,
+    '/configuraciones-remuneracion': CircleDollarSign,
+    '/configuraciones-combustible': Settings2,
     '/feriados': CalendarDays,
     '/inventario': Boxes, '/informes': ChartNoAxesCombined
 };

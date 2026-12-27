@@ -27,12 +27,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             if (url.pathname === '/api/vehiculos') return json([{ id_vehiculo: 1, placa: 'ABC-1234' }]);
             if (url.pathname === '/api/choferes') return json([{ id_chofer: 1, nombre: 'Chofer de prueba' }]);
             if (url.pathname === '/api/terminales') return json([{ id_terminal: 1, nombre: 'Terminal de prueba' }]);
-            if (url.pathname === '/api/configuraciones-peaje-trayecto/historial') return json([
-                { clave: 'P:1', concepto: 'Peaje', nombre_trayecto: 'Trayecto octubre', id_trayecto: 1, importe: 10,
-                    fecha_inicio: '2026-10-05', vigente_desde: '2026-10-05 12:00:00', vigente_hasta: null },
-                { clave: 'V:2', concepto: 'Viático por viaje', nombre_trayecto: 'Trayecto noviembre', id_trayecto: 2, importe: 15,
-                    fecha_inicio: '2026-11-05', vigente_desde: '2026-11-05 12:00:00', vigente_hasta: null }
-            ]);
             if (url.pathname === '/api/informes/resumen-mensual') return json({
                 generado_en: '2026-12-12T12:00:00',
                 cantidad_viajes: 45,
@@ -181,14 +175,6 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             await page.waitForFunction(() => !document.querySelector('.informe-print-button')?.disabled);
             await compare('Octubre 2026 — Noviembre 2026');
         }
-        await page.goto(`${base}/#/configuraciones-peaje-trayecto?mes=2026-10`);
-        await page.getByRole('cell', { name: 'Trayecto octubre', exact: true }).waitFor();
-        assert.equal(await page.getByRole('cell', { name: 'Trayecto noviembre', exact: true }).count(), 0);
-        await page.getByLabel('Hasta el mes', { exact: true }).fill('2026-11');
-        await page.getByRole('cell', { name: 'Trayecto noviembre', exact: true }).waitFor();
-        assert.equal(await screen.locator('.consulta-costos-periodo strong').innerText(), 'Octubre 2026 — Noviembre 2026');
-        assert.equal(await print.locator('.informe-titulo p').textContent(), 'Octubre 2026 — Noviembre 2026');
-        assert.match(await print.locator('.informe-tabla').textContent(), /Trayecto noviembre/);
         await page.goto(`${base}/#/cuentas-por-cobrar?mes=2026-10`);
         await page.getByRole('heading', { name: 'Octubre 2026', exact: true }).waitFor();
         const cuentasActualizadas = page.waitForResponse(response => {

@@ -1,4 +1,5 @@
-import { AltaHistorica } from './AltaHistorica.jsx';
+import { VigenciasTrayecto } from './components/VigenciasTrayecto.jsx';
+import { crudActions } from '../../components/CatalogoConectado/catalogo.actions.js';
 import { filters } from './trayectos.filters.js';
 import { CatalogoConectado } from '../../components/CatalogoConectado/CatalogoConectado.jsx';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
@@ -49,25 +50,22 @@ function FormularioCombinado(props) {
     const permiso = actual == null ? 'configuraciones.crear' : 'configuraciones.editar';
     const viaticoField = { ...campoViatico, disabled: !permisos.includes(permiso) &&
         !(actual != null && permisos.includes('configuraciones.eliminar')) };
-    const vigenciaHistorica = (ruta, concepto) => {
-        return props.action.id === 'edit' && ruta && <AltaHistorica ruta={ruta} concepto={concepto}
-            saving={props.saving} onBusy={props.onBusy} onSaved={alta => props.onSaved('historico', alta)} />;
-    };
     return <>
-        <TrayectoForm {...props} title="Ida">{vigenciaHistorica(props.registro?.sentidos?.[0], 'peaje')}</TrayectoForm>
+        <TrayectoForm {...props} title="Ida" />
         {(ida_vuelta || puedeIncluirVuelta) && <TrayectoForm {...props} title="Vuelta" reverse
-            formFields={vueltaFields} vueltaDeshabilitada={!puedeIncluirVuelta}>{vigenciaHistorica(props.registro?.sentidos?.[1], 'peaje')}</TrayectoForm>}
+            formFields={vueltaFields} vueltaDeshabilitada={!puedeIncluirVuelta} />}
         <p><strong>Peaje total: {totalPeajes(props.form.values.ida_vuelta ? [props.form.values.peaje, props.form.values.peaje_vuelta] : [props.form.values.peaje])}</strong></p>
         {admiteViatico && <CatalogoPanel enabled title="Viático del trayecto">
             <CatalogoForm fields={[viaticoField]} values={props.form.values} change={props.form.change} saving={props.saving} />
             <NotasDetalle texto="Se aplica una vez por viaje y cubre el regreso. Usa cero para desactivar el viático programado." />
-            {vigenciaHistorica(salida(props.registro ?? {}), 'viatico')}
         </CatalogoPanel>}
         {tipo_origen && tipo_destino && !admiteViatico &&
             <NotasDetalle className="recorrido-aviso-advertencia trayecto-aviso-viatico"
                 texto="No se puede configurar el viático en este trayecto. El viático se asigna a la salida de un terminal hacia una gasolinera." />}
     </>;
 }
+const accionVigencias = { id: 'vigencias', label: 'Vigencias', icon: 'calendar', placement: 'row', withoutModal: true,
+    permission: 'configuraciones.consultar', ocultarSiDeshabilitada: true };
 const definition = {
     page: { ...page, subtitle: 'Configura el recorrido de ida y vuelta, sus peajes y el viático por viaje.' }, api: combinedApi,
     rowKey: 'id_trayecto', permissionResource: 'catalogos', fields: combinedFields,
@@ -96,8 +94,11 @@ const definition = {
     },
     renderForm: props => <FormularioCombinado {...props} />,
     detailFields: [],
-    detailActions: () => [],
-    successMessages: { historico: 'Vigencia histórica guardada.' },
+    actions: [...crudActions, accionVigencias],
+    detailActions: (_registro, permisos) => permisos.includes(accionVigencias.permission) ? [accionVigencias] : [],
+    renderDirectAction: ({ registro, onClose, onSaved, onBack }) => <VigenciasTrayecto registro={registro} onClose={onClose}
+        onBack={onBack} onSaved={result => onSaved('vigencias', result)} />,
+    successMessages: { vigencias: 'Vigencia histórica guardada.' },
     renderDetailFooter: ({ registro }) => <div className="trayecto-sentidos-detalle">
         {registro.sentidos.map((r, index) => <RecorridoDetalle key={r.id_trayecto} rows={[{ ...r, orden: 1 }]}
             title={index ? 'Vuelta' : 'Ida'} tramoLabel={index ? 'Vuelta' : 'Ida'} showTotal={false}>
@@ -123,9 +124,6 @@ const definition = {
                     <dd>{totalPeajes(registro.sentidos.map(r => r.peaje))}</dd>
                 </div>
             </dl>
-            <div className="form-actions">
-                <a className="btn btn-outline" href="#/configuraciones-peaje-trayecto">Consultar historial de peajes y viáticos</a>
-            </div>
         </CatalogoPanel>
     </div>,
     filters,

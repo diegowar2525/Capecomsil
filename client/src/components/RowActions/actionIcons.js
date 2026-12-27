@@ -1,6 +1,7 @@
-import { Plus, Undo2, Printer, Eye, Pencil, Trash2, Ban, ClipboardPenLine, CircleCheck, Scale } from 'lucide-react';
+import { Plus, Undo2, Printer, Eye, Pencil, Trash2, Ban, ClipboardPenLine, CircleCheck, Scale, CalendarDays } from 'lucide-react';
 
 export const actionIcons = {
+    calendar: CalendarDays,
     ajuste: Scale,
     plus: Plus,
     undo: Undo2,

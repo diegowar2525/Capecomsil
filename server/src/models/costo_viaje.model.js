@@ -56,6 +56,7 @@ const estimarRecorrido = async (client, tramos, instante, idViaje, conservarPeaj
             LEFT JOIN tramo_viaje anterior ON anterior.id_viaje = $3
                 AND anterior.id_trayecto = t.id_trayecto AND anterior.orden = seleccionado.orden
             LEFT JOIN configuracion_peaje_trayecto p ON p.id_trayecto = t.id_trayecto
+                AND p.reemplazada_en IS NULL
                 AND tsrange(p.vigente_desde, p.vigente_hasta, '[)') @> $2::timestamp
             WHERE t.estado OR anterior.id_tramo_viaje IS NOT NULL
         ), calculo AS (
