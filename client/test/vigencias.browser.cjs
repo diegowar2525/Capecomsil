@@ -28,6 +28,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
             if (path.startsWith('/api/tarifas')) {
                 const id = Number(path.split('/')[3]);
                 if (req.method() === 'GET') {
+                    if (path.endsWith('/vigencias')) {
+                        const tarifa = rows.find(row => row.id_tarifa === id);
+                        return json({ ahora: '2026-12-01 10:00:00', vigencias: rows
+                            .filter(row => row.id_gasolinera === tarifa.id_gasolinera && row.id_terminal === tarifa.id_terminal)
+                            .map(row => ({ id: row.id_tarifa, desde: row.vigente_desde, hasta: row.vigente_hasta,
+                                importe: row.valor_por_galon, valor_por_galon: row.valor_por_galon })) });
+                    }
                     if (!id) listar++;
                     return json(id ? rows.find(row => row.id_tarifa === id) : rows);
                 }
@@ -52,13 +59,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/#/tarifas`);
         await page.getByRole('cell', { name: 'Futura', exact: true }).waitFor();
         const historic = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Finalizada', exact: true }) });
-        assert.equal(await historic.getByRole('button', { name: 'Editar', exact: true }).isDisabled(), true);
+        assert.equal(await historic.getByRole('button', { name: 'Editar', exact: true }).count(), 0);
         assert.equal(await historic.getByRole('button', { name: 'Cerrar vigencia', exact: true }).isDisabled(), true);
         const future = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Futura', exact: true }) });
-        assert.equal(await future.getByRole('button', { name: 'Editar', exact: true }).isDisabled(), true);
+        assert.equal(await future.getByRole('button', { name: 'Editar', exact: true }).count(), 0);
         await historic.getByRole('cell', { name: 'Estación prueba' }).click();
         let dialog = page.getByRole('dialog');
-        await dialog.getByText('01/12/2026 08:00:00', { exact: true }).waitFor();
+        await dialog.getByText('01/12/2026 · 08:00', { exact: true }).waitFor();
         await dialog.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
         await page.getByRole('button', { name: /Nuevo registro/ }).click();
         dialog = page.getByRole('dialog');
@@ -70,22 +77,21 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await dialog.waitFor({ state: 'hidden' });
         await page.getByRole('cell', { name: '0.25', exact: true }).waitFor();
         let current = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Vigente', exact: true }) });
-        await current.getByRole('button', { name: 'Editar', exact: true }).click();
+        assert.equal(await current.getByRole('button', { name: 'Editar', exact: true }).count(), 0);
+        await current.getByRole('button', { name: 'Vigencias', exact: true }).click();
         dialog = page.getByRole('dialog');
-        assert.equal(await dialog.getByLabel('Gasolinera', { exact: true }).isDisabled(), true);
-        assert.equal(await dialog.getByLabel('Terminal', { exact: true }).isDisabled(), true);
-        await dialog.getByLabel('Valor por galón').click();
-        await dialog.getByLabel('Valor por galón').fill('0.30');
-        await dialog.getByRole('button', { name: 'Guardar cambios' }).click();
+        await dialog.getByLabel('Operación').selectOption('corregir');
+        await dialog.getByLabel('Valor por galón').waitFor();
+        assert.equal(await dialog.getByLabel('Gasolinera', { exact: true }).count(), 0);
+        assert.equal(await dialog.getByLabel('Terminal', { exact: true }).count(), 0);
+        await dialog.getByRole('button', { name: 'Cerrar modal' }).click();
         await dialog.waitFor({ state: 'hidden' });
-        assert.equal(Number(payloads.at(-1).valor_por_galon), 0.30, JSON.stringify(payloads));
-        await page.getByRole('cell', { name: /^0\.30?$/ }).waitFor();
-        assert.equal(rows.length, 5);
-        assert.ok(listar >= 3);
+        assert.equal(rows.length, 4);
+        assert.ok(listar >= 2);
         await page.setViewportSize({ width: 390, height: 844 });
         current = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Vigente', exact: true }) });
-        await current.getByRole('cell', { name: 'Estación prueba', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Cerrar vigencia', exact: true }).click();
+        await current.getByRole('button', { name: 'Opciones del registro' }).click();
+        await page.getByRole('group', { name: 'Acciones del registro' }).getByRole('button', { name: 'Cerrar vigencia', exact: true }).click();
         dialog = page.getByRole('dialog');
         await dialog.getByRole('heading', { name: '¿Cerrar esta vigencia?' }).waitFor();
         assert.equal(await dialog.getByRole('button', { name: 'Eliminar', exact: true }).count(), 0);
@@ -93,8 +99,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await dialog.getByRole('button', { name: 'Cerrar vigencia', exact: true }).click();
         await dialog.waitFor({ state: 'hidden' });
         await page.getByText('Vigencia finalizada correctamente.', { exact: false }).waitFor();
-        assert.equal(rows.length, 5);
-        assert.equal(await page.getByRole('cell', { name: 'Finalizada', exact: true }).count(), 4);
+        assert.equal(rows.length, 4);
+        assert.equal(await page.getByRole('cell', { name: 'Finalizada', exact: true }).count(), 3);
         await page.getByRole('button', { name: /Nuevo registro/ }).click();
         dialog = page.getByRole('dialog');
         await dialog.getByLabel('Gasolinera', { exact: true }).selectOption('1');
@@ -118,7 +124,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         await page.getByRole('cell', { name: 'Futura', exact: true }).waitFor();
         assert.equal(await page.getByRole('button', { name: /Nuevo registro/ }).count(), 0);
         assert.deepEqual(errors, []);
-        assert.equal(payloads.length, 2);
-        console.log('Vigencias: alta/edición intradía, nuevo ID, cierre, historial, zona Tokio, móvil, refresco, permisos y errores 409/403 verificados con API simulada.');
+        assert.equal(payloads.length, 1);
+        console.log('Vigencias: alta, acceso al editor histórico, cierre, zona Tokio, móvil, refresco, permisos y errores 409/403 verificados con API simulada.');
     } finally { await browser?.close(); await server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
