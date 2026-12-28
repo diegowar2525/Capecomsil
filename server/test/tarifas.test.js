@@ -33,7 +33,7 @@ test('PostgreSQL: períodos e historial (esquema aislado y rollback)', async () 
         };
         await client.query("INSERT INTO gasolinera(nombre) VALUES ('Prueba'), ('Otra'); UPDATE modalidad_tarifa_gasolinera SET fecha_inicio='1900-01-01'; INSERT INTO terminal(nombre) VALUES ('Prueba')");
         await client.query(`INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio,fecha_fin,estado)
-            VALUES (1,1,0.035,'2026-01-01','2026-08-31',false)`);
+            VALUES (1,1,0.035,'2026-01-01','2026-08-31',true)`);
         await rejected(`INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio)
             VALUES (1,1,0.04,'2026-08-31')`, '23P01');
         await client.query(`INSERT INTO tarifa(id_gasolinera,id_terminal,valor_por_galon,fecha_inicio)

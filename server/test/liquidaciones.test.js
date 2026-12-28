@@ -89,7 +89,12 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
         pool.query = isolated.query.bind(isolated);
         pool.connect = isolated.connect.bind(isolated);
         for (const name of ['067_conciliacion_factura_historica.sql', '068_periodo_fuente_factura_historica.sql', '069_conciliacion_historica_agrupada.sql',
-            '071_representante_legal_empresa.sql', '072_ajuste_cierre_factura_cliente.sql']) {
+            '071_representante_legal_empresa.sql', '072_ajuste_cierre_factura_cliente.sql',
+            '058_remuneracion_adicional_historica.sql', '059_movimiento_financiero_historico.sql',
+            '062_periodos_laborales_chofer.sql', '064_tipos_trabajo_mantenimiento.sql',
+            '085_prestamos_y_categorias.sql', '087_consumo_mensual_mechita.sql', '091_recibos_mechita_vigencias.sql',
+            '095_revision_vigencias_trayecto.sql', '096_revision_vigencias_remuneracion.sql',
+            '097_revision_periodos_trabajo_chofer.sql', '098_revision_vigencias_operativas.sql']) {
             await isolated.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', name), 'utf8'));
         }
         // La sesión actual también consulta el indicador incorporado en la migración 080.
