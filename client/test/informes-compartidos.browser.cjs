@@ -192,7 +192,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         const titulosDetalle = [
             'Ingresos de servicios de enero de 2026',
             'Costos y gastos del mes',
-            'Facturas emitidas y cobros del mes',
+            'Cobros a clientes',
             'Pagos a proveedores'
         ];
         assert.deepEqual(await detalleResumen.getByRole('heading').allTextContents(), titulosDetalle);

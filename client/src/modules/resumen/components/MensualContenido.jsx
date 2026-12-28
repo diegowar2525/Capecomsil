@@ -92,7 +92,7 @@ export function MensualContenido({ data, compact = false, encabezado, refresh })
     const generado = totalesFacturacion.total_cobrable;
     const facturasClientes = [...(data.facturas_cobros_mes ?? [])]
         .sort((a, b) => ordenFactura.compare(a.numero_factura, b.numero_factura));
-    const totalesClientes = totalesFacturasCobrosMes(facturasClientes);
+    const totalesClientes = totalesFacturasCobrosMes(facturasClientes, true);
     const proveedores = [...(data.pagos_proveedores_mes ?? [])].sort((a, b) =>
         Number(!a.numero_cheque) - Number(!b.numero_cheque)
         || ordenFactura.compare(a.numero_cheque ?? '', b.numero_cheque ?? '')
@@ -135,7 +135,7 @@ export function MensualContenido({ data, compact = false, encabezado, refresh })
                 </div>}
             </PanelInforme>
     </>;
-    const cobrosClientes = <PanelInforme title="Facturas emitidas y cobros del mes" className="resumen-facturacion resumen-cobros-clientes">
+    const cobrosClientes = <PanelInforme title="Cobros a clientes" className="resumen-facturacion resumen-cobros-clientes">
         <TablaInforme columns={columnasFacturasClientes(compact)}
             groups={gruposFacturasClientes} rows={facturasClientes}
             totals={totalesClientes} totalLabel="Totales del mes"

@@ -24,7 +24,7 @@ const gruposConsolidado = [
     { label: 'Actividad', span: 2, tone: 'actividad' },
     { label: 'Operación', span: 3, tone: 'operacion' },
     { label: 'Movimientos de dinero', span: 3, tone: 'movimientos' },
-    { label: 'Facturas emitidas y cobros del mes', span: 4, tone: 'saldos' },
+    { label: 'Cobros a clientes', span: 4, tone: 'saldos' },
     { label: 'Proveedores', span: 1, tone: 'proveedores' }
 ];
 

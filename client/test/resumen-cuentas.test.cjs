@@ -99,12 +99,12 @@ const assert = require('node:assert/strict');
             assert.match(html, />Último cobro del mes<\/th>/);
             assert.match(html, /<time[^>]*>23\/03\/2026<\/time><\/td><\/tr>/);
             assert.match(html, />246<(?:(?!<\/tr>)[\s\S])*?<td[^>]*>—<\/td><\/tr>/);
-            assert.match(html, /Facturas emitidas y cobros del mes[\s\S]*07\/03\/2026[\s\S]*ABC/);
+            assert.match(html, /Cobros a clientes[\s\S]*07\/03\/2026[\s\S]*ABC/);
             assert.equal((html.match(/Préstamos y devoluciones/g) ?? []).length, 1);
             assert.doesNotMatch(html, /NaN|undefined/);
         }
         const consolidado = renderToStaticMarkup(React.createElement(ConsolidadoContenido, {data: { meses, totales }}));
-        for (const texto of ['Totales del período', 'Operación', 'Movimientos de dinero', 'Flujo neto', 'Facturas emitidas y cobros del mes', 'Proveedores'])
+        for (const texto of ['Totales del período', 'Operación', 'Movimientos de dinero', 'Flujo neto', 'Cobros a clientes', 'Proveedores'])
             assert.ok(consolidado.includes(texto), texto);
         assert.match(consolidado, /<tfoot[^>]*><tr><td[^>]*>Total<\/td><td[^>]*>3<\/td>[\s\S]*<\/tfoot>/);
         assert.doesNotMatch(consolidado, /NaN|undefined/);

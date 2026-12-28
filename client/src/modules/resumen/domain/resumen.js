@@ -33,9 +33,10 @@ export function totalesFacturacionMensual(data) {
     };
 }
 
-export function totalesFacturasCobrosMes(facturas = []) {
+export function totalesFacturasCobrosMes(facturas = [], incluirTodasLasFacturas = false) {
     return {
-        ...sumarImportes(facturas.filter(fila => fila.emitida_en_mes), ['valor_factura', 'retencion', 'valor_neto']),
+        ...sumarImportes(incluirTodasLasFacturas ? facturas : facturas.filter(fila => fila.emitida_en_mes),
+            ['valor_factura', 'retencion', 'valor_neto']),
         ...sumarImportes(facturas, ['cobrado_mes', 'pendiente', 'saldo_incierto'])
     };
 }
