@@ -1,7 +1,7 @@
-const { exigirPermiso } = require("../middlewares/auth.middleware");
+﻿const { exigirPermiso } = require("../middlewares/auth.middleware");
 const express = require("express");
 const { porTerminal } = require('../services/vigencias_operativas.service');
-const { registrarVigenciasHistoricas } = require('./vigencias_historicas.routes');
+const { registrarVigenciasHistoricas } = require('./vigencias_historicas.helper');
 
 const {
     getTarifas,
@@ -21,3 +21,4 @@ router.put("/:id", exigirPermiso("tarifas.editar"), updateTarifa);
 router.delete("/:id", exigirPermiso("tarifas.eliminar"), deleteTarifa);
 
 module.exports = router;
+
