@@ -35,6 +35,10 @@ test('Empresas y facturación agrupada: migración, cobros, restricciones y conc
             '071_representante_legal_empresa.sql', '072_ajuste_cierre_factura_cliente.sql']) {
             await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', migration), 'utf8'));
         }
+        for (const migration of ['096_revision_vigencias_remuneracion.sql', '098_revision_vigencias_operativas.sql',
+            '099_revision_vigencias_modalidad_tarifa.sql']) {
+            await admin.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', migration), 'utf8'));
+        }
         const empresa = (await admin.query("SELECT id_empresa FROM empresa WHERE ruc='0991234567001'")).rows[0].id_empresa;
         assert.equal((await admin.query('SELECT count(*) FROM empresa')).rows[0].count,'2');
         assert.equal((await admin.query('SELECT id_liquidacion FROM factura_liquidacion WHERE id_factura=1')).rows[0].id_liquidacion,4);
