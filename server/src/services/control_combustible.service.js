@@ -22,7 +22,7 @@ const saldoParaViaje = async (client, idVehiculo, fecha, idViaje) => {
             CASE WHEN c.fecha_inicio <= $2::date
                 THEN saldo_combustible_hasta(
                     v.id_vehiculo,
-                    instante_para_fecha($2::date) + interval '1 day' - interval '1 microsecond',
+                    instante_para_fecha($2::date),
                     $3::int
                 )
             END AS saldo,
@@ -128,7 +128,7 @@ const recalcularMediciones = async (client, id) => {
         SELECT a.id_ajuste, 0,
             saldo_combustible_hasta(
                 a.id_vehiculo,
-                instante_para_fecha(a.fecha) + interval '1 day' - interval '1 microsecond',
+                instante_para_fecha(a.fecha),
                 NULL,
                 a.id_ajuste
             )
