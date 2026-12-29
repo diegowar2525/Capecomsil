@@ -3258,7 +3258,7 @@ BEGIN
 
     -- Las consultas normales no pasan un ajuste objetivo, pero el registro
     -- se inicializa para que sus campos sean seguros al preparar el filtro.
-    SELECT NULL::date AS fecha, NULL::timestamp AS registrado_en, NULL::integer AS id_ajuste
+    SELECT NULL::date AS fecha, NULL::timestamp with time zone AS registrado_en, NULL::integer AS id_ajuste
     INTO ajuste_objetivo;
 
     IF p_antes_ajuste IS NOT NULL THEN

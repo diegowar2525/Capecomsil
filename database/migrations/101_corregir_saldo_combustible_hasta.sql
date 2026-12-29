@@ -26,7 +26,7 @@ BEGIN
     END IF;
     saldo := apertura.saldo_inicial;
 
-    SELECT NULL::date AS fecha, NULL::timestamp AS registrado_en, NULL::integer AS id_ajuste
+    SELECT NULL::date AS fecha, NULL::timestamp with time zone AS registrado_en, NULL::integer AS id_ajuste
     INTO ajuste_objetivo;
 
     IF p_antes_ajuste IS NOT NULL THEN
