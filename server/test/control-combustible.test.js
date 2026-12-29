@@ -122,9 +122,9 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   assert.equal(await saldoAlCierre('2026-12-02'), 70);
   assert.equal(await saldoAlCierre('2026-12-07'), 73);
 
-  // Reproduce un saldo afectado por la versión anterior y verifica su recuperación.
+  // El nivel real de la lectura sigue definiendo el saldo aunque el dato auxiliar esté desactualizado.
   await pool.query('UPDATE combustible_ajuste_recalculo SET saldo_anterior = 41 WHERE id_ajuste = $1', [idMedicion]);
-  assert.equal(await saldoAlCierre('2026-12-02'), 80);
+  assert.equal(await saldoAlCierre('2026-12-02'), 70);
   await service.modificarAjuste(retroactivo, idMedicion, 'EDITAR', {
    fecha: '2026-12-02', nivel_real: '70', motivo: 'Lectura al cierre'
   }, null);
