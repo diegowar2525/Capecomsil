@@ -63,3 +63,11 @@
 8. Desplegar manualmente desde Render el commit que pasó CI; comprobar `/api/health`, acceso, listado de movimientos, edición y anulación de ajustes y recálculo de saldos. No crear ni modificar ajustes reales como prueba sin autorización.
 
 **Recuperación:** ante un fallo, detener escrituras y diagnosticar. Si la transacción 094 falla antes de `COMMIT`, PostgreSQL revierte sus cambios. Si ya hubo escrituras posteriores, no restaurar un respaldo sobre producción sin conciliar esos movimientos; ensayar cualquier recuperación en una base separada.
+
+## Hora exacta de abastecimiento y tanque lleno — migración 100
+
+La pantalla de abastecimientos captura fecha y hora local de Ecuador. La migración `database/migrations/100_hora_y_tanque_lleno_combustible.sql` agrega el instante exacto y conserva la fecha operativa existente para facturas y recibos. Los registros previos se inicializan a las `00:00`, porque la hora no estaba almacenada. La migración `101_corregir_saldo_combustible_hasta.sql` inicializa el registro de ajuste usado por la función de saldo y corrige el error SQLSTATE `55000` en consultas ordinarias.
+
+El saldo se reproduce cronológicamente. Una carga marcada como **Tanque lleno** fija el saldo en la capacidad del vehículo en el instante de esa carga; sus galones y monto comprados siguen siendo los valores reales del abastecimiento. Luego se descuentan los consumos de viajes y se agregan las cargas posteriores. Las marcas históricas de tanque lleno también empiezan a tener efecto al aplicar esta migración.
+
+Aplicar la migración solo después de desplegar el backend y frontend compatibles, y seguir la ventana de mantenimiento, respaldo, verificación y registro de migraciones descritos arriba. No se ha aplicado a una base de datos en este cambio.

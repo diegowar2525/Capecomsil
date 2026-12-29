@@ -3,7 +3,8 @@ const pool = require("../config/database");
 const select = `
         SELECT
             a.*, v.placa, p.nombre AS nombre_proveedor,
-            to_char(a.fecha_hora, 'YYYY-MM-DD') AS fecha_hora,
+            to_char(a.fecha_hora_exacta, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_hora,
+            to_char(a.fecha_hora_exacta, 'YYYY-MM-DD"T"HH24:MI:SS') AS fecha_hora_exacta,
             a.monto,
             a.id_proveedor,
             a.numero_comprobante,
@@ -23,7 +24,7 @@ const findAll = async (filtros, client = pool) => {
     AND ($3::date IS NULL OR a.fecha_hora >= $3::date)
     AND ($4::date IS NULL OR a.fecha_hora < $4::date + INTERVAL '1 day')
     AND ($5::text IS NULL OR a.estado=$5)
-    ORDER BY a.fecha_hora DESC,a.kilometraje_odometro DESC NULLS LAST,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
+    ORDER BY a.fecha_hora_exacta DESC,a.kilometraje_odometro DESC NULLS LAST,a.id_abastecimiento_combustible DESC LIMIT $6 OFFSET $7`,
         [
             filtros.id_vehiculo,
             filtros.id_proveedor,
@@ -52,13 +53,14 @@ const create = async (client, data) => {
                 id_vehiculo,
                 monto, id_proveedor, numero_comprobante,
                 fecha_hora,
+                fecha_hora_exacta,
                 kilometraje_odometro,
                 galones,
                 tanque_lleno,
                 observacion
             )
         VALUES
-            ($1, $2, $8, $9, $3, $4, $5, $6, $7)
+            ($1, $2, $8, $9, $3::timestamp::date, $3::timestamp, $4, $5, $6, $7)
         RETURNING
             id_abastecimiento_combustible
     `,
@@ -90,14 +92,14 @@ const validarOdometro = async (client, data) => {
                     AND a.estado = 'REGISTRADO'
                     AND (
                         (
-                            a.fecha_hora < $2::date
+                            a.fecha_hora_exacta < $2::timestamp
                             AND a.kilometraje_odometro > $3::numeric
                         )
                         OR (
-                            a.fecha_hora > $2::date
+                            a.fecha_hora_exacta > $2::timestamp
                             AND a.kilometraje_odometro < $3::numeric
                         )
-                        OR (a.fecha_hora = $2::date AND a.kilometraje_odometro = $3::numeric)
+                        OR (a.fecha_hora_exacta = $2::timestamp AND a.kilometraje_odometro = $3::numeric)
                     )
             ) AS conflicto
     `,

@@ -15,6 +15,21 @@ test("Validadores: fechas reales y horas locales conservan su normalización", (
     }
 });
 
+test("Abastecimientos: normaliza fecha y hora local y rechaza horas inválidas", () => {
+    const { validateData } = require("../src/utils/validators/abastecimiento_combustible.validators");
+    const carga = {
+        id_vehiculo: 1,
+        fecha_hora: "2026-10-18T09:30",
+        galones: "68",
+        monto: "204.00",
+        tanque_lleno: true
+    };
+    assert.equal(validateData(carga).fecha_hora, "2026-10-18T09:30:00");
+    for (const fecha_hora of ["2026-10-18T24:00", "2026-10-18T09:30:00Z", "2026-02-30T09:30"]) {
+        assert.throws(() => validateData({ ...carga, fecha_hora }), { status: 400 });
+    }
+});
+
 test("Validadores: decimales exactos y URLs de imagen mantienen su contrato", () => {
     assert.equal(common.validateDecimal("00012.30", "monto", 12, 2), "00012.30");
     for (const value of [true, "1e2", "-1", "1.234"]) {

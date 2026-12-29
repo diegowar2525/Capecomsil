@@ -1,6 +1,6 @@
 const {
     validateId,
-    validateDate,
+    validateDateTime,
     validateDecimal,
     validateOptionalText
 } = require("./common.validators");
@@ -27,7 +27,7 @@ const validateData = (data) => {
     return {
         id_vehiculo: validateId(data.id_vehiculo),
         id_proveedor: data.id_proveedor == null ? null : validateId(data.id_proveedor),
-        fecha_hora: validateDate(data.fecha_hora),
+        fecha_hora: validateDateTime(data.fecha_hora),
         kilometraje_odometro: sinLectura ? null : validateDecimal(
             odometro,
             "kilometraje_odometro",

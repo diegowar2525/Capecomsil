@@ -134,7 +134,8 @@ const combustible = async (filtros, client = pool) => {
         WITH
             cargas AS (
                 SELECT
-                    a.*
+                    a.*,
+                    a.fecha_hora_exacta AS instante_abastecimiento
                 FROM
                     abastecimiento_combustible a
                 WHERE
@@ -149,7 +150,7 @@ const combustible = async (filtros, client = pool) => {
                 SELECT
                     a.*,
                     lag(id_abastecimiento_combustible) OVER w AS id_inicio,
-                    lag(fecha_hora) OVER w AS inicio,
+                    lag(instante_abastecimiento) OVER w AS instante_inicio,
                     lag(kilometraje_odometro) OVER w AS odometro_inicio
                 FROM
                     cargas a
@@ -160,7 +161,7 @@ const combustible = async (filtros, client = pool) => {
                         PARTITION BY
                             id_vehiculo
                         ORDER BY
-                            fecha_hora,
+                            instante_abastecimiento,
                             kilometraje_odometro,
                             id_abastecimiento_combustible
                     )
@@ -179,7 +180,7 @@ const combustible = async (filtros, client = pool) => {
                     EXISTS (
                         SELECT 1 FROM cargas c
                         WHERE c.id_vehiculo = a.id_vehiculo AND c.kilometraje_odometro IS NULL
-                            AND c.fecha_hora IN (a.inicio, a.fecha_hora)
+                            AND c.instante_abastecimiento IN (a.instante_inicio, a.instante_abastecimiento)
                     ) AS cargas_sin_orden,
                     (
                         SELECT
@@ -189,7 +190,7 @@ const combustible = async (filtros, client = pool) => {
                         WHERE
                             v.id_vehiculo = a.id_vehiculo
                             AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
-                            AND (v.fecha_inicio = a.inicio::date OR v.fecha_inicio = a.fecha_hora::date)
+                            AND (v.fecha_inicio = a.instante_inicio::date OR v.fecha_inicio = a.instante_abastecimiento::date)
                     ) AS viajes_cruzan_limites
                 FROM
                     completas a
@@ -202,8 +203,8 @@ const combustible = async (filtros, client = pool) => {
                             cargas c
                         WHERE
                             c.id_vehiculo = a.id_vehiculo
-                            AND (c.fecha_hora, c.kilometraje_odometro, c.id_abastecimiento_combustible) > (a.inicio, a.odometro_inicio, a.id_inicio)
-                            AND (c.fecha_hora, c.kilometraje_odometro, c.id_abastecimiento_combustible) <= (a.fecha_hora, a.kilometraje_odometro, a.id_abastecimiento_combustible)
+                            AND (c.instante_abastecimiento, c.kilometraje_odometro, c.id_abastecimiento_combustible) > (a.instante_inicio, a.odometro_inicio, a.id_inicio)
+                            AND (c.instante_abastecimiento, c.kilometraje_odometro, c.id_abastecimiento_combustible) <= (a.instante_abastecimiento, a.kilometraje_odometro, a.id_abastecimiento_combustible)
                     ) s ON a.odometro_inicio IS NOT NULL AND a.kilometraje_odometro IS NOT NULL
                     LEFT JOIN LATERAL (
                         SELECT
@@ -221,8 +222,8 @@ const combustible = async (filtros, client = pool) => {
                         WHERE
                             v.id_vehiculo = a.id_vehiculo
                             AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
-                            AND v.fecha_inicio > a.inicio::date
-                            AND v.fecha_inicio < a.fecha_hora::date
+                            AND v.fecha_inicio > a.instante_inicio::date
+                            AND v.fecha_inicio < a.instante_abastecimiento::date
                     ) t ON true
                 WHERE
                     a.fecha_hora >= $1::date
@@ -247,8 +248,8 @@ const combustible = async (filtros, client = pool) => {
             (SELECT v.placa FROM vehiculo v WHERE v.id_vehiculo=medidas.id_vehiculo) AS placa,
             id_inicio AS id_abastecimiento_inicio,
             id_abastecimiento_combustible AS id_abastecimiento_fin,
-            to_char(inicio, 'YYYY-MM-DD') AS fecha_inicio,
-            to_char(fecha_hora, 'YYYY-MM-DD') AS fecha_fin,
+            to_char(instante_inicio, 'YYYY-MM-DD') AS fecha_inicio,
+            to_char(instante_abastecimiento, 'YYYY-MM-DD') AS fecha_fin,
             odometro_inicio::text,
             kilometraje_odometro::text AS odometro_fin,
             kilometros_odometro::text,
@@ -283,7 +284,7 @@ const combustible = async (filtros, client = pool) => {
         FROM
             medidas
         ORDER BY
-            fecha_hora DESC,
+            instante_abastecimiento DESC,
             id_abastecimiento_combustible DESC
         LIMIT
             $4

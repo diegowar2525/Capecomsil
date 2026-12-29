@@ -4,14 +4,14 @@ const { validateId, validateDecimal, validateOptionalText, validateDate } = requ
 const { createHttpError } = require('../utils/errors/http.error');
 const hoySQL = "(CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil')::date";
 const listar = async (client = pool) => (await client.query(`SELECT v.id_vehiculo,v.placa,v.capacidad_combustible AS capacidad_galones,c.fecha_inicio::text,c.saldo_inicial,
- CASE WHEN c.id_vehiculo IS NOT NULL THEN COALESCE(m.saldo,0) END saldo,
- a.ultima_carga::text,cf.consumo_galones_km,
+ CASE WHEN c.id_vehiculo IS NOT NULL THEN m.saldo END saldo,
+ a.ultima_carga,cf.consumo_galones_km,
  CASE WHEN cf.consumo_galones_km>0 THEN m.saldo/cf.consumo_galones_km END autonomia,
  m.saldo*100/NULLIF(v.capacidad_combustible,0) porcentaje
  FROM vehiculo v LEFT JOIN combustible_control c USING(id_vehiculo)
- LEFT JOIN LATERAL(SELECT sum(galones) saldo FROM combustible_movimiento WHERE id_vehiculo=v.id_vehiculo AND fecha<=${hoySQL}) m ON true
- LEFT JOIN LATERAL(SELECT max(a.fecha_hora) ultima_carga FROM abastecimiento_combustible a 
- WHERE a.id_vehiculo=v.id_vehiculo AND a.estado='REGISTRADO' AND a.fecha_hora<=${hoySQL}) a ON true
+ LEFT JOIN LATERAL (SELECT saldo_combustible_hasta(v.id_vehiculo, timezone('America/Guayaquil', statement_timestamp())) saldo) m ON true
+ LEFT JOIN LATERAL(SELECT to_char(max(a.fecha_hora_exacta),'YYYY-MM-DD"T"HH24:MI:SS') ultima_carga FROM abastecimiento_combustible a
+ WHERE a.id_vehiculo=v.id_vehiculo AND a.estado='REGISTRADO' AND a.fecha_hora_exacta<=timezone('America/Guayaquil', statement_timestamp())) a ON true
  LEFT JOIN LATERAL(SELECT consumo_galones_km FROM configuracion_combustible WHERE reemplazada_en IS NULL
      AND tsrange(vigente_desde, vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())
  ORDER BY vigente_desde DESC LIMIT 1) cf ON true ORDER BY v.placa`)).rows;
@@ -20,18 +20,17 @@ const saldoParaViaje = async (client, idVehiculo, fecha, idViaje) => {
     const { rows: [tanque] } = await client.query(`
         SELECT v.capacidad_combustible AS capacidad_galones, c.fecha_inicio::text,
             CASE WHEN c.fecha_inicio <= $2::date
-                THEN COALESCE(SUM(m.galones), 0)
+                THEN saldo_combustible_hasta(
+                    v.id_vehiculo,
+                    instante_para_fecha($2::date) + interval '1 day' - interval '1 microsecond',
+                    $3::int
+                )
             END AS saldo,
             CASE WHEN c.fecha_inicio > $2::date AND c.fecha_inicio <= ${hoySQL}
-                THEN COALESCE(SUM(m.galones), 0)
+                THEN saldo_combustible_hasta(v.id_vehiculo, timezone('America/Guayaquil', statement_timestamp()), $3::int)
             END AS saldo_actual
         FROM vehiculo v JOIN combustible_control c USING (id_vehiculo)
-        LEFT JOIN combustible_movimiento m ON m.id_vehiculo = v.id_vehiculo
-            AND m.fecha <= CASE WHEN c.fecha_inicio <= $2::date THEN $2::date ELSE ${hoySQL} END
-            AND NOT (c.fecha_inicio <= $2::date AND m.tipo = 'CONSUMO ESTIMADO' AND m.referencia = $3::int
-                AND $3::int IS NOT NULL)
         WHERE v.id_vehiculo = $1
-        GROUP BY v.capacidad_combustible, c.fecha_inicio
     `, [idVehiculo, fecha, idViaje]);
     return tanque ?? null;
 };
@@ -58,12 +57,22 @@ const movimientos = async id => {
             SELECT a.id_vehiculo, a.fecha, 'AJUSTE', a.id_ajuste, 0::numeric, a.motivo, false
             FROM combustible_ajuste a WHERE a.id_vehiculo=$1 AND a.anulado_en IS NOT NULL
         )
-        SELECT m.*, m.fecha::text, a.saldo_anterior, a.nivel_real, a.registrado_en, a.anulado_en, u.nombre AS usuario,
-            m.fecha > ${hoySQL} AS futuro
+        SELECT m.id_vehiculo,
+            CASE WHEN m.tipo = 'ABASTECIMIENTO' THEN to_char(c.fecha_hora_exacta, 'YYYY-MM-DD"T"HH24:MI:SS')
+                ELSE m.fecha::text END AS fecha,
+            m.tipo, m.referencia, m.galones, m.descripcion, m.incluido_en_saldo,
+            c.tanque_lleno,
+            CASE WHEN c.tanque_lleno THEN v.capacidad_combustible ELSE a.nivel_real END AS nivel_real,
+            a.saldo_anterior, a.registrado_en, a.anulado_en, u.nombre AS usuario,
+            CASE WHEN m.tipo = 'ABASTECIMIENTO'
+                THEN c.fecha_hora_exacta > timezone('America/Guayaquil', statement_timestamp())
+                ELSE m.fecha > ${hoySQL} END AS futuro
         FROM movimientos m
+        LEFT JOIN abastecimiento_combustible c ON m.tipo = 'ABASTECIMIENTO' AND c.id_abastecimiento_combustible = m.referencia
+        LEFT JOIN vehiculo v ON v.id_vehiculo = m.id_vehiculo
         LEFT JOIN combustible_ajuste a ON m.tipo = 'AJUSTE' AND a.id_ajuste = m.referencia
         LEFT JOIN usuario u ON u.id_usuario = a.id_usuario
-        ORDER BY m.fecha DESC, m.tipo, m.referencia DESC
+        ORDER BY COALESCE(c.fecha_hora_exacta, m.fecha::timestamp) DESC, m.tipo, m.referencia DESC
     `, [id])).rows;
 };
 
@@ -115,25 +124,17 @@ const establecerMedicionAlCierre = async (client, idAjuste) => {
 
 const recalcularMediciones = async (client, id) => {
     await client.query(`
-        WITH mediciones AS (
-            SELECT a.id_ajuste, a.fecha, a.registrado_en, a.nivel_real,
-                r.movimientos_previos_del_dia + COALESCE((
-                    SELECT sum(m.galones)
-                    FROM combustible_movimiento m
-                    WHERE m.id_vehiculo = a.id_vehiculo AND m.tipo <> 'AJUSTE'
-                      AND (m.fecha < a.fecha OR (m.fecha = a.fecha AND m.tipo = 'APERTURA'))
-                ), 0) AS saldo_base
-            FROM combustible_ajuste a JOIN combustible_ajuste_recalculo r USING (id_ajuste)
-            JOIN combustible_control c USING (id_vehiculo)
-            WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL AND a.fecha >= c.fecha_inicio
-        ), saldos AS (
-            SELECT id_ajuste, saldo_base + COALESCE(
-                lag(nivel_real - saldo_base) OVER (ORDER BY fecha, registrado_en, id_ajuste), 0
-            ) AS saldo_anterior
-            FROM mediciones
-        )
-        UPDATE combustible_ajuste_recalculo r SET saldo_anterior = s.saldo_anterior
-        FROM saldos s WHERE r.id_ajuste = s.id_ajuste
+        INSERT INTO combustible_ajuste_recalculo (id_ajuste, movimientos_previos_del_dia, saldo_anterior)
+        SELECT a.id_ajuste, 0,
+            saldo_combustible_hasta(
+                a.id_vehiculo,
+                instante_para_fecha(a.fecha) + interval '1 day' - interval '1 microsecond',
+                NULL,
+                a.id_ajuste
+            )
+        FROM combustible_ajuste a JOIN combustible_control c USING (id_vehiculo)
+        WHERE a.id_vehiculo = $1 AND a.anulado_en IS NULL AND a.fecha >= c.fecha_inicio
+        ON CONFLICT (id_ajuste) DO UPDATE SET saldo_anterior = EXCLUDED.saldo_anterior
     `, [id]);
 };
 

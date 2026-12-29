@@ -13,8 +13,9 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   const rows=await service.listar();assert.ok(rows.length);
   assert.ok(rows.every(r=>Number(r.capacidad_galones)===100));
   const row=rows[0],id=row.id_vehiculo;
+  const saldoReconstruido=(await pool.query("SELECT saldo_combustible_hasta($1,timezone('America/Guayaquil',statement_timestamp())) saldo",[id])).rows[0].saldo;
+  assert.equal(Number(row.saldo),Number(saldoReconstruido));
   const movimientos=await service.movimientos(id);
-  assert.equal(Number(row.saldo),movimientos.filter(m=>!m.futuro && m.incluido_en_saldo).reduce((a,r)=>a+Number(r.galones),0));
   const gastosAntes=(await pool.query('SELECT count(*) n FROM gasto')).rows[0].n;
   await service.guardar(id,{accion:'AJUSTAR',nivel_real:'77.5',motivo:'Lectura física'},null);
   assert.equal(Number((await service.listar()).find(r=>r.id_vehiculo===id).saldo),77.5);
@@ -41,6 +42,23 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   await require('../src/services/viajes.service').anularViaje(consumo.referencia,{motivo:'Prueba de devolución de consumo estimado'});
   const despuesAnular=Number((await service.listar()).find(r=>r.id_vehiculo===id).saldo);
   assert.ok(Math.abs(despuesAnular-antesAnular+Number(consumo.galones))<0.000001);
+
+  const tanqueLleno=(await pool.query("INSERT INTO vehiculo(placa,capacidad_transporte,capacidad_combustible) VALUES('FUEL-FULL',1000,150) RETURNING id_vehiculo")).rows[0].id_vehiculo;
+  await service.guardar(tanqueLleno,{accion:'CONFIGURAR',capacidad_galones:'150',saldo_inicial:'20',fecha_inicio:'2026-10-01'},null);
+  await pool.query(`INSERT INTO abastecimiento_combustible
+   (id_vehiculo,fecha_hora,fecha_hora_exacta,galones,monto,tanque_lleno)
+   VALUES ($1,'2026-10-02','2026-10-02 08:00',15,45,false),
+          ($1,'2026-10-02','2026-10-02 12:00',68,204,true),
+          ($1,'2026-10-02','2026-10-02 16:30',8,24,false)`,[tanqueLleno]);
+  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 11:00'])).rows[0].saldo),35);
+  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 13:00'])).rows[0].saldo),150);
+  assert.equal(Number((await service.saldoParaViaje(pool,tanqueLleno,'2026-10-02',null)).saldo),158);
+  const historialTanqueLleno=await service.movimientos(tanqueLleno);
+  const cargaCompleta=historialTanqueLleno.find(m=>m.tipo==='ABASTECIMIENTO'&&m.tanque_lleno);
+  assert.equal(cargaCompleta.fecha,'2026-10-02T12:00:00');
+  assert.equal(Number(cargaCompleta.galones),68);
+  assert.equal(Number(cargaCompleta.nivel_real),150);
+
   await pool.query("INSERT INTO combustible_ajuste(id_vehiculo,fecha,saldo_anterior,nivel_real,motivo) VALUES($1,'2099-01-01',100,50,'Prueba futuro')",[otro]);
   assert.equal(Number((await service.listar()).find(r=>r.id_vehiculo===otro).saldo),100);
   const corregido=(await pool.query(
@@ -59,7 +77,7 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-04',null)).saldo),55);
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-10',null)).saldo),60);
   let panel=await service.movimientos(corregido);
-  assert.equal(panel.find(m=>m.fecha==='2026-01-03').incluido_en_saldo,true);
+  assert.equal(panel.find(m=>m.fecha.startsWith('2026-01-03')).incluido_en_saldo,true);
   assert.deepEqual(panel.filter(m=>m.tipo==='AJUSTE').map(m=>[Number(m.saldo_anterior),Number(m.galones)]),[[60,2],[55,-20]]);
   await editar('2026-01-11','31');
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-11',null)).saldo),31);

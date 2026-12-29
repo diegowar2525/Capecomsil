@@ -25,24 +25,34 @@ const getAbastecimientoById = async (id) => {
 
 const createAbastecimiento = async (data, usuario) => {
     const datosValidados = validateData(data);
+    const fechaOperativa = datosValidados.fecha_hora.slice(0, 10);
     const client = await pool.connect();
     try {
         await client.query("BEGIN");
         await lock(client);
         await validarReferencias(client, datosValidados);
+        if (datosValidados.tanque_lleno) {
+            const { rows: [vehiculo] } = await client.query(
+                'SELECT capacidad_combustible FROM vehiculo WHERE id_vehiculo=$1',
+                [datosValidados.id_vehiculo]
+            );
+            if (vehiculo?.capacidad_combustible == null) {
+                throw createHttpError('Configure la capacidad del tanque antes de registrar un abastecimiento como tanque lleno', 409);
+            }
+        }
         if (datosValidados.kilometraje_odometro !== null
             && await abastecimientoCombustibleModel.validarOdometro(client, datosValidados)) {
             throw createHttpError(
-                "La lectura del odómetro contradice otra carga o ya existe una carga del mismo día con ese odómetro",
+                "La lectura del odómetro contradice otra carga o ya existe una carga en ese instante con ese odómetro",
                 409
             );
         }
         const monto = datosValidados.monto;
         const recibo = data.recibo_mechita === true
-            ? await require('./recibo_mechita.service').registrar(client, datosValidados.numero_comprobante, datosValidados.fecha_hora, usuario, data)
+            ? await require('./recibo_mechita.service').registrar(client, datosValidados.numero_comprobante, fechaOperativa, usuario, data)
             : null;
         const factura = recibo ? null : await facturaYPago(client, {
-            ...data, fecha: datosValidados.fecha_hora,
+            ...data, fecha: fechaOperativa,
             numero_factura: datosValidados.numero_comprobante
         }, [{ descripcion: 'Abastecimiento de combustible', importe: monto }]);
         const nuevo = await abastecimientoCombustibleModel.create(client, datosValidados);
