@@ -42,6 +42,7 @@ const modalidad = {
     tabla: 'modalidad_tarifa_gasolinera',
     clave: 'id_modalidad_tarifa',
     alcance: ['id_gasolinera'],
+    alcanceDirecto: true,
     importes: ['modalidad'],
     principal: 'modalidad',
     esModalidad: true,
@@ -55,6 +56,7 @@ const modalidad = {
 
 async function obtenerAlcance(client, catalogo, id) {
     if (!catalogo.alcance.length) return [];
+    if (catalogo.alcanceDirecto) return [validateId(id)];
     const { rows: [fila] } = await client.query(
         `SELECT ${catalogo.alcance.join(', ')} FROM ${catalogo.tabla} WHERE ${catalogo.clave} = $1`,
         [validateId(id)]
