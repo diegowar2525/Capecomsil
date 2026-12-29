@@ -47,7 +47,7 @@ const vencimientoFactura = (emision, vencimiento) => {
 const validateDateTime = (value) => {
     if (
         typeof value !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$/.test(value)
+        !/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?)?$/.test(value)
     ) {
         throw createHttpError(
             "La fecha debe tener formato YYYY-MM-DD o YYYY-MM-DDTHH:mm:ss, sin zona horaria",
@@ -59,11 +59,14 @@ const validateDateTime = (value) => {
         value.length === 10
             ? "00:00:00"
             : value.slice(11, 16) + (value.length === 16 ? ":00" : value.slice(16));
-    const [h, m, s] = hora.split(":").map(Number);
-    if (h > 23 || m > 59 || s > 59) {
+    const [h, m, segundos = "00"] = hora.split(":");
+    const [segundo, fraccion] = segundos.split(".");
+    const [horaNumero, minutoNumero, segundoNumero] = [h, m, segundo].map(Number);
+    if (horaNumero > 23 || minutoNumero > 59 || segundoNumero > 59) {
         throw createHttpError("La hora no es válida", 400);
     }
-    return `${fecha}T${hora}`;
+    const horaNormalizada = `${h}:${m}:${segundo}${fraccion ? `.${fraccion.padEnd(6, "0")}` : ""}`;
+    return `${fecha}T${horaNormalizada}`;
 };
 
 const validateDecimal = (value, campo, enteros, decimales) => {

@@ -101,6 +101,7 @@ export function CatalogoForm({ fields, values, change, saving, catalogos = {}, r
                         source,
                         defaultChecked,
                         defaultValue,
+                        preserveSeconds: _preserveSeconds,
                         unMesDespuesDe: _unMesDespuesDe,
                         requiredWhen,
                         labelKey: _labelKey,

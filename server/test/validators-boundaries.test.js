@@ -9,6 +9,7 @@ test("Validadores: fechas reales y horas locales conservan su normalización", (
         message: "La fecha no existe en el calendario"
     });
     assert.equal(common.validateDateTime("2026-10-18 09:30"), "2026-10-18T09:30:00");
+    assert.equal(common.validateDateTime("2026-10-18T23:59:59.9"), "2026-10-18T23:59:59.900000");
     assert.equal(common.validateDateTime("2026-10-18"), "2026-10-18T00:00:00");
     for (const value of ["2026-10-18T24:00", "2026-10-18T09:30:00Z"]) {
         assert.throws(() => common.validateDateTime(value), { status: 400 });

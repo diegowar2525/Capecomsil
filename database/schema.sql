@@ -2008,6 +2008,7 @@ CREATE TABLE combustible_ajuste (
     id_ajuste integer NOT NULL,
     id_vehiculo integer NOT NULL,
     fecha date DEFAULT ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil'::text))::date NOT NULL,
+    fecha_hora_exacta timestamp without time zone NOT NULL,
     registrado_en timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     modificado_en timestamptz,
     modificado_por integer,
@@ -2020,6 +2021,7 @@ CREATE TABLE combustible_ajuste (
     id_usuario integer,
     CONSTRAINT combustible_ajuste_motivo_check CHECK ((length(TRIM(BOTH FROM motivo)) > 0)),
     CONSTRAINT combustible_ajuste_nivel_real_check CHECK ((nivel_real >= (0)::numeric)),
+    CONSTRAINT combustible_ajuste_fecha_hora_coherente CHECK (((fecha_hora_exacta)::date = fecha)),
     CONSTRAINT combustible_ajuste_pkey PRIMARY KEY (id_ajuste)
 );
 
@@ -2535,8 +2537,10 @@ CREATE TABLE combustible_ajuste_auditoria (
     id_ajuste integer NOT NULL REFERENCES combustible_ajuste(id_ajuste),
     id_vehiculo integer NOT NULL REFERENCES vehiculo(id_vehiculo),
     accion text NOT NULL CHECK (accion IN ('EDITAR','ANULAR')),
-    fecha_anterior date NOT NULL, nivel_anterior numeric(12,4) NOT NULL,
-    motivo_anterior text NOT NULL, fecha_nueva date, nivel_nuevo numeric(12,4),
+    fecha_anterior date NOT NULL, fecha_hora_anterior timestamp without time zone,
+    nivel_anterior numeric(12,4) NOT NULL,
+    motivo_anterior text NOT NULL, fecha_nueva date, fecha_hora_nueva timestamp without time zone,
+    nivel_nuevo numeric(12,4),
     motivo_nuevo text, registrado_en timestamptz NOT NULL DEFAULT clock_timestamp(),
     id_usuario integer REFERENCES usuario(id_usuario)
 );
@@ -3235,6 +3239,28 @@ BEGIN
 END;
 $$;
 
+CREATE FUNCTION completar_instante_ajuste_combustible() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF TG_OP = 'UPDATE' AND NEW.fecha IS DISTINCT FROM OLD.fecha
+       AND NEW.fecha_hora_exacta IS NOT DISTINCT FROM OLD.fecha_hora_exacta THEN
+        NEW.fecha_hora_exacta := NEW.fecha::timestamp + (OLD.fecha_hora_exacta::time);
+    ELSIF NEW.fecha_hora_exacta IS NULL THEN
+        IF NEW.fecha = timezone('America/Guayaquil', clock_timestamp())::date THEN
+            NEW.fecha_hora_exacta := timezone('America/Guayaquil', clock_timestamp());
+        ELSE
+            NEW.fecha_hora_exacta := (NEW.fecha + 1)::timestamp - interval '1 microsecond';
+        END IF;
+    END IF;
+    IF NEW.fecha_hora_exacta::date IS DISTINCT FROM NEW.fecha THEN
+        RAISE EXCEPTION 'La fecha y hora del ajuste deben pertenecer al mismo día operativo'
+            USING ERRCODE = '23514', CONSTRAINT = 'combustible_ajuste_fecha_hora_coherente';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
 CREATE FUNCTION saldo_combustible_hasta(
     p_id_vehiculo integer,
     p_hasta timestamp without time zone,
@@ -3258,14 +3284,13 @@ BEGIN
 
     -- Las consultas normales no pasan un ajuste objetivo, pero el registro
     -- se inicializa para que sus campos sean seguros al preparar el filtro.
-    SELECT NULL::date AS fecha, NULL::timestamp with time zone AS registrado_en,
-        NULL::integer AS id_ajuste, NULL::numeric AS movimientos_previos_del_dia
+    SELECT NULL::timestamp without time zone AS fecha_hora_exacta, NULL::integer AS id_ajuste
     INTO ajuste_objetivo;
 
     IF p_antes_ajuste IS NOT NULL THEN
-        SELECT a.fecha, a.registrado_en, a.id_ajuste, r.movimientos_previos_del_dia
+        SELECT a.fecha_hora_exacta, a.id_ajuste
         INTO ajuste_objetivo
-        FROM combustible_ajuste a LEFT JOIN combustible_ajuste_recalculo r USING (id_ajuste)
+        FROM combustible_ajuste a
         WHERE a.id_ajuste = p_antes_ajuste AND a.id_vehiculo = p_id_vehiculo;
         IF NOT FOUND THEN RETURN saldo; END IF;
     END IF;
@@ -3281,52 +3306,34 @@ BEGIN
             UNION ALL
             SELECT CASE WHEN v.fecha_inicio = p_hasta::date THEN p_hasta
                 ELSE (v.fecha_inicio + 1)::timestamp - interval '1 microsecond' END,
-                2, v.id_viaje, -cv.galones_estimados, false, NULL::numeric, 'CONSUMO ESTIMADO'::text
+                3, v.id_viaje, -cv.galones_estimados, false, NULL::numeric, 'CONSUMO ESTIMADO'::text
             FROM viaje v JOIN costo_viaje cv USING (id_viaje)
             WHERE v.id_vehiculo = p_id_vehiculo
                 AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
                 AND cv.tipo_costo = 'COMBUSTIBLE' AND v.fecha_inicio >= apertura.fecha_inicio
                 AND (p_excluir_viaje IS NULL OR v.id_viaje <> p_excluir_viaje)
-        ), eventos_acumulados AS (
-            SELECT e.*, sum(e.valor) OVER (
-                PARTITION BY e.momento::date ORDER BY e.momento, e.orden, e.referencia
-                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-            ) AS movimiento_acumulado
-            FROM eventos_ordinarios e
-        ), ajustes_todos AS (
-            SELECT a.id_ajuste AS referencia, a.nivel_real AS valor,
-                CASE
-                    WHEN r.movimientos_previos_del_dia = 0 THEN a.fecha::timestamp
-                    ELSE COALESCE((
-                        SELECT min(e.momento) + interval '1 microsecond'
-                        FROM eventos_acumulados e
-                        WHERE e.momento::date = a.fecha
-                          AND e.movimiento_acumulado = r.movimientos_previos_del_dia
-                    ), (a.fecha + 1)::timestamp - interval '1 microsecond')
-                END AS momento
+        ), ajustes AS (
+            SELECT a.id_ajuste AS referencia, a.fecha_hora_exacta AS momento,
+                a.nivel_real AS valor
             FROM combustible_ajuste a
-            LEFT JOIN combustible_ajuste_recalculo r USING (id_ajuste)
             WHERE a.id_vehiculo = p_id_vehiculo AND a.anulado_en IS NULL
                 AND a.fecha >= apertura.fecha_inicio
-        ), ajustes AS (
-            SELECT a.* FROM ajustes_todos a
-            JOIN combustible_ajuste registro ON registro.id_ajuste = a.referencia
-            WHERE p_antes_ajuste IS NULL OR
-                (registro.fecha, registro.registrado_en, registro.id_ajuste) <
-                (ajuste_objetivo.fecha, ajuste_objetivo.registrado_en, ajuste_objetivo.id_ajuste)
-        ), objetivo_momento AS (
-            SELECT a.momento FROM ajustes_todos a WHERE a.referencia = p_antes_ajuste
+                AND (p_antes_ajuste IS NULL OR
+                    (a.fecha_hora_exacta, a.id_ajuste) <
+                    (ajuste_objetivo.fecha_hora_exacta, ajuste_objetivo.id_ajuste))
         ), eventos AS (
             SELECT e.momento, e.orden, e.referencia, e.valor, e.tanque_lleno, e.capacidad, e.tipo
             FROM eventos_ordinarios e
             UNION ALL
-            SELECT a.momento, 0, a.referencia, a.valor, true, NULL::numeric, 'AJUSTE'::text
+            SELECT a.momento, 2, a.referencia, a.valor, true, NULL::numeric, 'AJUSTE'::text
             FROM ajustes a
         )
         SELECT e.* FROM eventos e
         WHERE e.momento <= p_hasta
           AND (p_antes_ajuste IS NULL OR
-               e.momento <= (SELECT momento - interval '1 microsecond' FROM objetivo_momento))
+               e.momento < ajuste_objetivo.fecha_hora_exacta OR
+               (e.momento = ajuste_objetivo.fecha_hora_exacta AND
+                   (e.orden < 2 OR (e.tipo = 'AJUSTE' AND e.referencia < p_antes_ajuste))))
         ORDER BY e.momento, e.orden, e.referencia
     LOOP
         IF evento.tipo = 'ABASTECIMIENTO' AND evento.tanque_lleno THEN
@@ -3983,6 +3990,8 @@ CREATE TRIGGER chofer_foto_desvincular BEFORE DELETE OR UPDATE OF imagen_url ON 
 CREATE TRIGGER chofer_periodo_laboral AFTER UPDATE OF fecha_inicio_trabajo, fecha_fin_trabajo ON chofer FOR EACH ROW EXECUTE FUNCTION recalcular_periodo_laboral();
 
 CREATE TRIGGER combustible_ajuste_capacidad BEFORE INSERT OR UPDATE ON combustible_ajuste FOR EACH ROW EXECUTE FUNCTION validar_nivel_combustible();
+
+CREATE TRIGGER combustible_ajuste_instante_coherente BEFORE INSERT OR UPDATE OF fecha, fecha_hora_exacta ON combustible_ajuste FOR EACH ROW EXECUTE FUNCTION completar_instante_ajuste_combustible();
 
 CREATE TRIGGER combustible_apertura_capacidad BEFORE INSERT OR UPDATE ON combustible_control FOR EACH ROW EXECUTE FUNCTION validar_nivel_combustible();
 

@@ -11,13 +11,13 @@ const os = require('node:os');
   browser=await chromium.launch({channel:'msedge',headless:true});
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let saved, nivel=100, capacidad=100;
+  let saved, nivel=100, capacidad=100, ajusteGuardado;
   await page.route('**/api/**',async route=>{
    const url=new URL(route.request().url());
    const json=data=>route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
    if(url.pathname==='/api/auth/me')return json({usuario:{id_usuario:1,nombre:'Prueba',rol:'JEFE',activo:true},permisos:['gastos.consultar','gastos.crear','compras.crear','compras.consultar','pagos_proveedor.crear','catalogos.consultar','catalogos.editar','abastecimientos.consultar','abastecimientos.crear','configuraciones.editar'],fecha_expiracion:'2099-01-01'});
    if(url.pathname==='/api/control-combustible')return json([{id_vehiculo:1,placa:'ABC1234',capacidad_galones:capacidad,saldo:nivel,porcentaje:nivel,autonomia:1000,ultima_carga:'2026-11-24'}]);
-   if(url.pathname==='/api/control-combustible/1'&&route.request().method()==='POST'){const data=route.request().postDataJSON();if(data.accion==='CONFIGURAR')capacidad=Number(data.capacidad_galones);else nivel=Number(data.nivel_real);return json({ok:true});}
+   if(url.pathname==='/api/control-combustible/1'&&route.request().method()==='POST'){const data=route.request().postDataJSON();if(data.accion==='CONFIGURAR')capacidad=Number(data.capacidad_galones);else {nivel=Number(data.nivel_real);ajusteGuardado=data;}return json({ok:true});}
    if(url.pathname.endsWith('/movimientos'))return json([{fecha:'2026-11-24',tipo:'AJUSTE',descripcion:'Lectura real',galones:-20,saldo_anterior:100,nivel_real:80,usuario:'Prueba'}]);
    if(url.pathname==='/api/vehiculos')return json([{id_vehiculo:1,placa:'ABC1234',estado:'ACTIVO'}]);
    if(url.pathname==='/api/marcas')return json([{id_marca:1,nombre:'Hino',estado:true}]);
@@ -46,8 +46,10 @@ const os = require('node:os');
   await page.getByRole('heading',{name:'Movimientos de combustible',exact:true}).waitFor();
   await page.getByRole('button',{name:'Registrar nivel real',exact:true}).click();
   await page.getByLabel('Galones reales comprobados').fill('20');
+  assert.match(await page.getByLabel('Fecha y hora efectiva del ajuste (Ecuador)').inputValue(),/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
   await page.getByLabel('Motivo del ajuste').fill('Lectura real');
   await page.getByRole('button',{name:'Guardar nivel real',exact:true}).click();
+  assert.match(ajusteGuardado.fecha_hora,/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
   await page.getByRole('dialog').getByText('20 %',{exact:true}).waitFor();
   assert.equal(await page.getByRole('dialog').locator('.fuel-level--low').count(),1);
   for(const [level,tone] of [[50,'medium'],[50.01,'high']]) {

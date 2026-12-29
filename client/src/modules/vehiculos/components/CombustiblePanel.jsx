@@ -71,7 +71,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
         >
             {vista === 'anular-ajuste' ? (
                 <div className="fuel-form">
-                    <NotasDetalle texto={`¿Anular la medición de ${n(ajusteSeleccionado.nivel_real)} gal del ${fechaCombustible(ajusteSeleccionado.fecha)}? El movimiento permanecerá visible para auditoría y los saldos se recalcularán.`} />
+                    <NotasDetalle texto={`¿Anular la medición de ${n(ajusteSeleccionado.nivel_real)} gal del ${fechaHoraCombustible(ajusteSeleccionado.fecha)}? El movimiento permanecerá visible para auditoría y los saldos se recalcularán.`} />
                     <div className="record-actions">
                         <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setVista('resumen')}>Cancelar</button>
                         <button type="button" className="btn btn-danger" disabled={busy} onClick={async () => {
@@ -105,7 +105,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
             ) : vista === 'ajustar' || editarApertura || editandoAjuste ? (
                 <div className="fuel-form">
                     <NotasDetalle items={[<>
-                        {inicial || editarApertura ? 'Indica los galones que había al inicio de la fecha elegida, antes de los abastecimientos y viajes de ese día.' : 'Indica el nivel real al final de la fecha efectiva seleccionada. La fecha y hora de registro se conservarán automáticamente.'}
+                        {inicial || editarApertura ? 'Indica los galones que había al inicio de la fecha elegida, antes de los abastecimientos y viajes de ese día.' : 'Indica el nivel real en la fecha y hora efectiva seleccionadas. Los saldos se reconstruyen respetando ese instante.'}
                         {row.capacidad_galones != null && ` Capacidad: ${n(row.capacidad_galones)} gal.`}
                     </>]} />
                     {editarApertura && <NotasDetalle texto="El saldo se recalculará desde la fecha elegida con los movimientos correspondientes." />}
@@ -137,7 +137,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                                     <strong>
                                         {n(medicion.nivel_real)} gal
                                     </strong>{' '}
-                                    · {fechaCombustible(medicion.fecha)}
+                                    · {fechaHoraCombustible(medicion.fecha)}
                                 </p>
                             )}
                         </div>

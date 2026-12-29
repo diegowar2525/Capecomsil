@@ -51,14 +51,25 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
    VALUES ($1,'2026-10-02','2026-10-02 08:00',15,45,false),
           ($1,'2026-10-02','2026-10-02 12:00',68,204,true),
           ($1,'2026-10-02','2026-10-02 16:30',8,24,false)`,[tanqueLleno]);
-  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 11:00'])).rows[0].saldo),35);
+  await service.guardar(tanqueLleno,{accion:'AJUSTAR',fecha_hora:'2026-10-02T10:00',nivel_real:'50',motivo:'Medición antes de tanque lleno'},null);
+  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 09:00'])).rows[0].saldo),35);
+  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 11:00'])).rows[0].saldo),50);
   assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 13:00'])).rows[0].saldo),150);
   assert.equal(Number((await service.saldoParaViaje(pool,tanqueLleno,'2026-10-02',null)).saldo),158);
   const historialTanqueLleno=await service.movimientos(tanqueLleno);
   const cargaCompleta=historialTanqueLleno.find(m=>m.tipo==='ABASTECIMIENTO'&&m.tanque_lleno);
+  const lecturaAntesDeCarga=historialTanqueLleno.find(m=>m.tipo==='AJUSTE');
+  assert.equal(lecturaAntesDeCarga.fecha,'2026-10-02T10:00:00.000000');
   assert.equal(cargaCompleta.fecha,'2026-10-02T12:00:00');
   assert.equal(Number(cargaCompleta.galones),68);
   assert.equal(Number(cargaCompleta.nivel_real),150);
+  await service.modificarAjuste(tanqueLleno,lecturaAntesDeCarga.referencia,'EDITAR',{
+   fecha_hora:'2026-10-02T09:00',nivel_real:'45',motivo:'Hora corregida de medición'
+  },null);
+  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[tanqueLleno,'2026-10-02 09:30'])).rows[0].saldo),45);
+  const auditoriaHora=(await pool.query('SELECT fecha_hora_anterior::text,fecha_hora_nueva::text FROM combustible_ajuste_auditoria WHERE id_ajuste=$1',[lecturaAntesDeCarga.referencia])).rows[0];
+  assert.equal(auditoriaHora.fecha_hora_anterior,'2026-10-02 10:00:00');
+  assert.equal(auditoriaHora.fecha_hora_nueva,'2026-10-02 09:00:00');
 
   await pool.query("INSERT INTO combustible_ajuste(id_vehiculo,fecha,saldo_anterior,nivel_real,motivo) VALUES($1,'2099-01-01',100,50,'Prueba futuro')",[otro]);
   assert.equal(Number((await service.listar()).find(r=>r.id_vehiculo===otro).saldo),100);
@@ -66,11 +77,12 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
    "INSERT INTO vehiculo(placa,capacidad_transporte) VALUES('FUEL-APERTURA',1000) RETURNING id_vehiculo"
   )).rows[0].id_vehiculo;
   await service.guardar(corregido,{accion:'CONFIGURAR',capacidad_galones:'100',saldo_inicial:'40',fecha_inicio:'2026-01-05'},null);
-  await pool.query(`INSERT INTO abastecimiento_combustible(id_vehiculo,fecha_hora,galones,monto,tanque_lleno)
-   VALUES ($1,'2026-01-03',20,60,false),($1,'2026-01-08',15,45,false),
-    ($1,'2026-01-10',10,30,false),($1,'2026-01-14',3,9,false)`,[corregido]);
-  await pool.query(`INSERT INTO combustible_ajuste(id_vehiculo,fecha,saldo_anterior,nivel_real,motivo)
-   VALUES ($1,'2026-01-10',55,50,'Lectura antes de la carga del día'),($1,'2026-01-12',60,62,'Segunda lectura')`,[corregido]);
+  await pool.query(`INSERT INTO abastecimiento_combustible(id_vehiculo,fecha_hora,fecha_hora_exacta,galones,monto,tanque_lleno)
+   VALUES ($1,'2026-01-03','2026-01-03 00:00',20,60,false),($1,'2026-01-08','2026-01-08 00:00',15,45,false),
+    ($1,'2026-01-10','2026-01-10 10:00',10,30,false),($1,'2026-01-14','2026-01-14 00:00',3,9,false)`,[corregido]);
+  await pool.query(`INSERT INTO combustible_ajuste(id_vehiculo,fecha,fecha_hora_exacta,saldo_anterior,nivel_real,motivo)
+   VALUES ($1,'2026-01-10','2026-01-10 07:00',55,50,'Lectura antes de la carga del día'),
+          ($1,'2026-01-12','2026-01-12 12:00',60,62,'Segunda lectura')`,[corregido]);
   const editar=(fecha_inicio,saldo_inicial)=>service.guardar(corregido,{accion:'EDITAR_APERTURA',fecha_inicio,saldo_inicial},null);
   await assert.rejects(editar('2099-01-01','35'),{status:400});
   await assert.rejects(editar('2026-01-01','101'),{status:400});
@@ -84,7 +96,7 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-11',null)).saldo),31);
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-14',null)).saldo),65);
   panel=await service.movimientos(corregido);
-  assert.equal(panel.find(m=>m.fecha==='2026-01-10'&&m.tipo==='AJUSTE').incluido_en_saldo,false);
+  assert.equal(panel.find(m=>m.fecha.startsWith('2026-01-10')&&m.tipo==='AJUSTE').incluido_en_saldo,false);
   await editar('2026-01-01','35');
   await editar('2026-01-01','35');
   assert.equal(Number((await service.saldoParaViaje(pool,corregido,'2026-01-10',null)).saldo),60);
@@ -100,6 +112,7 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
    accion: 'AJUSTAR', fecha: '2026-12-02', nivel_real: '70', motivo: 'Lectura al cierre'
   }, null);
   const saldoAlCierre = async fecha => Number((await service.saldoParaViaje(pool, retroactivo, fecha, null)).saldo);
+  assert.equal(Number((await pool.query('SELECT saldo_combustible_hasta($1,$2::timestamp) saldo',[retroactivo,'2026-12-02 12:00'])).rows[0].saldo),50);
   assert.equal(await saldoAlCierre('2026-12-02'), 70);
   assert.equal(await saldoAlCierre('2026-12-07'), 73);
   const { referencia: idMedicion } = (await service.movimientos(retroactivo)).find(m => m.tipo === 'AJUSTE');

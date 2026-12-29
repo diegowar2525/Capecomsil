@@ -17,7 +17,7 @@ export function valoresIniciales(fields, registro = {}) {
         if (value && field.type === 'date') return [field.name, String(value).slice(0, 10)];
         if (field.unMesDespuesDe) return [field.name, value];
         if (value && field.type === 'datetime-local') {
-            if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return [field.name, value.slice(0, 16)];
+            if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value)) return [field.name, value.slice(0, field.preserveSeconds ? 26 : 16)];
             const date = new Date(value);
             const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
             return [field.name, local];

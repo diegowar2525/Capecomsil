@@ -16,9 +16,9 @@ export function crearAjuste(row, editarApertura = false, ajuste = null) {
     const inicial = row.saldo == null;
     const definition = {
         api: ajusteApi,
-        initial: () => ajuste ? { fecha: String(ajuste.fecha).slice(0,10), nivel_real: ajuste.nivel_real, motivo: ajuste.descripcion } : editarApertura
+        initial: () => ajuste ? { fecha_hora: ajuste.fecha, nivel_real: ajuste.nivel_real, motivo: ajuste.descripcion } : editarApertura
             ? { fecha_inicio: row.fecha_inicio, saldo_inicial: row.saldo_inicial }
-            : { fecha_inicio: hoy(), fecha: hoy() },
+            : { fecha_inicio: hoy(), fecha_hora: ahoraLocal() },
         prepareAction: (_action, values) => values
     };
     const action = {
@@ -57,11 +57,13 @@ export function crearAjuste(row, editarApertura = false, ajuste = null) {
                       required: true
                   },
                   {
-                      name: 'fecha',
-                      label: 'Fecha efectiva del ajuste',
-                      type: 'date',
-                      min: row.fecha_inicio,
-                      max: hoy(),
+                      name: 'fecha_hora',
+                      label: 'Fecha y hora efectiva del ajuste (Ecuador)',
+                      type: 'datetime-local',
+                      preserveSeconds: true,
+                      step: 'any',
+                      min: `${row.fecha_inicio}T00:00`,
+                      max: ahoraLocal(),
                       required: true
                   },
                   {
@@ -79,7 +81,7 @@ export function crearAjuste(row, editarApertura = false, ajuste = null) {
 }
 
 export const columnasCombustible = [
-    { key: 'fecha', label: 'Fecha y hora', render: r => r.tipo === 'ABASTECIMIENTO' ? fechaHoraCombustible(r.fecha) : fechaCombustible(r.fecha) },
+    { key: 'fecha', label: 'Fecha y hora', render: r => ['ABASTECIMIENTO', 'AJUSTE'].includes(r.tipo) ? fechaHoraCombustible(r.fecha) : fechaCombustible(r.fecha) },
     { key: 'tipo', label: 'Movimiento', render: r => r.incluido_en_saldo === false
         ? (r.tipo === 'AJUSTE' ? 'Medición fuera del saldo' : 'Abastecimiento fuera del saldo')
         : r.tipo === 'ABASTECIMIENTO' && r.tanque_lleno ? 'Abastecimiento · tanque lleno' : r.tipo },
