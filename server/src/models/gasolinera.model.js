@@ -6,6 +6,7 @@ const select = `SELECT t.*, e.nombre AS nombre_empresa, c.id_provincia, c.nombre
         SELECT m.id_modalidad_tarifa, m.modalidad AS modalidad_actual, m.vigente_desde::text AS modalidad_vigente_desde
         FROM modalidad_tarifa_gasolinera m
         WHERE m.id_gasolinera = t.id_gasolinera
+          AND m.reemplazada_en IS NULL
           AND tsrange(m.vigente_desde, m.vigente_hasta, '[)') @> timezone('America/Guayaquil', statement_timestamp())
         ORDER BY m.vigente_desde DESC, m.id_modalidad_tarifa DESC
         LIMIT 1

@@ -344,6 +344,62 @@ test("Viajes: registro HTTP, tarifas históricas, capacidad y rollback", async (
             assert.equal(alta.hasta, caso.finAlta);
             assert.equal((await httpVigencias(caso.ruta)).body.vigencias.length, 3);
         }
+        const rutaModalidad = '/modalidades-tarifa/1/vigencias';
+        const historialModalidad = await httpVigencias(rutaModalidad);
+        assert.equal(historialModalidad.status, 200, JSON.stringify(historialModalidad.body));
+        const vigenciaOctubre = historialModalidad.body.vigencias.find(v =>
+            v.desde <= '2026-10-08 00:00:00.000000' && v.hasta > '2026-10-08 00:00:00.000000');
+        assert.ok(vigenciaOctubre, 'Debe existir una modalidad que cubra el viaje de octubre');
+        const divisionModalidad = {
+            operacion: 'dividir', id_vigencia: vigenciaOctubre.id,
+            desde: '2026-10-08T12:00', modalidad: 'POR_CAPACIDAD'
+        };
+        const previaDivisionModalidad = await httpVigencias(rutaModalidad + '/vista-previa', divisionModalidad);
+        assert.equal(previaDivisionModalidad.status, 200, JSON.stringify(previaDivisionModalidad.body));
+        const impactoModalidad = previaDivisionModalidad.body.impactos.find(v => v.id_viaje === first.body.id_viaje);
+        assert.deepEqual([impactoModalidad?.guardado, impactoModalidad?.propuesto], ['POR_TERMINAL', 'POR_CAPACIDAD']);
+        const divididaModalidad = await httpVigencias(rutaModalidad, {
+            ...divisionModalidad, version: previaDivisionModalidad.body.version, motivo: 'Prueba de división'
+        });
+        assert.equal(divididaModalidad.status, 201, JSON.stringify(divididaModalidad.body));
+        const referenciaHistorica = await isolated.query(
+            'SELECT id_modalidad_tarifa FROM detalle_viaje WHERE id_viaje=$1 AND id_gasolinera=1', [first.body.id_viaje]);
+        assert.equal(referenciaHistorica.rows[0].id_modalidad_tarifa, vigenciaOctubre.id,
+            'La división no debe cambiar la modalidad guardada en un viaje existente');
+
+        const correccionModalidad = {
+            operacion: 'corregir', id_vigencia: divididaModalidad.body.id,
+            desde: divididaModalidad.body.desde, hasta: divididaModalidad.body.hasta,
+            modalidad: 'POR_TERMINAL'
+        };
+        const previaCorreccionModalidad = await httpVigencias(rutaModalidad + '/vista-previa', correccionModalidad);
+        assert.equal(previaCorreccionModalidad.status, 200, JSON.stringify(previaCorreccionModalidad.body));
+        assert.equal(previaCorreccionModalidad.body.impactos.length, 0,
+            'Corregir al modo que ya tienen guardado los viajes no debe marcarlos como afectados');
+        const corregidaModalidad = await httpVigencias(rutaModalidad, {
+            ...correccionModalidad, version: previaCorreccionModalidad.body.version, motivo: 'Prueba de corrección'
+        });
+        assert.equal(corregidaModalidad.status, 201, JSON.stringify(corregidaModalidad.body));
+
+        const modalidadVigente = (await httpVigencias(rutaModalidad)).body.vigencias.at(-1);
+        const moverInicioModalidad = {
+            operacion: 'corregir', id_vigencia: modalidadVigente.id,
+            desde: '2026-10-10T00:00', modalidad: modalidadVigente.modalidad
+        };
+        const huecoCreado = await guardarRevision(rutaModalidad, moverInicioModalidad);
+        assert.equal(huecoCreado.desde, '2026-10-10 00:00:00.000000');
+        const completarModalidad = {
+            operacion: 'completar', desde: '2026-10-09T00:00', hasta: '2026-10-10T00:00',
+            modalidad: 'POR_TERMINAL'
+        };
+        const previaCompletarModalidad = await httpVigencias(rutaModalidad + '/vista-previa', completarModalidad);
+        assert.equal(previaCompletarModalidad.status, 200, JSON.stringify(previaCompletarModalidad.body));
+        const completadaModalidad = await httpVigencias(rutaModalidad, {
+            ...completarModalidad, version: previaCompletarModalidad.body.version, motivo: 'Prueba de período faltante'
+        });
+        assert.equal(completadaModalidad.status, 201, JSON.stringify(completadaModalidad.body));
+        assert.equal((await httpVigencias(rutaModalidad)).body.vigencias.length, 4);
+
         const nuevoTerminal = await post(primerCorto);
         assert.equal(nuevoTerminal.status, 201, JSON.stringify(nuevoTerminal.body));
         assert.equal(nuevoTerminal.body.detalles[0].valor_transporte, '3.30');
@@ -358,7 +414,7 @@ test("Viajes: registro HTTP, tarifas históricas, capacidad y rollback", async (
         assert.deepEqual(guardadoCombustible.rows, [{ id_configuracion_combustible: 1, valor: '3.08' }]);
         assert.equal((await httpVigencias('/tarifas/2/vigencias')).body.vigencias[0].valor_por_galon, '0.0400');
         assert.equal((await httpVigencias('/tarifas-capacidad/2/vigencias')).body.vigencias[0].valor_por_galon, '0.0900');
-        assert.equal((await isolated.query('SELECT count(*)::int AS n FROM revision_vigencia_operativa')).rows[0].n, 9);
+        assert.equal((await isolated.query('SELECT count(*)::int AS n FROM revision_vigencia_operativa')).rows[0].n, 13);
     } finally {
         model.create = original;
         if (server) await new Promise(resolve => server.close(resolve));

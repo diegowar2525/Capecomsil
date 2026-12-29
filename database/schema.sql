@@ -206,7 +206,7 @@ BEGIN
                 END IF;
                 filtro := filtro || ' AND t.estado';
             END IF;
-            IF TG_TABLE_NAME IN ('configuracion_remuneracion', 'configuracion_combustible', 'tarifa', 'tarifa_capacidad') THEN
+            IF TG_TABLE_NAME IN ('configuracion_remuneracion', 'configuracion_combustible', 'tarifa', 'tarifa_capacidad', 'modalidad_tarifa_gasolinera') THEN
                 filtro := filtro || ' AND t.reemplazada_en IS NULL';
             END IF;
             EXECUTE format('UPDATE %I.%I t SET vigente_hasta=$1 WHERE tsrange(t.vigente_desde,t.vigente_hasta,''[)'') @> $1 %s',
@@ -1650,12 +1650,13 @@ CREATE TABLE modalidad_tarifa_gasolinera (
     fecha_creacion timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     vigente_desde timestamp without time zone NOT NULL,
     vigente_hasta timestamp without time zone,
+    reemplazada_en timestamp with time zone,
     CONSTRAINT modalidad_fechas CHECK (((fecha_fin IS NULL) OR (fecha_fin >= fecha_inicio))),
     CONSTRAINT modalidad_tarifa_gasolinera_fechas_proyectadas CHECK (((fecha_inicio = (vigente_desde)::date) AND (NOT (fecha_fin IS DISTINCT FROM ((vigente_hasta - '00:00:00.000001'::interval))::date)))),
     CONSTRAINT modalidad_tarifa_gasolinera_intervalo_valido CHECK (((vigente_hasta IS NULL) OR (vigente_hasta > vigente_desde))),
     CONSTRAINT modalidad_tarifa_gasolinera_modalidad_check CHECK (((modalidad)::text = ANY ((ARRAY['POR_TERMINAL'::character varying, 'POR_CAPACIDAD'::character varying])::text[]))),
     CONSTRAINT modalidad_tarifa_gasolinera_pkey PRIMARY KEY (id_modalidad_tarifa),
-    CONSTRAINT modalidad_tarifa_gasolinera_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&)
+    CONSTRAINT modalidad_tarifa_gasolinera_vigencia_instante EXCLUDE USING gist (id_gasolinera WITH =, tsrange(vigente_desde, vigente_hasta, '[)'::text) WITH &&) WHERE (reemplazada_en IS NULL)
 );
 
 CREATE TABLE movimiento_financiero_historico (
@@ -4975,7 +4976,7 @@ CREATE TABLE revision_periodos_trabajo_chofer (
 
 CREATE TABLE revision_vigencia_operativa (
     id_revision bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    catalogo text NOT NULL CHECK (catalogo IN ('configuracion_combustible', 'tarifa', 'tarifa_capacidad')),
+    catalogo text NOT NULL CHECK (catalogo IN ('configuracion_combustible', 'tarifa', 'tarifa_capacidad', 'modalidad_tarifa_gasolinera')),
     id_usuario integer NOT NULL REFERENCES usuario(id_usuario),
     motivo text NOT NULL CHECK (btrim(motivo) <> ''),
     detalle jsonb NOT NULL,

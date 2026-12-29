@@ -1,6 +1,9 @@
 const router = require("express").Router();
 const controller = require("../controllers/modalidades_tarifa.controller");
 const { exigirPermiso } = require("../middlewares/auth.middleware");
+const { modalidad } = require('../services/vigencias_operativas.service');
+const { registrarVigenciasHistoricas } = require('./vigencias_historicas.helper');
+registrarVigenciasHistoricas(router, '/:id/vigencias', 'tarifas', modalidad);
 router.get("/", exigirPermiso("tarifas.consultar"), controller.findAll);
 router.post("/", exigirPermiso("tarifas.editar"), controller.create);
 router.delete("/:id", exigirPermiso("tarifas.editar"), controller.close);

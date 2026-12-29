@@ -53,7 +53,7 @@ export function VistaPreviaVigencias({ vigencias, vista, fecha, editable, cargan
                 columns={[
                     { key: 'desde', label: 'Desde', render: row => mostrarInstante(row.desde) },
                     { key: 'hasta', label: 'Hasta', render: row => row.hasta ? mostrarInstante(row.hasta) : 'Sin fecha de fin' },
-                    { key: 'importe', label: comparacion.etiquetaValor ?? 'Importe', numeric: true, render: formatoValor },
+                    { key: 'importe', label: comparacion.etiquetaValor ?? 'Importe', numeric: comparacion.valorNumerico !== false, render: formatoValor },
                     ...adicionales
                 ]} />
         </details>

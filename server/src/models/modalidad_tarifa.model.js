@@ -20,6 +20,7 @@ const findVigente = async (client, idGasolinera, fecha, bloquear = true) => {
         SELECT ${fields}
         FROM modalidad_tarifa_gasolinera
         WHERE id_gasolinera = $1
+            AND reemplazada_en IS NULL
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> $2::timestamp
         ${bloquear ? 'FOR UPDATE' : ''}
     `, [idGasolinera, fecha]);
@@ -40,7 +41,9 @@ const close = async (client, id) => {
         UPDATE modalidad_tarifa_gasolinera
         SET vigente_hasta = corte.instante
         FROM corte
-        WHERE id_modalidad_tarifa = $1 AND vigente_desde < corte.instante
+        WHERE id_modalidad_tarifa = $1
+            AND reemplazada_en IS NULL
+            AND vigente_desde < corte.instante
             AND tsrange(vigente_desde, vigente_hasta, '[)') @> corte.instante
         RETURNING ${fields}
     `, [id]);

@@ -38,6 +38,20 @@ function catalogoTarifa(tabla, alcance) {
 
 const porTerminal = catalogoTarifa('tarifa', ['id_gasolinera', 'id_terminal']);
 const porCapacidad = catalogoTarifa('tarifa_capacidad', ['id_gasolinera', 'capacidad_galones']);
+const modalidad = {
+    tabla: 'modalidad_tarifa_gasolinera',
+    clave: 'id_modalidad_tarifa',
+    alcance: ['id_gasolinera'],
+    importes: ['modalidad'],
+    principal: 'modalidad',
+    esModalidad: true,
+    valores(datos) {
+        if (!['POR_TERMINAL', 'POR_CAPACIDAD'].includes(datos.modalidad)) {
+            throw createHttpError('Selecciona una modalidad de tarifa válida.', 400);
+        }
+        return { importe: datos.modalidad, modalidad: datos.modalidad };
+    }
+};
 
 async function obtenerAlcance(client, catalogo, id) {
     if (!catalogo.alcance.length) return [];
@@ -67,6 +81,30 @@ async function historial(client, catalogo, alcance) {
 
 async function comparar(client, catalogo, alcance, plan) {
     const { desde, hasta } = rangoAfectado(plan);
+    if (catalogo.esModalidad) {
+        const { rows } = await client.query(`WITH candidatos AS (
+            SELECT v.id_viaje, v.fecha_inicio, ch.nombre AS chofer,
+                COALESCE(v.instante_configuracion, instante_para_fecha(v.fecha_inicio)) AS instante,
+                string_agg(DISTINCT m.modalidad::text, ', ' ORDER BY m.modalidad::text) AS guardado
+            FROM detalle_viaje d
+            JOIN viaje v USING (id_viaje)
+            JOIN chofer ch USING (id_chofer)
+            JOIN modalidad_tarifa_gasolinera m ON m.id_modalidad_tarifa = d.id_modalidad_tarifa
+            WHERE d.id_gasolinera = $3
+                AND (v.estado = 'REGISTRADO' OR v.conservar_costos)
+            GROUP BY v.id_viaje, ch.nombre
+        ), comparacion AS (
+            SELECT c.id_viaje, c.fecha_inicio::text AS fecha, c.chofer, c.guardado,
+                COALESCE(p.modalidad, 'SIN_VIGENCIA') AS propuesto
+            FROM candidatos c
+            LEFT JOIN jsonb_to_recordset($4::jsonb) AS p(desde timestamp, hasta timestamp, modalidad text)
+                ON tsrange(p.desde, p.hasta, '[)') @> c.instante
+            WHERE tsrange($1::timestamp, $2::timestamp, '[)') @> c.instante
+        )
+        SELECT * FROM comparacion WHERE guardado IS DISTINCT FROM propuesto
+        ORDER BY fecha, id_viaje`, [desde, hasta, alcance[0], JSON.stringify(plan.despues)]);
+        return rows;
+    }
     const esTarifa = catalogo.conEstado;
     const condiciones = catalogo.alcance.map((campo, i) => `AND t.${campo} = $${i + 4}`);
     const candidatos = esTarifa ? `
@@ -171,4 +209,7 @@ function editor(catalogo) {
     };
 }
 
-module.exports = { combustible: editor(combustible), porTerminal: editor(porTerminal), porCapacidad: editor(porCapacidad) };
+module.exports = {
+    combustible: editor(combustible), porTerminal: editor(porTerminal), porCapacidad: editor(porCapacidad),
+    modalidad: editor(modalidad)
+};

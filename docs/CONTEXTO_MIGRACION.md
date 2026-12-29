@@ -10,7 +10,9 @@ El catálogo de **Choferes** ofrece un panel de **Períodos de trabajo** para ed
 
 **Configuración** agrupa Trayectos, las tarifas por gasolinera y terminal, las tarifas por capacidad y **Parámetros operativos**. Esta última pantalla muestra los valores vigentes de remuneración y combustible y abre su historial desde la acción **Vigencias**. **Catálogos** contiene Feriados. El editor permite agregar un período, corregirlo o dividirlo con vista previa automática. La migración 098 conserva las referencias aplicadas de combustible y tarifas y audita las revisiones. Las tarifas se administran por combinación de gasolinera y terminal o por gasolinera y capacidad.
 
-Las siguientes etapas incluyen la mejora de la edición de las vigencias de **viático diario**, el acceso desde el formulario de Viajes y la extensión a modalidades de tarifa. La corrección de costos ya guardados se mantiene como una operación independiente. La regla de $5 por segundo viaje corto conserva su configuración actual.
+Las gasolineras abren el panel de **Vigencias de modalidad de tarifa** desde la acción de la fila. Permite agregar, corregir y dividir períodos, con comparación de modalidades en viajes guardados. La migración 099 conserva las filas reemplazadas, evita solapamientos entre revisiones activas y permite auditar estas operaciones. Los viajes existentes conservan sus referencias e importes aplicados.
+
+Las siguientes etapas incluyen la mejora de la edición de las vigencias de **viático diario** y el acceso desde el formulario de Viajes. La corrección de costos ya guardados se mantiene como una operación independiente. La regla de $5 por segundo viaje corto conserva su configuración actual.
 
 ## Viáticos por ruta — migración 063
 

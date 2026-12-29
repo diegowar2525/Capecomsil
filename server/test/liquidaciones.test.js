@@ -94,7 +94,8 @@ test("Liquidaciones y facturación HTTP: jefe/operador, disponibilidad, borrador
             '062_periodos_laborales_chofer.sql', '064_tipos_trabajo_mantenimiento.sql',
             '085_prestamos_y_categorias.sql', '087_consumo_mensual_mechita.sql', '091_recibos_mechita_vigencias.sql',
             '095_revision_vigencias_trayecto.sql', '096_revision_vigencias_remuneracion.sql',
-            '097_revision_periodos_trabajo_chofer.sql', '098_revision_vigencias_operativas.sql']) {
+            '097_revision_periodos_trabajo_chofer.sql', '098_revision_vigencias_operativas.sql',
+            '099_revision_vigencias_modalidad_tarifa.sql']) {
             await isolated.query(fs.readFileSync(path.join(__dirname, '../../database/migrations', name), 'utf8'));
         }
         // La sesión actual también consulta el indicador incorporado en la migración 080.
