@@ -38,10 +38,11 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   const registrados=new Set((await pool.query("SELECT id_viaje FROM viaje WHERE estado='REGISTRADO'")).rows.map(v=>v.id_viaje));
   const consumo=movimientos.find(m=>m.tipo==='CONSUMO ESTIMADO'&&!m.futuro&&registrados.has(m.referencia));
   assert.ok(consumo,'El seed debe incluir consumo de viajes');
-  const antesAnular=Number((await service.listar()).find(r=>r.id_vehiculo===id).saldo);
   await require('../src/services/viajes.service').anularViaje(consumo.referencia,{motivo:'Prueba de devolución de consumo estimado'});
   const despuesAnular=Number((await service.listar()).find(r=>r.id_vehiculo===id).saldo);
-  assert.ok(Math.abs(despuesAnular-antesAnular+Number(consumo.galones))<0.000001);
+  const saldoDespuesReconstruido=Number((await pool.query("SELECT saldo_combustible_hasta($1,timezone('America/Guayaquil',statement_timestamp())) saldo",[id])).rows[0].saldo);
+  assert.equal(despuesAnular,saldoDespuesReconstruido);
+  assert.equal((await service.movimientos(id)).some(m=>m.tipo==='CONSUMO ESTIMADO'&&m.referencia===consumo.referencia),false);
 
   const tanqueLleno=(await pool.query("INSERT INTO vehiculo(placa,capacidad_transporte,capacidad_combustible) VALUES('FUEL-FULL',1000,150) RETURNING id_vehiculo")).rows[0].id_vehiculo;
   await service.guardar(tanqueLleno,{accion:'CONFIGURAR',capacidad_galones:'150',saldo_inicial:'20',fecha_inicio:'2026-10-01'},null);
