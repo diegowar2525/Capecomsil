@@ -11,7 +11,7 @@ import { Modal } from '../../../components/Modal/Modal.jsx';
 import { CatalogoModal } from '../../../components/CatalogoConectado/CatalogoModal.jsx';
 import { definition as cargaDefinition } from '../../abastecimientos-combustible/abastecimientos-combustible.definition.js';
 
-import { crearAjuste, columnasCombustible, numeroCombustible as n, fechaCombustible, hoy } from './combustible-panel.config.js';
+import { crearAjuste, columnasCombustible, numeroCombustible as n, fechaCombustible, fechaHoraCombustible, ahoraLocal } from './combustible-panel.config.js';
 
 export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
     const id = row.id_vehiculo;
@@ -89,7 +89,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                             ...cargaDefinition,
                             initial: (record) => ({
                                 id_vehiculo: id,
-                                fecha_hora: hoy(),
+                                fecha_hora: ahoraLocal(),
                                 ...record
                             })
                         }}
@@ -128,7 +128,7 @@ export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
                         <div className="fuel-detail__metadata">
                             <p>
                                 Última carga:{' '}
-                                {fechaCombustible(row.ultima_carga)}
+                                {fechaHoraCombustible(row.ultima_carga)}
                             </p>
                             {medicion && (
                                 <p>

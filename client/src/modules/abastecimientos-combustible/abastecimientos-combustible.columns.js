@@ -1,4 +1,5 @@
 import { dinero } from '../../domain/dinero.js';
+import { mostrarFechaHora } from '../../domain/fechas.js';
 export const columns = [
     { key: 'id_recibo_mechita', label: 'Recibo de Mechita', table: true, render: r => r.id_recibo_mechita ? r.numero_comprobante : '—' },
     {
@@ -8,8 +9,9 @@ export const columns = [
     },
     {
         "key": "fecha_hora",
-        "label": "Fecha",
-        table: true
+        "label": "Fecha y hora",
+        table: true,
+        render: row => mostrarFechaHora(row.fecha_hora)
     },
     {
         "key": "galones",

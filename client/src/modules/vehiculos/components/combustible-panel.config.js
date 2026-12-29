@@ -1,7 +1,15 @@
-import { mostrarFecha } from '../../../domain/fechas.js';
+import { mostrarFecha, mostrarFechaHora } from '../../../domain/fechas.js';
 export const numeroCombustible = (value) => Number(value).toLocaleString('es-EC', { maximumFractionDigits: 2 });
 export const fechaCombustible = value => mostrarFecha(value, 'Sin registrar');
+export const fechaHoraCombustible = value => mostrarFechaHora(value, 'Sin registrar');
 export const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil' }).format(new Date());
+export const ahoraLocal = () => {
+    const partes = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).map(({ type, value }) => [type, value]));
+    return `${partes.year}-${partes.month}-${partes.day}T${partes.hour}:${partes.minute}`;
+};
 const ajusteApi = {};
 
 export function crearAjuste(row, editarApertura = false, ajuste = null) {
@@ -71,10 +79,10 @@ export function crearAjuste(row, editarApertura = false, ajuste = null) {
 }
 
 export const columnasCombustible = [
-    { key: 'fecha', label: 'Fecha', render: (r) => fechaCombustible(r.fecha) },
+    { key: 'fecha', label: 'Fecha y hora', render: r => r.tipo === 'ABASTECIMIENTO' ? fechaHoraCombustible(r.fecha) : fechaCombustible(r.fecha) },
     { key: 'tipo', label: 'Movimiento', render: r => r.incluido_en_saldo === false
         ? (r.tipo === 'AJUSTE' ? 'Medición fuera del saldo' : 'Abastecimiento fuera del saldo')
-        : r.tipo },
+        : r.tipo === 'ABASTECIMIENTO' && r.tanque_lleno ? 'Abastecimiento · tanque lleno' : r.tipo },
     {
         key: 'descripcion',
         label: 'Referencia / motivo'

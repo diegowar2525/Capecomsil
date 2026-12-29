@@ -15,8 +15,9 @@ export const fields = [
     },
     {
         "name": "fecha_hora",
-        "label": "Fecha",
-        "type": "date",
+        "label": "Fecha y hora",
+        "type": "datetime-local",
+        "step": 60,
         "required": true
     },
     {
