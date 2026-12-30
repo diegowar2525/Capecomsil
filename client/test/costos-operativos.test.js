@@ -30,16 +30,24 @@ test('Costos: pantalla e impresión comparten estados automáticos y los totales
     assert.deepEqual(totals, { estimado: 15.3, importe_real: 16.3, diferencia: 1 });
 });
 
-test('Selección conjunta solo incluye pendientes visibles y suma sin errores de centavos', () => {
+test('Selección conjunta incluye pendientes y costos ya vinculados a un recibo de Mechita', () => {
     const rows = [
         { clave: 'a', situacion: 'PENDIENTE_RESOLVER', estimado: '12.10' },
         { clave: 'b', situacion: 'PENDIENTE_RESOLVER', estimado: '2.20' },
-        { clave: 'c', situacion: 'PAGADO', estimado: '80' },
-        { clave: 'd', situacion: 'AUTOMATICO', estimado: '30' }
+        { clave: 'c', situacion: 'RECIBO_MECHITA', id_recibo_mechita: 77, estimado: '12' },
+        { clave: 'd', situacion: 'RECIBO_MECHITA', id_recibo_mechita: 88, estimado: '5' },
+        { clave: 'e', situacion: 'PAGADO', estimado: '80' },
+        { clave: 'f', situacion: 'AUTOMATICO', estimado: '30' }
     ];
-    const selection = seleccionCostos(rows, ['a', 'b', 'b', 'c', 'd', 'oculto']);
-    assert.deepEqual(selection.seleccionados.map(r => r.clave), ['a', 'b']);
-    assert.equal(selection.totalEstimado, 14.3);
+    const selection = seleccionCostos(rows, ['a', 'b', 'b', 'c', 'e', 'f', 'oculto']);
+    assert.deepEqual(selection.seleccionados.map(r => r.clave), ['a', 'b', 'c']);
+    assert.deepEqual(selection.pendientes.map(r => r.clave), ['a', 'b']);
+    assert.deepEqual(selection.vinculados.map(r => r.clave), ['c']);
+    assert.equal(selection.puedeAgruparConRecibo, true);
+    assert.equal(selection.totalEstimado, 26.3);
+    const conflicto = seleccionCostos(rows, ['a', 'c', 'd']);
+    assert.equal(conflicto.puedeAgruparConRecibo, false);
+    assert.equal(conflicto.recibosCompatibles, false);
     assert.equal(seleccionCostos(rows, []).totalEstimado, 0);
     assert.deepEqual(seleccionCostos([], ['a']).seleccionados, []);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accionesCosto, correctReceiptAction } from '../src/modules/costos-viaje/costos.actions.js';
-import { prepararResolucion } from '../src/modules/costos-viaje/domain/costos-operativos.js';
+import { prepararAgrupacionRecibo, prepararResolucion } from '../src/modules/costos-viaje/domain/costos-operativos.js';
 import { valoresIniciales } from '../src/domain/catalogo.js';
 
 test('Costos: permite corregir un recibo de Mechita vigente y exige sus identificadores', () => {
@@ -36,4 +36,20 @@ test('Costos: la corrección precarga el importe vigente y envía únicamente im
     );
     assert.deepEqual(payload, { importe_real: '12.00', motivo: 'El recibo correcto era de $12' });
     assert.equal('id_recibo_mechita' in payload, false, 'el backend conserva el recibo asociado a la resolución vigente');
+});
+
+
+test('Costos: agrupa un costo pendiente en el recibo existente sin reenviar ni alterar el costo ya resuelto', () => {
+    const rows = [
+        { clave: 'PEAJE:501', situacion: 'RECIBO_MECHITA', id_recibo_mechita: 77, importe_real: '12.00' },
+        { clave: 'VIATICO:90', situacion: 'PENDIENTE_RESOLVER', estimado: '12.00' }
+    ];
+    const payload = prepararAgrupacionRecibo(rows, { importe_0: '12.00', motivo: 'Se incorpora al recibo existente' }, 77, 'PEAJE:501');
+    assert.deepEqual(payload, {
+        id_recibo_mechita: 77,
+        referencia_clave: 'PEAJE:501',
+        motivo: 'Se incorpora al recibo existente',
+        costos: [{ clave: 'VIATICO:90', importe: '12.00' }]
+    });
+    assert.equal(payload.costos.some(c => c.clave === 'PEAJE:501'), false);
 });

@@ -69,11 +69,33 @@ export function prepararResolucion(action, values, fields, rows, puedePagar) {
     };
 }
 
+export function prepararAgrupacionRecibo(rows, values, idRecibo, claveReferencia) {
+    const pendientes = rows.filter(row => row.situacion === 'PENDIENTE_RESOLVER');
+    return {
+        id_recibo_mechita: idRecibo,
+        referencia_clave: claveReferencia,
+        motivo: values.motivo,
+        costos: pendientes.map((row, index) => ({
+            clave: row.clave,
+            importe: values['importe_' + index]
+        }))
+    };
+}
+
 export function seleccionCostos(rows, seleccion) {
-    const disponibles = rows.filter(row => row.situacion === 'PENDIENTE_RESOLVER');
+    const disponibles = rows.filter(row => row.situacion === 'PENDIENTE_RESOLVER' ||
+        (row.situacion === 'RECIBO_MECHITA' && row.id_recibo_mechita));
     const claves = new Set(seleccion);
     const seleccionados = disponibles.filter(row => claves.has(row.clave));
-    return { disponibles, seleccionados, totalEstimado: sumar(seleccionados, 'estimado') };
+    const pendientes = seleccionados.filter(row => row.situacion === 'PENDIENTE_RESOLVER');
+    const vinculados = seleccionados.filter(row => row.situacion === 'RECIBO_MECHITA' && row.id_recibo_mechita);
+    const recibos = [...new Set(vinculados.map(row => String(row.id_recibo_mechita)))];
+    return {
+        disponibles, seleccionados, pendientes, vinculados,
+        puedeAgruparConRecibo: pendientes.length > 0 && vinculados.length > 0 && recibos.length === 1,
+        recibosCompatibles: recibos.length <= 1,
+        totalEstimado: sumar(seleccionados, 'estimado')
+    };
 }
 
 export const MAX_COSTOS_RESOLUCION = 10;

@@ -5,7 +5,7 @@ import { Fuel, Route, Wallet, Utensils, Calculator } from 'lucide-react';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
 import { FormularioResolucionCostos } from './components/FormularioResolucionCostos.jsx';
 import { CatalogoPanel } from '../../components/CatalogoConectado/CatalogoPanel.jsx';
-import { presentarCosto, prepararResolucion } from './domain/costos-operativos.js';
+import { presentarCosto, prepararAgrupacionRecibo, prepararResolucion } from './domain/costos-operativos.js';
 import { consultarCosto } from './services/costos-operativos.api.js';
 import { dinero } from '../../domain/dinero.js';
 import { accionesCosto, correctReceiptAction, detailAction, reopenAction } from './costos.actions.js';
@@ -38,8 +38,23 @@ export function catalogoCosto(dialog, proveedores, permisos) {
     const rows = dialog.rows ?? [],
         puedePagar = permisos.includes('pagos_proveedor.crear');
     const { fields, visibles } = camposResolucionCosto(rows, proveedores, puedePagar, permisos.includes('compras.consultar'));
+    const pendientes = rows.filter(r => r.situacion === 'PENDIENTE_RESOLVER');
+    const reciboBase = rows.find(r => r.situacion === 'RECIBO_MECHITA' && r.id_recibo_mechita);
+    const camposAgrupacion = [
+        ...pendientes.map((r, i) => ({
+            name: 'importe_' + i,
+            label: `${r.concepto === 'PEAJE' ? 'Peaje' : 'Viático'} · ${r.chofer} · Importe real (IVA incluido)`,
+            type: 'number', required: true, min: 0.01, step: 0.01, defaultValue: String(r.estimado ?? '')
+        })),
+        { name: 'motivo', label: 'Motivo de la agrupación', type: 'textarea', required: true, maxLength: 500 }
+    ];
     const action =
-        dialog.type === 'resolver'
+        dialog.type === 'agrupar'
+            ? {
+                id: 'agrupar', label: 'Agregar costos al recibo existente', fields: camposAgrupacion,
+                initial: () => Object.fromEntries([...pendientes.map((r, i) => ['importe_' + i, String(r.estimado ?? '')]), ['motivo', '']])
+            }
+            : dialog.type === 'resolver'
             ? { id: 'resolver', label: 'Resolver costos', fields }
             : dialog.type === 'reabrir'
                 ? reopenAction
@@ -80,16 +95,32 @@ export function catalogoCosto(dialog, proveedores, permisos) {
             }
         },
         initial: (r) => ({ ...r, fecha: rows[0]?.fecha ?? r.fecha ?? '' }),
-        prepareAction: (a, values) =>
-            prepararResolucion(
-                a,
-                values,
-                ['reabrir', 'corregir'].includes(a.id) ? a.fields : visibles(values),
-                rows,
-                puedePagar
-            ),
+        prepareAction: (a, values) => {
+            if (a.id === 'agrupar') return prepararAgrupacionRecibo(rows, values, reciboBase?.id_recibo_mechita, reciboBase?.clave);
+            return prepararResolucion(
+                a, values, ['reabrir', 'corregir'].includes(a.id) ? a.fields : visibles(values), rows, puedePagar
+            );
+        },
         renderActionForm: ({ form, action, saving }) => (
             <>
+                {action.id === 'agrupar' && reciboBase && (
+                    <div className="costo-resumen-list">
+                        <div className="costo-resumen">
+                            <div className="costo-resumen-header">Recibo de Mechita existente</div>
+                            <div className="costo-resumen-grid">
+                                <div><span>N.º de recibo</span><strong>{reciboBase.numero_recibo}</strong></div>
+                                <div><span>Fecha del recibo</span><strong>{mostrarFecha(reciboBase.fecha_recibo)}</strong></div>
+                                <div><span>Costos que se conservan</span><strong>{rows.filter(r => r.situacion === 'RECIBO_MECHITA').length}</strong></div>
+                            </div>
+                            {rows.filter(r => r.situacion === 'RECIBO_MECHITA').map(r => (
+                                <div className="costo-resumen-grid" key={r.clave}>
+                                    <div><span>{r.concepto === 'PEAJE' ? 'Peaje' : 'Viático'} ya resuelto · {r.chofer}</span><strong>{dinero(r.importe_real)}</strong></div>
+                                </div>
+                            ))}
+                        </div>
+                        <NotasDetalle texto="El costo ya resuelto conservará su resolución. Solo se agregarán los costos pendientes al mismo recibo; no se creará otro recibo ni se duplicará el importe existente. El total respaldado será la suma de los importes conservados y los nuevos." />
+                    </div>
+                )}
                 {action.id === 'resolver' && (
                     <div className="costo-resumen-list">
                         {rows.map((r, i) => {

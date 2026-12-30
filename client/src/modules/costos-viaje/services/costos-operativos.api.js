@@ -13,7 +13,9 @@ export const ejecutarCosto = (action, id, data) =>
             ? '/api/costos-operativos/' + encodeURIComponent(id) + '/reabrir'
             : action === 'corregir'
                 ? '/api/costos-operativos/' + encodeURIComponent(id) + '/corregir-recibo'
-            : '/api/costos-operativos/resolver',
+                : action === 'agrupar'
+                    ? '/api/costos-operativos/agrupar-recibo'
+                    : '/api/costos-operativos/resolver',
         { method: 'POST', data }
     );
 export async function cargarCatalogosCostos(signal) {

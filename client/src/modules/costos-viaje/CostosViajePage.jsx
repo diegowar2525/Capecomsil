@@ -45,12 +45,13 @@ export function CostosViajePage() {
     const puedeResolver =
         permisos.includes('gastos.crear') && permisos.includes('compras.crear');
     const modoSeleccion = puedeResolver && seleccionando;
-    const costosVisibles = modoSeleccion ? rows.filter(r => r.situacion === 'PENDIENTE_RESOLVER') : rows;
+    const costosVisibles = modoSeleccion ? rows.filter(r => r.situacion === 'PENDIENTE_RESOLVER' ||
+        (r.situacion === 'RECIBO_MECHITA' && r.id_recibo_mechita)) : rows;
     const state = useCatalogoFiltros(costosVisibles, gestionColumns, 'clave', [], {}, undefined, {
         initialOrder: 'desc',
         compare: (a, b) => a.fecha.localeCompare(b.fecha) || a.clave.localeCompare(b.clave, 'es', { numeric: true })
     });
-    const { disponibles, seleccionados, totalEstimado } = seleccionCostos(state.visible, seleccion);
+    const { disponibles, seleccionados, pendientes, vinculados, puedeAgruparConRecibo, recibosCompatibles, totalEstimado } = seleccionCostos(state.visible, seleccion);
     const cancelarSeleccion = () => { setSeleccion([]); setSeleccionando(false); };
     const reset = () => {
         state.reset();
@@ -72,8 +73,12 @@ export function CostosViajePage() {
                 : null,
         [dialog, catalogos.proveedores, permisos]
     );
-    const abrirResolver = (items) =>
-        setDialog({ type: 'resolver', rows: items });
+    const abrirResolver = (items) => {
+        const reciboExistente = items.find(r => r.situacion === 'RECIBO_MECHITA' && r.id_recibo_mechita);
+        setDialog(reciboExistente
+            ? { type: 'agrupar', id: reciboExistente.clave, rows: items }
+            : { type: 'resolver', rows: items });
+    };
     return (
         <section className="costos-operativos">
             <PageHeader
@@ -110,10 +115,12 @@ export function CostosViajePage() {
             {puedeResolver && <SeleccionCostosToolbar
                 {...{ modoSeleccion, loading, error, disponibles, seleccionados, totalEstimado,
                     MAX_COSTOS, pendientesPagina, clavesPagina, seleccion, haySeleccionPagina,
-                    seleccionarGrupo, abrirResolver, cancelarSeleccion }}
+                    seleccionarGrupo, abrirResolver, cancelarSeleccion, pendientesSeleccionados: pendientes,
+                    vinculadosSeleccionados: vinculados, puedeAgruparConRecibo, recibosCompatibles }}
                 onIniciar={() => {
                     setSeleccion([]);
                     state.setPage(1);
+                    if (f.situacion) setF({ ...f, situacion: '' });
                     setSeleccionando(true);
                 }}
             />}
@@ -126,7 +133,7 @@ export function CostosViajePage() {
                                 label: 'Seleccionar',
                                 table: true,
                                 render: (r) =>
-                                    r.situacion === 'PENDIENTE_RESOLVER' ? (
+                                    (r.situacion === 'PENDIENTE_RESOLVER' || (r.situacion === 'RECIBO_MECHITA' && r.id_recibo_mechita)) ? (
                                         <input
                                             aria-label={
                                                 'Seleccionar ' + r.clave

@@ -31,4 +31,7 @@ router.post('/:clave/reabrir',exigirPermiso('gastos.crear'),async(req,res,next)=
 router.post('/:clave/corregir-recibo',exigirPermiso('gastos.crear'),async(req,res,next)=>{
  try{res.json(await service.corregirRecibo(req.params.clave,req.body,req.auth.usuario.id_usuario));}catch(e){next(e);}
 });
+router.post('/agrupar-recibo',exigirPermiso('gastos.crear'),exigirPermiso('compras.crear'),async(req,res,next)=>{
+ try{res.json(await service.agruparConRecibo(req.body,req.auth.usuario.id_usuario));}catch(e){next(e);}
+});
 module.exports=router;

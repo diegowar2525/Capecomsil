@@ -128,4 +128,58 @@ const corregirRecibo = async (clave, data, usuario) => {
   } catch (e) { await client.query('ROLLBACK'); throw e; }
   finally { client.release(); }
 };
-module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir, corregirRecibo, facturasParaRendicion };
+
+const agruparConRecibo = async (data, usuario) => {
+  const idRecibo = validateId(data?.id_recibo_mechita);
+  const claveReferencia = data?.referencia_clave;
+  if (typeof claveReferencia !== 'string' || !/^(VIATICO|PEAJE):[1-9][0-9]*$/.test(claveReferencia))
+    throw createHttpError('Seleccione un costo ya vinculado al recibo existente', 400);
+  if (!Array.isArray(data?.costos) || !data.costos.length || data.costos.length > 10)
+    throw createHttpError('Seleccione de 1 a 10 costos pendientes', 400);
+  const claves = data.costos.map(c => c?.clave);
+  if (claves.some(k => typeof k !== 'string' || !/^(VIATICO|PEAJE):[1-9][0-9]*$/.test(k)) || new Set(claves).size !== claves.length || claves.includes(claveReferencia))
+    throw createHttpError('Costos inválidos o repetidos', 400);
+  const motivoIngresado = validateOptionalText(data.motivo, 'motivo', 500);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await lock(client);
+    const referencia = await model.buscar(claveReferencia, client);
+    if (!referencia || referencia.situacion !== 'RECIBO_MECHITA' ||
+        Number(referencia.id_recibo_mechita) !== Number(idRecibo) || !referencia.id_resolucion)
+      throw createHttpError('El costo de referencia ya no está vinculado a ese recibo. Actualiza el listado.', 409);
+    const { rowCount } = await client.query(`
+      SELECT 1 FROM costo_resolucion
+      WHERE id_resolucion = $1 AND id_recibo_mechita = $2 AND estado = 'VIGENTE'
+      FOR UPDATE
+    `, [referencia.id_resolucion, idRecibo]);
+    if (!rowCount) throw createHttpError('La resolución de referencia cambió. Actualiza el listado.', 409);
+    const { rows: [recibo] } = await client.query(
+      'SELECT numero, fecha::text FROM recibo_mechita WHERE id_recibo_mechita = $1 FOR UPDATE', [idRecibo]);
+    if (!recibo) throw createHttpError('El recibo de Mechita ya no existe', 409);
+    const costos = [];
+    for (const item of data.costos) {
+      const costo = await model.buscar(item.clave, client);
+      if (!costo || costo.situacion !== 'PENDIENTE_RESOLVER')
+        throw createHttpError('Solo se pueden agregar costos pendientes. Actualiza el listado.', 409);
+      if (costo.fecha !== referencia.fecha || Number(costo.id_chofer) !== Number(referencia.id_chofer))
+        throw createHttpError('Solo puedes agrupar costos del mismo chofer y fecha que el costo vinculado al recibo', 409);
+      const importe = validateDecimal(item.importe, 'importe real', 10, 2);
+      if (Number(importe) <= 0) throw createHttpError('El importe real debe ser positivo', 400);
+      costos.push({ ...costo, importe });
+    }
+    const motivo = motivoIngresado || `Agregado al recibo de Mechita ${recibo.numero}`;
+    for (const costo of costos) {
+      await client.query(`
+        INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,
+          estimado,importe_real,motivo,id_usuario,id_recibo_mechita)
+        VALUES($1,$2,NULL,$3,$4,$5,$6,$7)
+      `, [costo.id_viaje, costo.id_viatico_chofer, costo.estimado, costo.importe, motivo, usuario, idRecibo]);
+    }
+    await client.query('COMMIT');
+    return { ok: true, id_recibo_mechita: idRecibo, numero_recibo: recibo.numero, costos_agregados: costos.length };
+  } catch (e) { await client.query('ROLLBACK'); throw e; }
+  finally { client.release(); }
+};
+
+module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir, corregirRecibo, agruparConRecibo, facturasParaRendicion };
