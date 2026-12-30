@@ -60,7 +60,7 @@ test('Combustible: apertura, consumo, ajustes auditados, límites y movimientos 
   const cargaCompleta=historialTanqueLleno.find(m=>m.tipo==='ABASTECIMIENTO'&&m.tanque_lleno);
   const lecturaAntesDeCarga=historialTanqueLleno.find(m=>m.tipo==='AJUSTE');
   assert.equal(lecturaAntesDeCarga.fecha,'2026-10-02T10:00:00.000000');
-  assert.equal(cargaCompleta.fecha,'2026-10-02T12:00:00');
+  assert.equal(cargaCompleta.fecha,'2026-10-02T12:00:00.000000');
   assert.equal(Number(cargaCompleta.galones),68);
   assert.equal(Number(cargaCompleta.nivel_real),150);
   await service.modificarAjuste(tanqueLleno,lecturaAntesDeCarga.referencia,'EDITAR',{

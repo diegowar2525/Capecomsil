@@ -57,7 +57,8 @@ test("Pagos: abonos, saldo exacto, anulaciones, filtros, rollback y concurrencia
         assert.equal(invoice.body.estado, "REGISTRADA");
         assert.equal(invoice.body.estado_pago, "PENDIENTE");
         // Fecha relativa para que la prueba siga siendo válida en otro día.
-        await isolated.query("UPDATE factura_proveedor SET fecha_vencimiento=CURRENT_DATE-1");
+        // Resta varios días para que la fecha vencida sea estable en zonas horarias distintas.
+        await isolated.query("UPDATE factura_proveedor SET fecha_vencimiento=CURRENT_DATE-3");
         const id = invoice.body.id_factura_proveedor;
         const post = patch => request("/pagos-proveedor", { ...data, id_factura_proveedor: id, ...patch });
         const factura = async () => (await request("/facturas-proveedor/" + id)).body;

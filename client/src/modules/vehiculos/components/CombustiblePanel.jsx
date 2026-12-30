@@ -11,7 +11,7 @@ import { Modal } from '../../../components/Modal/Modal.jsx';
 import { CatalogoModal } from '../../../components/CatalogoConectado/CatalogoModal.jsx';
 import { definition as cargaDefinition } from '../../abastecimientos-combustible/abastecimientos-combustible.definition.js';
 
-import { crearAjuste, columnasCombustible, numeroCombustible as n, fechaCombustible, fechaHoraCombustible, ahoraLocal } from './combustible-panel.config.js';
+import { crearAjuste, columnasCombustible, numeroCombustible as n, fechaHoraCombustible, ahoraLocal } from './combustible-panel.config.js';
 
 export function CombustiblePanel({ row, permisos, onClose, onSaved }) {
     const id = row.id_vehiculo;
