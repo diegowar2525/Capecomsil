@@ -47,3 +47,32 @@ test('Una sola resolución puede respaldar viático y peaje del mismo ticket', (
     assert.equal(data.costos.length,2);
     assert.ok(!('id_factura_proveedor' in data));
 });
+
+
+test('Un lote de costos de viaje comparte un solo recibo de Mechita', () => {
+    const rows = [
+        { clave: 'VIATICO:21', estimado: '12.00', fecha: '2026-12-01' },
+        { clave: 'VIATICO:22', estimado: '12.00', fecha: '2026-12-01' }
+    ];
+    const form = camposResolucionCosto(rows, [], false, true);
+    const values = {
+        ...valoresIniciales(form.fields),
+        resolucion: 'RECIBO_MECHITA',
+        numero_recibo: '2455',
+        fecha_recibo: '2026-12-01',
+        importe_0: '12.00',
+        importe_1: '12.00'
+    };
+    const payload = prepararResolucion(
+        { id: 'resolver' }, values, form.visibles(values), rows, false
+    );
+
+    assert.equal(payload.numero_recibo, '2455');
+    assert.equal(payload.fecha_recibo, '2026-12-01');
+    assert.deepEqual(payload.costos, [
+        { clave: 'VIATICO:21', importe: '12.00' },
+        { clave: 'VIATICO:22', importe: '12.00' }
+    ]);
+    assert.equal(payload.costos.reduce((total, costo) => total + Number(costo.importe), 0), 24);
+    assert.equal(payload.resolucion, 'RECIBO_MECHITA');
+});

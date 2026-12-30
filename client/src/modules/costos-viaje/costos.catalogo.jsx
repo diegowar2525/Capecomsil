@@ -90,7 +90,6 @@ export function catalogoCosto(dialog, proveedores, permisos) {
             ),
         renderActionForm: ({ form, action, saving }) => (
             <>
-                {action.id === 'corregir' && <NotasDetalle texto={action.message} />}
                 {action.id === 'resolver' && (
                     <div className="costo-resumen-list">
                         {rows.map((r, i) => {

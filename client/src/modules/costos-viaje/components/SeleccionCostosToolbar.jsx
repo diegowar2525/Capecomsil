@@ -57,7 +57,7 @@ export function SeleccionCostosToolbar({
                         disabled={!seleccionados.length || loading || !!error}
                         onClick={() => abrirResolver(seleccionados)}
                     >
-                        Resolver seleccionados ({seleccionados.length})
+                        Resolver juntos con un recibo ({seleccionados.length})
                     </button>
 
                     <button

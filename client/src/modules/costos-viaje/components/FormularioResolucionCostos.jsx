@@ -28,7 +28,7 @@ export function FormularioResolucionCostos({ fields, form, saving, rows }) {
     const lote = rows.reduce((suma, _, i) => suma + Math.round(Number(form.values[`importe_${i}`] || 0) * 100), 0) / 100;
     return <>
         {form.values.resolucion === 'RECIBO_MECHITA' ? <NotasDetalle
-            texto="Se suma al consumo mensual de Mechita sin generar factura ni pago individual. Agrupa solo costos del mismo recibo." />
+            texto="Se registrará un único recibo de Mechita para todos los costos seleccionados. Introduce el importe correspondiente a cada costo; la suma será el total respaldado por ese recibo. No resuelvas cada costo por separado." />
             : form.values.resolucion !== 'SIN_COSTO' && <NotasDetalle
             texto="El costo se reconoce en el mes del viaje o del viático. El desembolso aparece en el mes del pago registrado." />}
         {existente && (!facturas || !facturas.length) && (
@@ -38,6 +38,11 @@ export function FormularioResolucionCostos({ fields, form, saving, rows }) {
         )}
         <CatalogoForm fields={fields.map(f => f.name === 'id_factura_proveedor' ? { ...f, options: opciones } : f)}
             values={form.values} change={form.change} saving={saving} />
+        {form.values.resolucion === 'RECIBO_MECHITA' && rows.length > 1 && (
+            <p className="costo-lote-total" aria-live="polite">
+                Total del único recibo: <strong>{dinero(lote)}</strong> para {rows.length} costos.
+            </p>
+        )}
         {factura && <div aria-live="polite">
             <p>Aplicado {dinero(factura.aplicado)} · Por rendir {dinero(factura.saldo_por_rendir)}</p>
             {lote > Number(factura.saldo_por_rendir)
