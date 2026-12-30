@@ -11,6 +11,8 @@ export const ejecutarCosto = (action, id, data) =>
     requestJson(
         action === 'reabrir'
             ? '/api/costos-operativos/' + encodeURIComponent(id) + '/reabrir'
+            : action === 'corregir'
+                ? '/api/costos-operativos/' + encodeURIComponent(id) + '/corregir-recibo'
             : '/api/costos-operativos/resolver',
         { method: 'POST', data }
     );

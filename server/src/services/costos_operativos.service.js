@@ -99,4 +99,33 @@ const reabrir = async (clave, data, usuario) => {
     await client.query('COMMIT'); return { ok: true };
   } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
 };
-module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir, facturasParaRendicion };
+const corregirRecibo = async (clave, data, usuario) => {
+  const motivo = validateOptionalText(data?.motivo, 'Motivo de la corrección', 500);
+  if (!motivo) throw createHttpError('Indique el motivo de la corrección', 400);
+  const importe = validateDecimal(data?.importe_real, 'importe real', 10, 2);
+  if (Number(importe) <= 0) throw createHttpError('El importe real debe ser positivo', 400);
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN'); await lock(client);
+    const costo = await model.buscar(clave, client);
+    if (!costo || costo.situacion !== 'RECIBO_MECHITA' || !costo.id_resolucion || !costo.id_recibo_mechita || costo.factura)
+      throw createHttpError('Solo puede corregirse una resolución vigente vinculada a un recibo de Mechita', 409);
+    const { rows: [anterior] } = await client.query(`
+      UPDATE costo_resolucion
+      SET estado='ANULADA', fecha_anulacion=clock_timestamp() AT TIME ZONE 'America/Guayaquil', motivo_anulacion=$2
+      WHERE id_resolucion=$1 AND estado='VIGENTE' AND id_recibo_mechita=$3
+      RETURNING id_viaje,id_viatico_chofer,estimado,id_recibo_mechita
+    `, [costo.id_resolucion, motivo, costo.id_recibo_mechita]);
+    if (!anterior) throw createHttpError('La resolución cambió; actualiza la consulta y vuelve a intentar', 409);
+    await client.query(`
+      INSERT INTO costo_resolucion(id_viaje,id_viatico_chofer,id_factura_proveedor,
+        estimado,importe_real,motivo,id_usuario,id_recibo_mechita)
+      VALUES($1,$2,NULL,$3,$4,$5,$6,$7)
+    `, [anterior.id_viaje, anterior.id_viatico_chofer, anterior.estimado, importe, motivo,
+      usuario ?? null, anterior.id_recibo_mechita]);
+    await client.query('COMMIT');
+    return { ok: true };
+  } catch (e) { await client.query('ROLLBACK'); throw e; }
+  finally { client.release(); }
+};
+module.exports = { listar, listarConsulta, resolver, filtros, facturaYPago, consultar, reabrir, corregirRecibo, facturasParaRendicion };

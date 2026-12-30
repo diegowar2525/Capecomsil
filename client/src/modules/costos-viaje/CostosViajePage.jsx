@@ -160,7 +160,9 @@ export function CostosViajePage() {
                                             r.factura;
                                     else
                                         setDialog({
-                                            type: 'reabrir',
+                                            type: r.situacion === 'RECIBO_MECHITA' && r.id_recibo_mechita
+                                                ? 'corregir'
+                                                : 'reabrir',
                                             id: r.clave
                                         });
                                 }}
@@ -187,7 +189,13 @@ export function CostosViajePage() {
                         if (action.id === 'resolver') setDialog({ type: 'resolver', rows: [registro.costoOriginal], previous: dialog });
                         else if (action.id === 'edit' && registro.factura)
                             window.location.hash = '/facturas-proveedores?detalle=' + registro.factura;
-                        else if (action.id === 'edit') setDialog({ type: 'reabrir', id, previous: dialog });
+                        else if (action.id === 'edit') setDialog({
+                            type: registro.situacion_original === 'RECIBO_MECHITA' && registro.id_recibo_mechita
+                                ? 'corregir'
+                                : 'reabrir',
+                            id,
+                            previous: dialog
+                        });
                     }}
                     onBack={dialog.previous ? () => setDialog(dialog.previous) : undefined}
                     backLabel="Volver al detalle"

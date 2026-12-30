@@ -25,7 +25,7 @@ WITH origenes AS (
  NULL,NULL,c.valor,c.valor,NULL FROM viaje v LEFT JOIN costo_viaje c ON c.id_viaje=v.id_viaje AND c.tipo_costo='COMBUSTIBLE'
  WHERE (v.estado='REGISTRADO' OR v.conservar_costos)
 ), datos AS (
- SELECT o.*, (SELECT estado FROM viaje WHERE id_viaje=o.id_viaje) estado_viaje, v.placa,ch.nombre chofer,coalesce(rm.numero,leg.numero) numero_recibo,coalesce(rm.fecha::text,leg.fecha) fecha_recibo,r.id_resolucion,r.motivo,r.id_factura_proveedor,
+ SELECT o.*, (SELECT estado FROM viaje WHERE id_viaje=o.id_viaje) estado_viaje, v.placa,ch.nombre chofer,coalesce(rm.numero,leg.numero) numero_recibo,coalesce(rm.fecha::text,leg.fecha) fecha_recibo,r.id_resolucion,r.motivo,r.id_factura_proveedor,r.id_recibo_mechita,
  COALESCE(r.id_factura_proveedor,o.factura_base) factura,
  CASE WHEN r.id_resolucion IS NOT NULL THEN r.importe_real
  ELSE o.real_base END importe_real,

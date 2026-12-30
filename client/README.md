@@ -77,8 +77,10 @@ La configuración de R2 y las migraciones **026 y 027** se explican en
 solo la 027. Productos se refiere aquí al catálogo de inventario.
 
 Pruebas unitarias: `node --test --test-concurrency=1 test/*.test.js`.
-Prueba de navegador: `node test/fotos.browser.cjs`, con Playwright disponible y
+Pruebas de navegador: `node test/fotos.browser.cjs` y `node test/costos-recibo.browser.cjs`, con Playwright disponible y
 Edge instalado. `PLAYWRIGHT_MODULE` puede indicar una instalación externa de
 Playwright. El script inicia y cierra su propio servidor Vite, intercepta todas
 las peticiones API y verifica los cuatro módulos, cancelación, retirada,
-reintentos y un viewport de 390 px. No usa la sesión ni los datos reales.
+reintentos y un viewport de 390 px. La prueba `costos-recibo.browser.cjs` verifica
+la corrección de recibos de Mechita desde el listado y desde el detalle, con datos
+ficticios. Ninguna de estas pruebas usa la sesión ni los datos reales.

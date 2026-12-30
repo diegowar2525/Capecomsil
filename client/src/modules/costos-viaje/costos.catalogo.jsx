@@ -8,7 +8,7 @@ import { CatalogoPanel } from '../../components/CatalogoConectado/CatalogoPanel.
 import { presentarCosto, prepararResolucion } from './domain/costos-operativos.js';
 import { consultarCosto } from './services/costos-operativos.api.js';
 import { dinero } from '../../domain/dinero.js';
-import { accionesCosto, detailAction, reopenAction } from './costos.actions.js';
+import { accionesCosto, correctReceiptAction, detailAction, reopenAction } from './costos.actions.js';
 
 const conceptosCosto = {
     COMBUSTIBLE: { label: 'Combustible', icon: Fuel },
@@ -43,6 +43,8 @@ export function catalogoCosto(dialog, proveedores, permisos) {
             ? { id: 'resolver', label: 'Resolver costos', fields }
             : dialog.type === 'reabrir'
                 ? reopenAction
+                : dialog.type === 'corregir'
+                    ? correctReceiptAction
                 : {
                     ...detailAction,
                     tables: [
@@ -56,8 +58,10 @@ export function catalogoCosto(dialog, proveedores, permisos) {
                                     label: 'Importe',
                                     render: (r) => dinero(r.importe_real)
                                 },
-                                { key: 'motivo', label: 'Motivo' },
+                                { key: 'motivo', label: 'Motivo registrado' },
                                 { key: 'estado', label: 'Estado de resolución' },
+                                { key: 'fecha_anulacion', label: 'Fecha de corrección' },
+                                { key: 'motivo_anulacion', label: 'Motivo de anulación/corrección' },
                                 { key: 'motivo_reapertura', label: 'Motivo de reapertura' },
                                 { key: 'usuario_reapertura', label: 'Reabierto por' }
                             ]
@@ -80,12 +84,13 @@ export function catalogoCosto(dialog, proveedores, permisos) {
             prepararResolucion(
                 a,
                 values,
-                a.id === 'reabrir' ? a.fields : visibles(values),
+                ['reabrir', 'corregir'].includes(a.id) ? a.fields : visibles(values),
                 rows,
                 puedePagar
             ),
         renderActionForm: ({ form, action, saving }) => (
             <>
+                {action.id === 'corregir' && <NotasDetalle texto={action.message} />}
                 {action.id === 'resolver' && (
                     <div className="costo-resumen-list">
                         {rows.map((r, i) => {

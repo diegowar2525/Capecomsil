@@ -58,7 +58,7 @@ export function presentarCosto(r) {
 }
 export function prepararResolucion(action, values, fields, rows, puedePagar) {
     const v = prepararCampos(fields, values);
-    if (action.id === 'reabrir') return v;
+    if (action.id === 'reabrir' || action.id === 'corregir') return v;
     return {
         ...v,
         pagado: v.resolucion === 'FACTURA' && puedePagar && v.pagado === true,
