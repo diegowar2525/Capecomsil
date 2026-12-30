@@ -29,6 +29,17 @@ const createAbastecimiento = async (req, res, next) => {
     }
 };
 
+const actualizarAbastecimiento = async (req, res, next) => {
+    try {
+        const resultado = await abastecimientosCombustibleService.actualizarAbastecimiento(
+            req.params.id, req.body
+        );
+        return res.status(200).json(resultado);
+    } catch (error) {
+        next(error);
+    }
+};
+
 const anularAbastecimiento = async (req, res, next) => {
     try {
         const resultado = await abastecimientosCombustibleService.anularAbastecimiento(
@@ -45,5 +56,6 @@ module.exports = {
     getAbastecimientos,
     getAbastecimientoById,
     createAbastecimiento,
+    actualizarAbastecimiento,
     anularAbastecimiento
 };

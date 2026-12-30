@@ -8,6 +8,7 @@ router.post("/", exigirPermiso("abastecimientos.crear"), exigirPermiso("compras.
     if(req.body?.pagado && !req.auth.permisos.includes("pagos_proveedor.crear")) return res.status(403).json({message:"No tiene permiso para registrar pagos"});
     next();
 }, controller.createAbastecimiento);
+router.put('/:id', exigirPermiso('abastecimientos.crear'), exigirPermiso('compras.crear'), controller.actualizarAbastecimiento);
 router.post("/:id/anular", exigirPermiso("abastecimientos.anular"), controller.anularAbastecimiento);
 
 module.exports = router;

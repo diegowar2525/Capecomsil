@@ -18,7 +18,7 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         await admin.query("SET LOCAL search_path TO " + schema + ",public");
         await admin.query(fs.readFileSync(path.join(__dirname,"../../database/schema.sql"),"utf8"));
         await admin.query(`INSERT INTO vehiculo(placa,capacidad_transporte,capacidad_combustible) VALUES ('G1',100,150),('G2',100,150);
-            INSERT INTO proveedor(nombre) VALUES ('Combustible pruebas');
+            INSERT INTO proveedor(nombre) VALUES ('Combustible pruebas'),('Mechita');
             INSERT INTO chofer(nombre,cedula,tipo_remuneracion) VALUES ('C','C','DIARIO_FIJO');
             INSERT INTO configuracion_viatico(importe_diario,fecha_inicio) VALUES (12,'2026-01-01');
             INSERT INTO viatico_chofer(id_chofer,id_configuracion_viatico,fecha,importe_diario_aplicado,total)
@@ -80,6 +80,33 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal(a.body.fecha_hora,"2026-10-02T00:00:00");
         assert.equal(a.body.id_gasto,undefined);
         assert.equal(a.body.numero_comprobante,'F-001');
+        const facturaOriginal = (await isolated.query(`SELECT f.id_factura_proveedor FROM abastecimiento_factura af
+            JOIN factura_proveedor f USING(id_factura_proveedor) WHERE af.id_abastecimiento_combustible=$1`,
+            [a.body.id_abastecimiento_combustible])).rows[0].id_factura_proveedor;
+        const editada = await req(`${ruta}/${a.body.id_abastecimiento_combustible}`, 'PUT', {
+            ...carga, fecha_hora:'2026-10-02T09:30', kilometraje_odometro:'1000', galones:'9.5000',
+            monto:'28.50', tanque_lleno:false, numero_comprobante:'F-001-CORREGIDA'
+        });
+        assert.equal(editada.status,200,JSON.stringify(editada));
+        assert.equal(editada.body.fecha_hora,'2026-10-02T09:30:00');
+        assert.equal(editada.body.numero_comprobante,'F-001-CORREGIDA');
+        assert.equal(editada.body.galones,'9.5000');
+        const facturaEditada = (await isolated.query(`SELECT f.id_factura_proveedor,f.numero_factura,f.total,d.total_linea
+            FROM abastecimiento_factura af JOIN factura_proveedor f USING(id_factura_proveedor)
+            JOIN detalle_factura_proveedor d USING(id_factura_proveedor)
+            WHERE af.id_abastecimiento_combustible=$1`, [a.body.id_abastecimiento_combustible])).rows[0];
+        assert.equal(facturaEditada.id_factura_proveedor,facturaOriginal,'la edición conserva la factura vinculada');
+        assert.equal(facturaEditada.numero_factura,'F-001-CORREGIDA');
+        assert.equal(facturaEditada.total,'28.50');
+        assert.equal(facturaEditada.total_linea,'28.50');
+        const restaurada = await req(`${ruta}/${a.body.id_abastecimiento_combustible}`, 'PUT', carga);
+        assert.equal(restaurada.status,200,JSON.stringify(restaurada));
+        assert.equal(restaurada.body.numero_comprobante,'F-001');
+        const estadoIgnorado = await req(`${ruta}/${a.body.id_abastecimiento_combustible}`, 'PUT', {
+            ...carga, estado:'ANULADO'
+        });
+        assert.equal(estadoIgnorado.status,200,'los campos de estado enviados no deben anular ni impedir la edición');
+        assert.equal(estadoIgnorado.body.estado,'REGISTRADO');
         assert.equal((await req('/gastos')).body.length,1,'La carga no crea gastos');
         for (const patch of [{tanque_lleno:"true"},{galones:0},{kilometraje_odometro:-1},{id_vehiculo:999},
             {monto:0},{id_gasto:1},{fecha_hora:"2026-10-03T25:00"},{galones:"999999999",id_vehiculo:2},
@@ -148,11 +175,31 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         ]);
         assert.deepEqual(anuladas.map(r=>r.status).sort(),[200,409]);
         assert.equal((await req(`${ruta}/${a.body.id_abastecimiento_combustible}`)).body.estado,"ANULADO");
+        assert.equal((await req(`${ruta}/${a.body.id_abastecimiento_combustible}`, 'PUT', carga)).status,409,
+            'un abastecimiento anulado no se puede editar');
         assert.equal((await req(`/gastos/${g.body.id_gasto}`)).body.estado,"REGISTRADO");
         assert.equal((await req(ruta+"?id_vehiculo=1&estado=ANULADO")).body.length,1);
         assert.equal((await req(ruta,"POST",{...carga,numero_comprobante:"F-004"})).status,201); // Reemplazar una carga anulada.
         assert.equal((await req(`/gastos/${g.body.id_gasto}/anular`,"POST",{motivo:"Duplicado"})).status,200);
         assert.equal((await req(`/gastos/${g.body.id_gasto}/anular`,"POST",{motivo:"Duplicado"})).status,409);
+        const recibo = await req(ruta,'POST',{
+            id_vehiculo:1,id_proveedor:2,fecha_hora:'2026-10-05T08:15',galones:'8',monto:'24',
+            tanque_lleno:false,numero_comprobante:'M-001',recibo_mechita:true
+        });
+        assert.equal(recibo.status,201,JSON.stringify(recibo));
+        const reciboEditado = await req(`${ruta}/${recibo.body.id_abastecimiento_combustible}`,'PUT',{
+            id_vehiculo:1,id_proveedor:2,fecha_hora:'2026-10-05T09:45',galones:'8.5000',monto:'25.50',
+            tanque_lleno:false,numero_comprobante:'M-001-CORREGIDO'
+        });
+        assert.equal(reciboEditado.status,200,JSON.stringify(reciboEditado));
+        assert.equal(reciboEditado.body.id_recibo_mechita,recibo.body.id_recibo_mechita,
+            'la edición actualiza el recibo existente, no crea otro');
+        assert.deepEqual((await isolated.query('SELECT numero,fecha FROM recibo_mechita WHERE id_recibo_mechita=$1',
+            [recibo.body.id_recibo_mechita])).rows[0], {numero:'M-001-CORREGIDO',fecha:'2026-10-05'});
+        assert.equal((await req(`${ruta}/${recibo.body.id_abastecimiento_combustible}`,'PUT',{
+            id_vehiculo:1,id_proveedor:1,fecha_hora:'2026-10-05T09:45',galones:'8.5',monto:'25.50',
+            tanque_lleno:false,numero_comprobante:'F-CAMBIO-TIPO'
+        })).status,409,'no se permite convertir un recibo Mechita en factura normal');
     } finally {
         if (server) await new Promise(resolve => server.close(resolve));
         pool.connect = connect; pool.query = query;

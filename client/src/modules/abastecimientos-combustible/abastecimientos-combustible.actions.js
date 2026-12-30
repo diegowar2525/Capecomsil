@@ -5,6 +5,14 @@ export const actions = [
         "readOnly": true
     },
     {
+        "id": "edit",
+        "label": "Editar abastecimiento",
+        "states": ["REGISTRADO"],
+        "initial": registro => ({ ...registro }),
+        "fields": [],
+        "message": "Se actualizará el abastecimiento y su factura o recibo vinculados. El tipo de documento se conserva; los pagos registrados no se duplican."
+    },
+    {
         "id": "annul",
         "label": "Anular",
         "fields": [

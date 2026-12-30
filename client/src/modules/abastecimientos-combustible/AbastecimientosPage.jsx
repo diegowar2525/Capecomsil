@@ -4,10 +4,10 @@ import { definition } from './abastecimientos-combustible.definition.js';
 import { CatalogoForm } from '../../components/CatalogoConectado/CatalogoForm.jsx';
 import { cambiarAbastecimiento } from './domain/abastecimientos-combustible.js';
 
-function FormularioAbastecimiento({ form, catalogos, saving }) {
+function FormularioAbastecimiento({ form, catalogos, saving, action }) {
     return (
         <CatalogoForm
-            fields={definition.fields}
+            fields={action?.fields ?? definition.fields}
             values={form.values}
             catalogos={catalogos}
             saving={saving}

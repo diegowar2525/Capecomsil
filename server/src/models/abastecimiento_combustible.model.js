@@ -45,6 +45,11 @@ const findById = async (id, client = pool) => {
     return result.rows[0] ?? null;
 };
 
+const findByIdForUpdate = async (id, client) => {
+    const result = await client.query(`${select} WHERE a.id_abastecimiento_combustible=$1 FOR UPDATE OF a`, [id]);
+    return result.rows[0] ?? null;
+};
+
 const create = async (client, data) => {
     const result = await client.query(
         `
@@ -78,7 +83,7 @@ const create = async (client, data) => {
     return result.rows[0] ?? null;
 };
 
-const validarOdometro = async (client, data) => {
+const validarOdometro = async (client, data, excluirId = null) => {
     const result = await client.query(
         `
         SELECT
@@ -90,6 +95,7 @@ const validarOdometro = async (client, data) => {
                 WHERE
                     a.id_vehiculo = $1
                     AND a.estado = 'REGISTRADO'
+                    AND ($4::integer IS NULL OR a.id_abastecimiento_combustible <> $4)
                     AND (
                         (
                             a.fecha_hora_exacta < $2::timestamp
@@ -103,11 +109,21 @@ const validarOdometro = async (client, data) => {
                     )
             ) AS conflicto
     `,
-        [data.id_vehiculo, data.fecha_hora, data.kilometraje_odometro]
+        [data.id_vehiculo, data.fecha_hora, data.kilometraje_odometro, excluirId]
     );
 
     return result.rows[0].conflicto;
 };
+
+const update = async (client, id, data) => (await client.query(`
+    UPDATE abastecimiento_combustible
+    SET id_vehiculo=$2, monto=$3, id_proveedor=$4, numero_comprobante=$5,
+        fecha_hora=$6::timestamp::date, fecha_hora_exacta=$6::timestamp,
+        kilometraje_odometro=$7, galones=$8, tanque_lleno=$9, observacion=$10
+    WHERE id_abastecimiento_combustible=$1 AND estado='REGISTRADO'
+    RETURNING id_abastecimiento_combustible
+`, [id, data.id_vehiculo, data.monto, data.id_proveedor, data.numero_comprobante,
+    data.fecha_hora, data.kilometraje_odometro, data.galones, data.tanque_lleno, data.observacion])).rows[0] ?? null;
 
 const anular = async (client,id,motivo) => (await client.query(`UPDATE abastecimiento_combustible
  SET estado='ANULADO',fecha_anulacion=CURRENT_TIMESTAMP AT TIME ZONE 'America/Guayaquil',motivo_anulacion=$2
@@ -116,6 +132,8 @@ const anular = async (client,id,motivo) => (await client.query(`UPDATE abastecim
 module.exports = { anular,
     findAll,
     findById,
+    findByIdForUpdate,
     create,
+    update,
     validarOdometro
 };
