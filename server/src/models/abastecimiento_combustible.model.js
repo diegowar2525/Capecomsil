@@ -45,7 +45,7 @@ const findById = async (id, client = pool) => {
     return result.rows[0] ?? null;
 };
 
-const findByIdForUpdate = async (id, client) => {
+const findByIdForUpdate = async (client, id) => {
     const result = await client.query(`${select} WHERE a.id_abastecimiento_combustible=$1 FOR UPDATE OF a`, [id]);
     return result.rows[0] ?? null;
 };

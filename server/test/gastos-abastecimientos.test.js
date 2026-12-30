@@ -194,7 +194,7 @@ test("Gastos y cargas: decimal, referencias, rollback, odómetro y anulaciones c
         assert.equal(reciboEditado.status,200,JSON.stringify(reciboEditado));
         assert.equal(reciboEditado.body.id_recibo_mechita,recibo.body.id_recibo_mechita,
             'la edición actualiza el recibo existente, no crea otro');
-        assert.deepEqual((await isolated.query('SELECT numero,fecha FROM recibo_mechita WHERE id_recibo_mechita=$1',
+        assert.deepEqual((await isolated.query(`SELECT numero,to_char(fecha,'YYYY-MM-DD') AS fecha FROM recibo_mechita WHERE id_recibo_mechita=$1`,
             [recibo.body.id_recibo_mechita])).rows[0], {numero:'M-001-CORREGIDO',fecha:'2026-10-05'});
         assert.equal((await req(`${ruta}/${recibo.body.id_abastecimiento_combustible}`,'PUT',{
             id_vehiculo:1,id_proveedor:1,fecha_hora:'2026-10-05T09:45',galones:'8.5',monto:'25.50',

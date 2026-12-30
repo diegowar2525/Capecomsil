@@ -81,7 +81,7 @@ const actualizarAbastecimiento = async (id, data) => {
     try {
         await client.query('BEGIN');
         await lock(client);
-        const actual = await abastecimientoCombustibleModel.findByIdForUpdate(id, client);
+        const actual = await abastecimientoCombustibleModel.findByIdForUpdate(client, id);
         if (!actual) throw createHttpError('Abastecimiento no encontrado', 404);
         if (actual.estado !== 'REGISTRADO') throw createHttpError('Solo se pueden editar abastecimientos registrados', 409);
         await validarReferencias(client, datos);
