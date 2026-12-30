@@ -24,7 +24,10 @@ UPDATE combustible_ajuste a
 SET fecha_hora_exacta = CASE
     WHEN r.movimientos_previos_del_dia = 0 THEN a.fecha::timestamp
     ELSE COALESCE((
-        SELECT min(e.momento) + interval '1 microsecond'
+        SELECT LEAST(
+            min(e.momento) + interval '1 microsecond',
+            (a.fecha + 1)::timestamp - interval '1 microsecond'
+        )
         FROM eventos_acumulados e
         WHERE e.id_vehiculo = a.id_vehiculo
           AND e.momento::date = a.fecha
